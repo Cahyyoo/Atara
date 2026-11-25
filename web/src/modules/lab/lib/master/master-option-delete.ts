@@ -3,6 +3,7 @@ import "server-only";
 import type { MasterKind, Prisma } from "@prisma/client";
 import { composeSampleIdent, duplicateIdents } from "@/modules/lab/lib/samples/sample-ident";
 import { identityInclude } from "@/modules/lab/lib/samples/sample-ident-server";
+import { enqueueOdooSync } from "@/modules/lab/lib/odoo/odoo-queue";
 
 /** The lab-record column each kind of code is linked through. */
 export const KIND_FIELD = {
@@ -163,4 +164,5 @@ export async function applyReplacement(
       },
     });
   }
+  await enqueueOdooSync(tx, plan.moves.map((move) => move.id));
 }

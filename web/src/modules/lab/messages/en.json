@@ -1097,5 +1097,22 @@
     "mobileShowSampleIdentOn": "The mobile app shows each sample's Sample ID.",
     "mobileShowSampleIdentOff": "The mobile app shows only the barcode and whether a Sample ID exists. The Sample ID is still shown while a preparator fills it in or edits it, and always on the website.",
     "saved": "Settings saved"
+  },
+  "odooSync": {
+    "title": "Send to Odoo",
+    "description": "Every lab record created or changed is sent to Odoo (the Atara Lab module) within seconds. While Odoo cannot be reached, sending is retried on its own.",
+    "loading": "Loading status…",
+    "notConfigured": "Not set up on this server. Set ODOO_URL, ODOO_DB, ODOO_USERNAME and ODOO_API_KEY in .env, then restart the server.",
+    "target": "Destination",
+    "pending": "Queue",
+    "pendingCount": "{count, plural, =0 {Empty — everything has been sent} one {# record waiting} other {# records waiting}}",
+    "failingCount": "{count, plural, one {# failed, retrying} other {# failed, retrying}}",
+    "lastSent": "Last sent",
+    "test": "Test connection",
+    "testing": "Testing…",
+    "resyncAll": "Send everything again",
+    "queueing": "Queueing…",
+    "connected": "{count, plural, one {Connected. Odoo holds # lab record.} other {Connected. Odoo holds # lab records.}}",
+    "queued": "{count, plural, one {# record queued.} other {# records queued.}}"
   }
 }

@@ -40,6 +40,7 @@ const AGREED: Record<Persona, Capability[]> = {
     "manageUsers",
     "manageMasterData",
     "manageLabSettings",
+    "manageOdooSync",
     "addMasterOption",
     "correctStage",
   ],

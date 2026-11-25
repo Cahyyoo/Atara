@@ -12,6 +12,7 @@ import { readJsonBody, BODY_LIMIT } from "@/core/lib/http/api-request";
 import { ensureSub, normalizeSubCode, syncSubs } from "@/modules/lab/lib/records/sub-records";
 import { findOverwrites, type Overwrite } from "@/modules/lab/lib/records/overwrite";
 import { lockLabRecords } from "@/modules/lab/lib/records/record-lock";
+import { enqueueOdooSync } from "@/modules/lab/lib/odoo/odoo-queue";
 
 type UpdateValues = Record<string, unknown>;
 
@@ -171,6 +172,7 @@ export const PATCH = route({ capability: "enterResults" }, async ({ request, ses
         replacing = refuseOverwrites(current);
         changed = changesOf(current);
 
+        const changedSubs: string[] = [];
         for (const entry of toCreate) {
           const sub = await ensureSub(tx, entry.sub!.parentId, entry.sub!.code, session.userId);
           if (sub.created) created += 1;
@@ -191,6 +193,7 @@ export const PATCH = route({ capability: "enterResults" }, async ({ request, ses
               reason: body.reason ?? null,
             },
           });
+          changedSubs.push(sub.id);
         }
 
         for (const entry of changed) {
@@ -209,6 +212,8 @@ export const PATCH = route({ capability: "enterResults" }, async ({ request, ses
             })),
           });
         }
+
+        await enqueueOdooSync(tx, [...changed.map((entry) => entry.id), ...changedSubs]);
 
         // A parent whose identity moved takes its subs with it.
         await syncSubs(

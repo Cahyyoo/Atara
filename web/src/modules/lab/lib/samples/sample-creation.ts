@@ -7,6 +7,7 @@ import { toLabRecordDTO } from "@/modules/lab/lib/records/lab-record";
 import { sampleListInclude, toSampleListItemDTO } from "@/modules/lab/lib/samples/sample-dto";
 import { composeSampleIdent, duplicateIdents } from "@/modules/lab/lib/samples/sample-ident";
 import { ApiError } from "@/core/lib/http/api-response";
+import { enqueueOdooSyncForSamples } from "@/modules/lab/lib/odoo/odoo-queue";
 
 const MAX_ATTEMPTS = 3;
 
@@ -216,6 +217,7 @@ export async function createSamplesWithLabCodes(input: CreateSamplesInput) {
         };
       }),
     });
+    await enqueueOdooSyncForSamples(tx, created.map((sample) => sample.id));
 
     return codes;
   }

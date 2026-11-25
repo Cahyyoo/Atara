@@ -13,6 +13,7 @@ import {
 import { ACTIVE_SAMPLE } from "@/modules/lab/lib/samples/soft-delete";
 import { syncSubs } from "@/modules/lab/lib/records/sub-records";
 import { invalidateAnalytics } from "@/modules/lab/lib/analytics/analytics-cache";
+import { enqueueOdooSync } from "@/modules/lab/lib/odoo/odoo-queue";
 
 /**
  * The identity as it stands, for the form that fills it in. Always whole: the
@@ -83,6 +84,7 @@ export const PATCH = route<{ code: string }>(
           changes: changes as unknown as Prisma.InputJsonObject,
         },
       });
+      await enqueueOdooSync(tx, [existing.id]);
       // Its sub-samples carry its identity: they move with it.
       if (sampleIdent !== undefined) await syncSubs(tx, [existing.id]);
 

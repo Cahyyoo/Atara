@@ -13,6 +13,7 @@ import { findOverwrites } from "@/modules/lab/lib/records/overwrite";
 import { lockLabRecords } from "@/modules/lab/lib/records/record-lock";
 import { ASSAY_KEYS, assayKey, assayWhere, groupDuplicates } from "@/modules/lab/lib/records/assay-duplicates";
 import { ACTIVE_LAB_RECORD } from "@/modules/lab/lib/samples/soft-delete";
+import { enqueueOdooSync } from "@/modules/lab/lib/odoo/odoo-queue";
 
 type Values = Record<string, number | string | Date | null>;
 type DiffInput = Parameters<typeof diffLabRecord>[0];
@@ -317,6 +318,7 @@ export const POST = route({ capability: "enterResults" }, async ({ request, sess
           );
         }
         await tx.labRecordAudit.createMany({ data: audits });
+        await enqueueOdooSync(tx, audits.map((audit) => audit.labRecordId));
       },
       { timeout: 30_000 }
     );

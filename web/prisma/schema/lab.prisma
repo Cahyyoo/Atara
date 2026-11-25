@@ -272,3 +272,26 @@ model LabSetting {
 
   @@map("lab_settings")
 }
+
+/// The lab records still to be sent to Odoo (src/modules/lab/lib/odoo). Each
+/// write that touches a record queues it in the same transaction; the sync
+/// worker sends the record as it stands then, and removes the row once Odoo
+/// has it. One row per record, so a record changed ten times before the next
+/// send is sent once. A plain id rather than a relation: a sub-sample deleted
+/// for good still has to be removed from Odoo after its row is gone.
+model OdooSyncQueue {
+  labRecordId   String    @id @map("lab_record_id")
+  labCode       String    @map("lab_code")
+  /// "upsert" (send the record as it is now) or "delete" (remove it from Odoo).
+  action        String    @db.VarChar(16)
+  /// Moved on every new change: a send that started before it leaves the row for the next round.
+  enqueuedAt    DateTime  @map("enqueued_at") @db.DateTime(3)
+  attempts      Int       @default(0)
+  nextAttemptAt DateTime  @map("next_attempt_at") @db.DateTime(3)
+  /// Held by one worker until then, so two server processes never send the same row at once.
+  claimedUntil  DateTime? @map("claimed_until") @db.DateTime(3)
+  lastError     String?   @map("last_error") @db.Text
+
+  @@index([nextAttemptAt])
+  @@map("lab_odoo_sync_queue")
+}

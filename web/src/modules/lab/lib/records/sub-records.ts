@@ -12,6 +12,7 @@ import {
   legacyKeyReadings,
 } from "@/modules/lab/lib/samples/sample-ident";
 import { ACTIVE_SAMPLE_RELATION } from "@/modules/lab/lib/samples/soft-delete";
+import { enqueueOdooSync } from "@/modules/lab/lib/odoo/odoo-queue";
 
 /**
  * Sub-samples: a fraction of a sample -- "LAM SAP S4/B24/3475.3 (-20)" --
@@ -92,6 +93,7 @@ export async function ensureSub(
       reason: "Sub sample created",
     },
   });
+  await enqueueOdooSync(db, [sub.id]);
   return { id: sub.id, created: true };
 }
 
@@ -122,6 +124,7 @@ export async function syncSubs(db: Prisma.TransactionClient, parentIds: readonly
       });
     }
   }
+  await enqueueOdooSync(db, subs.map((sub) => sub.id));
 }
 
 /** A parent record with its sample and its sub-samples, as a look-up needs it. */

@@ -7,6 +7,7 @@ import { route } from "@/core/lib/http/api-route";
 import { can } from "@/core/lib/auth/permissions";
 import { readJsonBody } from "@/core/lib/http/api-request";
 import { ACTIVE_LAB_RECORD } from "@/modules/lab/lib/samples/soft-delete";
+import { enqueueOdooDelete } from "@/modules/lab/lib/odoo/odoo-queue";
 
 const deleteSubsSchema = z.object({
   ids: z.array(z.string().trim().min(1)).min(1).max(200),
@@ -33,17 +34,19 @@ export const DELETE = route({}, async ({ request, session }) => {
     throw new ApiError("Only sub-samples can be removed here, and some of these are not.", 422);
   }
 
-  await prisma.$transaction([
-    prisma.labRecordAudit.createMany({
+  await prisma.$transaction(async (tx) => {
+    await tx.labRecordAudit.createMany({
       data: subs.map((sub) => ({
         labRecordId: sub.parentId!,
         changedById: session.userId,
         changes: { sub: { from: sub.labCode, to: null } } as Prisma.InputJsonObject,
         reason: `Sub sample (${sub.subCode}) removed`,
       })),
-    }),
-    prisma.labRecord.deleteMany({ where: { id: { in: subs.map((sub) => sub.id) } } }),
-  ]);
+    });
+    // Gone for good here, so gone from Odoo too: queued by id before the rows are.
+    await enqueueOdooDelete(tx, subs);
+    await tx.labRecord.deleteMany({ where: { id: { in: subs.map((sub) => sub.id) } } });
+  });
 
   invalidateAnalytics();
   return jsonSuccess({ removed: subs.length });

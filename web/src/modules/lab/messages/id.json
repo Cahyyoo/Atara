@@ -1097,5 +1097,22 @@
     "mobileShowSampleIdentOn": "Aplikasi mobile menampilkan Sample ID setiap sampel.",
     "mobileShowSampleIdentOff": "Aplikasi mobile hanya menampilkan kode barcode dan apakah Sample ID sudah ada. Sample ID tetap terlihat saat preparator mengisi atau mengubahnya, dan selalu terlihat di website.",
     "saved": "Pengaturan tersimpan"
+  },
+  "odooSync": {
+    "title": "Kirim ke Odoo",
+    "description": "Setiap rekaman lab yang dibuat atau diubah dikirim ke Odoo (modul Atara Lab) dalam beberapa detik. Kalau Odoo sedang tidak bisa dihubungi, pengiriman dicoba ulang otomatis.",
+    "loading": "Memuat status…",
+    "notConfigured": "Belum diatur di server. Isi ODOO_URL, ODOO_DB, ODOO_USERNAME dan ODOO_API_KEY di .env, lalu jalankan ulang server.",
+    "target": "Tujuan",
+    "pending": "Antrean",
+    "pendingCount": "{count, plural, =0 {Kosong — semua sudah terkirim} other {# rekaman menunggu}}",
+    "failingCount": "{count, plural, other {# gagal, dicoba ulang}}",
+    "lastSent": "Terakhir terkirim",
+    "test": "Tes koneksi",
+    "testing": "Menguji…",
+    "resyncAll": "Kirim ulang semua",
+    "queueing": "Memasukkan ke antrean…",
+    "connected": "{count, plural, other {Terhubung. Odoo menyimpan # rekaman lab.}}",
+    "queued": "{count, plural, other {# rekaman masuk antrean.}}"
   }
 }

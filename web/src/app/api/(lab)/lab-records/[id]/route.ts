@@ -15,6 +15,7 @@ import {
 import { ACTIVE_LAB_RECORD } from "@/modules/lab/lib/samples/soft-delete";
 import { readJsonBody } from "@/core/lib/http/api-request";
 import { syncSubs } from "@/modules/lab/lib/records/sub-records";
+import { enqueueOdooSync } from "@/modules/lab/lib/odoo/odoo-queue";
 
 export const PATCH = route<{ id: string }>({ capability: "editDatabase" }, async ({ request, session, params }) => {
   const { id } = params;
@@ -69,6 +70,7 @@ export const PATCH = route<{ id: string }>({ capability: "editDatabase" }, async
           changes: changes as unknown as Prisma.InputJsonObject,
         },
       });
+      await enqueueOdooSync(tx, [id]);
     }
     // Its sub-samples carry its identity: they move with it.
     if (sampleIdent !== undefined) await syncSubs(tx, [id]);

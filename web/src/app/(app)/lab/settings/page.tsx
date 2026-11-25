@@ -2,12 +2,14 @@ import { getTranslations } from "next-intl/server";
 import { requireCapabilityPage } from "@/core/lib/http/page-auth";
 import { getLabSettings } from "@/modules/lab/lib/settings/lab-settings";
 import { LabSettingsForm } from "@/modules/lab/components/settings/lab-settings-form";
+import { OdooSyncPanel } from "@/modules/lab/components/settings/odoo-sync-panel";
+import { can } from "@/core/lib/auth/permissions";
 
 export const dynamic = "force-dynamic";
 
-/** The lab admin's switches for the module. */
+/** The lab admin's switches for the module, and the sending of lab records to Odoo. */
 export default async function LabSettingsPage() {
-  await requireCapabilityPage("manageLabSettings");
+  const session = await requireCapabilityPage("manageLabSettings");
   const [settings, t] = await Promise.all([getLabSettings(), getTranslations("labSettings")]);
 
   return (
@@ -17,6 +19,7 @@ export default async function LabSettingsPage() {
         <p className="text-sm text-muted-foreground">{t("subtitle")}</p>
       </div>
       <LabSettingsForm initial={settings} />
+      {can(session, "manageOdooSync") ? <OdooSyncPanel /> : null}
     </div>
   );
 }

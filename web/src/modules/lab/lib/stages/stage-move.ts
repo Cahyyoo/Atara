@@ -3,6 +3,7 @@ import "server-only";
 import { prisma } from "@/core/lib/prisma";
 import { ApiError } from "@/core/lib/http/api-response";
 import type { StageTransition } from "@/modules/lab/lib/stages/stage-transition";
+import { enqueueOdooSyncForSamples } from "@/modules/lab/lib/odoo/odoo-queue";
 
 /**
  * Writes a stage move that `evaluateStageTransition` has allowed: the
@@ -67,6 +68,8 @@ export async function applyStageMove({
           scannedAt,
         },
       });
+      // The sample's status travels with its record to Odoo.
+      await enqueueOdooSyncForSamples(tx, [sample.id]);
 
       return tx.sample.findUniqueOrThrow({
         where: { id: sample.id },

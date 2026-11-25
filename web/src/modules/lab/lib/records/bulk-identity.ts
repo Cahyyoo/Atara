@@ -9,6 +9,7 @@ import { duplicateIdents } from "@/modules/lab/lib/samples/sample-ident";
 import { composeWithCodes, optionCodes, type IdentityInput } from "@/modules/lab/lib/samples/sample-ident-server";
 import { syncSubs } from "@/modules/lab/lib/records/sub-records";
 import { IDENTITY_KEYS } from "@/modules/lab/validation/samples";
+import { enqueueOdooSync } from "@/modules/lab/lib/odoo/odoo-queue";
 
 /** How many before/after pairs the preview lists. */
 const PREVIEW = 10;
@@ -161,6 +162,7 @@ export async function applyBulkIdentity(request: BulkIdentityRequest): Promise<B
       // The history in one write rather than one per record: two hundred
       // fewer round trips when a whole page of barcodes is filled in.
       if (audits.length > 0) await tx.labRecordAudit.createMany({ data: audits });
+      await enqueueOdooSync(tx, audits.map((audit) => audit.labRecordId));
       // Their sub-samples carry the same identity, and move with it.
       await syncSubs(
         tx,

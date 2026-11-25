@@ -4,6 +4,7 @@ import { jsonSuccess, ApiError } from "@/core/lib/http/api-response";
 import { route } from "@/core/lib/http/api-route";
 import { deleteSamplesSchema } from "@/modules/lab/validation/samples";
 import { readJsonBody } from "@/core/lib/http/api-request";
+import { enqueueOdooSyncForSamples } from "@/modules/lab/lib/odoo/odoo-queue";
 
 /**
  * Removes samples from view, or puts them back.
@@ -35,11 +36,17 @@ export const POST = route({ capability: "editDatabase" }, async ({ request, sess
     );
   }
 
-  const changed = await prisma.sample.updateMany({
-    where: { id: { in: targets.map((sample) => sample.id) } },
-    data: restore
-      ? { deletedAt: null, deletedById: null }
-      : { deletedAt: new Date(), deletedById: session.userId },
+  const targetIds = targets.map((sample) => sample.id);
+  // With its place in the Odoo queue: archived there too, or back.
+  const changed = await prisma.$transaction(async (tx) => {
+    const result = await tx.sample.updateMany({
+      where: { id: { in: targetIds } },
+      data: restore
+        ? { deletedAt: null, deletedById: null }
+        : { deletedAt: new Date(), deletedById: session.userId },
+    });
+    await enqueueOdooSyncForSamples(tx, targetIds);
+    return result;
   });
 
   // The author of this change is about to look for it on the dashboard.

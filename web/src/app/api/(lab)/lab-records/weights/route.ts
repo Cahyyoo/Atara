@@ -8,6 +8,7 @@ import { resolvePastedKeys } from "@/modules/lab/lib/records/sub-records";
 import { moistureContent, weighingProblem } from "@/modules/lab/lib/records/mc";
 import { WEIGHT_KEYS, type WeightKey } from "@/modules/lab/lib/records/weights-paste";
 import type { WeightsPreviewRow } from "@/modules/lab/types";
+import { enqueueOdooSync } from "@/modules/lab/lib/odoo/odoo-queue";
 
 /**
  * Moisture-content weighings pasted from a sheet, by Sample ID -- the
@@ -90,6 +91,7 @@ export const POST = route({ capability: "editDatabase" }, async ({ request, sess
           },
         });
       }
+      await enqueueOdooSync(tx, updates.map((row) => row.record!.id));
     });
   }
 
