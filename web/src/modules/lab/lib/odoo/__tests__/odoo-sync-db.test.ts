@@ -99,10 +99,16 @@ describe.skipIf(!reachable)("sending lab records to Odoo", () => {
     await enqueueOdooDelete(prisma, [{ id: `${tag}-gone`, labCode: `${tag}.gone` }]);
 
     const { client, sent } = fakeClient();
-    expect(await syncOnce(client)).toEqual({ sent: 2, failed: 0 });
-    expect(sent[0].method).toBe("atara_upsert");
-    expect((sent[0].args[0] as { atara_id: string; ni: number }[]).find((row) => row.atara_id === record.id)).toMatchObject({ ni: 1.5 });
-    expect(sent.find((call) => call.method === "atara_unlink")?.args).toEqual([[`${tag}-gone`]]);
+    // At least these two: other test files queue records of their own while this runs.
+    const result = await syncOnce(client);
+    expect(result.failed).toBe(0);
+    expect(result.sent).toBeGreaterThanOrEqual(2);
+    const upserted = sent
+      .filter((call) => call.method === "atara_upsert")
+      .flatMap((call) => call.args[0] as { atara_id: string; ni: number }[]);
+    expect(upserted.find((row) => row.atara_id === record.id)).toMatchObject({ ni: 1.5 });
+    const unlinked = sent.filter((call) => call.method === "atara_unlink").flatMap((call) => call.args[0] as string[]);
+    expect(unlinked).toContain(`${tag}-gone`);
     expect(await queued()).toEqual([]);
   });
 

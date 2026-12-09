@@ -219,14 +219,20 @@ describe.skipIf(!reachable)("lab code, stage and duplicate results", () => {
     });
 
     // Values no other sample in the database is likely to hold.
-    const values = { ni: 1.98765, fe: 31.24681, co: 0.13579, sio2: 41.97531 };
+    // Ni 0.808 on purpose: Prisma sent that number to MySQL as 0.8080000000000001,
+    // so a stored sample holding it was never found.
+    const values = { ni: 0.808, fe: 31.24681, co: 0.13579, sio2: 41.97531, mgo: 5.12345, cao: 0.11223, al2o3: 9.87654 };
 
     it("warns about a row like a sample already stored, naming it, and saves once told to", async () => {
       const stored = await identified("DRY_PREP");
-      expect((await saveResults({ records: [{ id: stored.labRecord!.id, ...values }] })).status).toBe(200);
+      expect((await saveResults({ records: [{ id: stored.labRecord!.id, ...values, cr: 0.5 }] })).status).toBe(200);
+
+      // The whole row compared: Cr alone differing is another result, not a duplicate.
+      const near = await identified("DRY_PREP");
+      expect((await saveResults({ records: [{ id: near.labRecord!.id, ...values, cr: 0.7 }] })).status).toBe(200);
 
       const fresh = await identified("DRY_PREP");
-      const refused = await saveResults({ records: [{ id: fresh.labRecord!.id, ...values }] });
+      const refused = await saveResults({ records: [{ id: fresh.labRecord!.id, ...values, cr: 0.5 }] });
       expect(refused.status).toBe(409);
       expect(refused.body.code).toBe("duplicate");
       expect(refused.body.details.duplicates).toEqual([
@@ -235,13 +241,13 @@ describe.skipIf(!reachable)("lab code, stage and duplicate results", () => {
       const untouched = await prisma.labRecord.findUniqueOrThrow({ where: { id: fresh.labRecord!.id } });
       expect(untouched.ni).toBeNull();
 
-      const saved = await saveResults({ records: [{ id: fresh.labRecord!.id, ...values }], duplicates: true });
+      const saved = await saveResults({ records: [{ id: fresh.labRecord!.id, ...values, cr: 0.5 }], duplicates: true });
       expect(saved.status).toBe(200);
     });
 
     it("warns about two rows of one save alike among themselves", async () => {
       const [a, b] = [await identified("DRY_PREP"), await identified("DRY_PREP")];
-      const alike = { ni: 1.86421, fe: 30.13579, co: 0.24681, sio2: 40.86420 };
+      const alike = { ni: 1.86421, fe: 30.13579, co: 0.24681, sio2: 40.8642, mgo: 6.13579, cao: 0.22468, al2o3: 8.76543 };
       const refused = await saveResults({
         records: [
           { id: a.labRecord!.id, ...alike },

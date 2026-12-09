@@ -97,6 +97,11 @@ describe.skipIf(!reachable)("against the database", () => {
   });
 
   afterAll(async () => {
+    // Filling in an identity gives a lab code, and that queues the record for Odoo.
+    // Cleared by key, through the records' indexed lab codes: a scan of the
+    // queue itself deadlocked against other test files writing to it.
+    const queued = await prisma.labRecord.findMany({ where: { labCode: { startsWith: tag } }, select: { id: true } });
+    await prisma.odooSyncQueue.deleteMany({ where: { labRecordId: { in: queued.map((record) => record.id) } } });
     await prisma.sample.deleteMany({ where: { id: { in: created.samples } } });
     await prisma.masterOption.deleteMany({ where: { id: { in: created.options } } });
     if (created.user) await prisma.user.delete({ where: { id: created.user } });

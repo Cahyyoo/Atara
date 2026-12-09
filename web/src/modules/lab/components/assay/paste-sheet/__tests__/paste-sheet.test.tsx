@@ -107,7 +107,11 @@ describe("the paste sheet", { timeout: 60_000 }, () => {
 
   it("warns about rows with the same results, plainly, and asks with the list before saving them", async () => {
     const onApplied = await show();
-    paste("Sample ID\tNi (%)\nA-1\t1.5\nA-2\t1.5\nA-3\t1.7");
+    // The first two alike in every column; the third differs in Ni alone.
+    const rest = "27.85\t0.092\t23.34\t4.86\t0.114\t11.96";
+    paste(
+      `Sample ID\tNi (%)\tFe (%)\tCo (%)\tSiO2 (%)\tMgO (%)\tCaO (%)\tAl2O3 (%)\nA-1\t1.5\t${rest}\nA-2\t1.5\t${rest}\nA-3\t1.7\t${rest}`
+    );
     await waitFor(() => expect(screen.getByRole("img", { name: "Same results as row 2" })).toBeTruthy(), LONG);
     expect(screen.getByRole("img", { name: "Same results as row 1" }).textContent).toBe(en.assay.paste.duplicateBadge);
 

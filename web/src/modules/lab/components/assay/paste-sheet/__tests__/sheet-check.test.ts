@@ -86,18 +86,28 @@ describe("the sheet's count", () => {
 });
 
 describe("rows with the same results", () => {
+  // The other results, the same on every row: only Ni tells them apart.
+  const REST = { fe: "27.85", co: "0.092", sio2: "23.34", mgo: "4.86", cao: "0.114", al2o3: "11.96" };
+  const MAIN_KEYS = ["sampleIdent", "ni", ...Object.keys(REST)];
   const rows: SheetRow[] = [
-    { sampleIdent: "A-1", ni: "1,86" },
-    { sampleIdent: "A-2", ni: "1.860" },
-    { sampleIdent: "A-3", ni: "1.5" },
-    { sampleIdent: "NOPE", ni: "1.86" },
+    { sampleIdent: "A-1", ni: "1,86", ...REST },
+    { sampleIdent: "A-2", ni: "1.860", ...REST },
+    { sampleIdent: "A-3", ni: "1.5", ...REST },
+    { sampleIdent: "NOPE", ni: "1.86", ...REST },
+    // Ni alike, but the rest of the row differs: not the same results.
+    { sampleIdent: "A-5", ni: "1.86" },
   ];
-  const cache = new Map<string, Verdict>([
-    ["A-1\t1,86", { labCode: "A-1", status: "update", changes: {} }],
-    ["A-2\t1.860", { labCode: "A-2", status: "create", changes: {} }],
-    ["A-3\t1.5", { labCode: "A-3", status: "update", changes: {} }],
-    ["NOPE\t1.86", { labCode: "NOPE", status: "unknown", changes: {} }],
-  ]);
+  const verdicts: [string, Verdict["status"]][] = [
+    ["A-1", "update"],
+    ["A-2", "create"],
+    ["A-3", "update"],
+    ["NOPE", "unknown"],
+    ["A-5", "update"],
+  ];
+  const cache = new Map<string, Verdict>(
+    verdicts.map(([labCode, status], index) => [lineOf(rows[index], MAIN_KEYS), { labCode, status, changes: {} }])
+  );
+  const KEYS = MAIN_KEYS;
 
   it("are found across the whole sheet, comma decimals and all, among the rows to be written", () => {
     const duplicates = sheetDuplicates(rows, KEYS, cache);
@@ -106,10 +116,11 @@ describe("rows with the same results", () => {
     expect(duplicates.has(rows[2])).toBe(false);
     // Not found, so nothing of it is written.
     expect(duplicates.has(rows[3])).toBe(false);
+    expect(duplicates.has(rows[4])).toBe(false);
   });
 
   it("are counted, and so is a row that reads like a stored sample", () => {
-    const stored = new Map(cache).set("A-3\t1.5", {
+    const stored = new Map(cache).set(lineOf(rows[2], KEYS), {
       labCode: "A-3",
       status: "update",
       changes: {},

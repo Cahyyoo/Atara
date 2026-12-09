@@ -8,6 +8,12 @@ describe("assayKey", () => {
     expect(assayKey({ ni: 1.86 })).not.toBe(assayKey({ ni: 1.861 }));
   });
 
+  it("compares the whole row: a minor element or the Sum differing tells two rows apart", () => {
+    const row = { ni: 2.16, fe: 27.85, co: 0.092, sio2: 23.34, mgo: 4.86, cao: 0.114, al2o3: 11.96 };
+    expect(assayKey({ ...row, cr: 0.5 })).not.toBe(assayKey({ ...row, cr: 0.7 }));
+    expect(assayKey({ ...row, sum: 99.1 })).not.toBe(assayKey(row));
+  });
+
   it("tells an empty result from a zero one", () => {
     expect(assayKey({ ni: 1.86, co: 0 })).not.toBe(assayKey({ ni: 1.86, co: null }));
   });
@@ -19,11 +25,13 @@ describe("assayKey", () => {
 });
 
 describe("assayWhere", () => {
-  it("asks for every result, empty ones as empty", () => {
-    const where = assayWhere({ ni: "1.8604" });
-    expect(where.ni).toBe(1.8604);
+  it("asks for every result as text, empty ones as empty", () => {
+    const where = assayWhere({ ni: "1.86040" });
+    expect(where.ni).toBe("1.8604");
     expect(where.fe).toBeNull();
     expect(Object.keys(where)).toHaveLength(18);
+    // A number would have reached MySQL as 0.8080000000000001.
+    expect(assayWhere({ ni: 0.808 }).ni).toBe("0.808");
   });
 });
 

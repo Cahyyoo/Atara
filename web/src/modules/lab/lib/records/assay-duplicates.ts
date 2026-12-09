@@ -3,9 +3,9 @@ import { ASSAY_FIELDS, MAX_ASSAY_DECIMALS } from "@/modules/lab/lib/records/assa
 /**
  * Results that read exactly like another sample's.
  *
- * Two samples almost never assay alike to the last decimal in every element,
- * so a row that does is most often a line pasted twice, or pasted against the
- * wrong Sample ID. Flagged, not refused: the reader decides.
+ * Two samples almost never assay alike to the last decimal in every one of
+ * the 18 results, so a row that does is most often a line pasted twice, or
+ * pasted against the wrong Sample ID. Flagged, not refused: the reader decides.
  *
  * Kept pure, so the import route, the paste sheet and the tests all read
  * "the same results" one way.
@@ -33,9 +33,21 @@ export function assayKey(values: AssayValues): string | null {
   return parts.map((part) => (part === null ? "-" : part.toFixed(MAX_ASSAY_DECIMALS))).join("|");
 }
 
-/** The stored-value filter that finds other records with exactly these results. */
-export function assayWhere(values: AssayValues): Record<string, number | null> {
-  return Object.fromEntries(ASSAY_KEYS.map((key) => [key, assayValue(values[key])]));
+/**
+ * The stored-value filter that finds other records with exactly these
+ * results, empty ones as empty.
+ *
+ * Each value goes as text, not as a number: Prisma sent the number 0.808 to
+ * MySQL as 0.8080000000000001, which no stored DECIMAL equals, so a sample
+ * already holding the same results was never found. Text is bound exactly.
+ */
+export function assayWhere(values: AssayValues): Record<string, string | null> {
+  return Object.fromEntries(
+    ASSAY_KEYS.map((key) => {
+      const value = assayValue(values[key]);
+      return [key, value === null ? null : String(value)];
+    })
+  );
 }
 
 /**

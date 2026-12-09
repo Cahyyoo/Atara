@@ -97,7 +97,10 @@ describe.skipIf(!reachable)("sub-samples against the database", () => {
 
   afterAll(async () => {
     // Queued for Odoo along the way (when it is configured): not left for its own test to send.
-    await prisma.odooSyncQueue.deleteMany({ where: { labCode: { startsWith: tag } } });
+    // By key, through the records' indexed lab codes: a scan of the queue
+    // itself deadlocked against other test files writing to it.
+    const queued = await prisma.labRecord.findMany({ where: { labCode: { startsWith: tag } }, select: { id: true } });
+    await prisma.odooSyncQueue.deleteMany({ where: { labRecordId: { in: queued.map((record) => record.id) } } });
     await prisma.sample.deleteMany({ where: { id: { in: created.samples } } });
     await prisma.masterOption.deleteMany({ where: { id: { in: created.options } } });
     if (created.user) await prisma.user.delete({ where: { id: created.user } });
@@ -242,14 +245,17 @@ describe.skipIf(!reachable)("sub-samples against the database", () => {
     // Figures no other test writes, so a stored look-alike is the one made here.
     const odd = Number(((Date.now() % 900) / 1000 + 7).toFixed(3));
     const other = Number((odd + 1).toFixed(3));
+    // The other results, the same on every row: only Ni tells them apart.
+    const rest = { fe: 12.345, co: 0.087, sio2: 33.21, mgo: 7.65, cao: 0.432, al2o3: 5.67 };
+    const restCells = Object.values(rest).join("\t");
     const stored = await sample();
-    await prisma.labRecord.update({ where: { id: stored.id }, data: { ni: odd, fe: 12.345 } });
+    await prisma.labRecord.update({ where: { id: stored.id }, data: { ni: odd, ...rest } });
     const [first, second, third] = [await sample(), await sample(), await sample()];
     const csv = [
-      `Sample ID\tNi\tFe`,
-      `${first.sampleIdent}\t${odd}\t12.345`,
-      `${second.sampleIdent}\t${other}\t12.345`,
-      `${third.sampleIdent}\t${other}\t12.345`,
+      `Sample ID\tNi\tFe\tCo\tSiO2\tMgO\tCaO\tAl2O3`,
+      `${first.sampleIdent}\t${odd}\t${restCells}`,
+      `${second.sampleIdent}\t${other}\t${restCells}`,
+      `${third.sampleIdent}\t${other}\t${restCells}`,
     ].join("\n");
 
     const preview = await call(importSheet, "/api/lab-records/import", "POST", { csv, apply: false });
