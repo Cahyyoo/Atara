@@ -12,6 +12,7 @@ import {
 } from "@/modules/lab/lib/samples/sample-ident-server";
 import { ACTIVE_SAMPLE } from "@/modules/lab/lib/samples/soft-delete";
 import { syncSubs } from "@/modules/lab/lib/records/sub-records";
+import { assignLabCodes } from "@/modules/lab/lib/samples/lab-code-assign";
 import { invalidateAnalytics } from "@/modules/lab/lib/analytics/analytics-cache";
 import { enqueueOdooSync } from "@/modules/lab/lib/odoo/odoo-queue";
 
@@ -87,8 +88,11 @@ export const PATCH = route<{ code: string }>(
       await enqueueOdooSync(tx, [existing.id]);
       // Its sub-samples carry its identity: they move with it.
       if (sampleIdent !== undefined) await syncSubs(tx, [existing.id]);
+      // The first Sample ID brings the sample its lab code.
+      const coded = await assignLabCodes(tx, [existing.id], session.userId);
+      const saved = coded.length ? await tx.labRecord.findUniqueOrThrow({ where: { id: existing.id } }) : record;
 
-      return { record, sampleIdent: record.sampleIdent, changed, clash: null };
+      return { record: saved, sampleIdent: saved.sampleIdent, changed, clash: null };
     });
 
     // The preparator's change shows on the dashboard straight away.

@@ -15,6 +15,8 @@ import {
 import { ACTIVE_LAB_RECORD } from "@/modules/lab/lib/samples/soft-delete";
 import { readJsonBody } from "@/core/lib/http/api-request";
 import { syncSubs } from "@/modules/lab/lib/records/sub-records";
+import { assignLabCodes } from "@/modules/lab/lib/samples/lab-code-assign";
+import { advanceToAnalysis, touchesAssay } from "@/modules/lab/lib/stages/stage-auto";
 import { enqueueOdooSync } from "@/modules/lab/lib/odoo/odoo-queue";
 
 export const PATCH = route<{ id: string }>({ capability: "editDatabase" }, async ({ request, session, params }) => {
@@ -74,8 +76,12 @@ export const PATCH = route<{ id: string }>({ capability: "editDatabase" }, async
     }
     // Its sub-samples carry its identity: they move with it.
     if (sampleIdent !== undefined) await syncSubs(tx, [id]);
+    // Results saved: the sample is in analysis now.
+    if (touchesAssay(changes)) await advanceToAnalysis(tx, [id], session.userId);
+    // The first Sample ID brings the sample its lab code.
+    const coded = await assignLabCodes(tx, [id], session.userId);
 
-    return updated;
+    return coded.length ? tx.labRecord.findUniqueOrThrow({ where: { id } }) : updated;
   });
 
   // The author of this change is about to look for it on the dashboard.

@@ -96,6 +96,8 @@ describe.skipIf(!reachable)("sub-samples against the database", () => {
   });
 
   afterAll(async () => {
+    // Queued for Odoo along the way (when it is configured): not left for its own test to send.
+    await prisma.odooSyncQueue.deleteMany({ where: { labCode: { startsWith: tag } } });
     await prisma.sample.deleteMany({ where: { id: { in: created.samples } } });
     await prisma.masterOption.deleteMany({ where: { id: { in: created.options } } });
     if (created.user) await prisma.user.delete({ where: { id: created.user } });
@@ -292,7 +294,7 @@ describe.skipIf(!reachable)("sub-samples against the database", () => {
 
   it("keeps a sub in step when its parent's identity moves", async () => {
     const parent = await sample();
-    await call(bulk, "/api/lab-records/bulk", "PATCH", { records: [{ parentId: parent.id, subCode: "-20", ni: 1 }] });
+    await call(bulk, "/api/lab-records/bulk", "PATCH", { records: [{ parentId: parent.id, subCode: "-20", ni: 1 }], duplicates: true });
 
     await prisma.$transaction(async (tx) => {
       await tx.labRecord.update({
@@ -367,6 +369,8 @@ describe.skipIf(!reachable)("sub-samples against the database", () => {
         { parentId: parent.id, subCode: "-20", ni: 1 },
         { parentId: parent.id, subCode: "+40", ni: 2 },
       ],
+      // Ni alone, so other samples may read alike: not what this is about.
+      duplicates: true,
     });
     const plus = await prisma.labRecord.findFirstOrThrow({ where: { parentId: parent.id, subCode: "+40" } });
 
@@ -389,7 +393,7 @@ describe.skipIf(!reachable)("sub-samples against the database", () => {
     created.options.push(ownPit.id);
     const parent = await sample(1);
     await prisma.labRecord.update({ where: { id: parent.id }, data: { pitId: ownPit.id } });
-    await call(bulk, "/api/lab-records/bulk", "PATCH", { records: [{ parentId: parent.id, subCode: "-20", ni: 3 }] });
+    await call(bulk, "/api/lab-records/bulk", "PATCH", { records: [{ parentId: parent.id, subCode: "-20", ni: 3 }], duplicates: true });
     // The window is when the sample was made: now.
     const from = new Date(Date.now() - 60_000);
     const to = new Date(Date.now() + 60_000);

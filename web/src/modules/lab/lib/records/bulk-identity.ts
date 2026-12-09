@@ -8,6 +8,7 @@ import { diffLabRecord, labRecordValueSelect } from "@/modules/lab/lib/records/l
 import { duplicateIdents } from "@/modules/lab/lib/samples/sample-ident";
 import { composeWithCodes, optionCodes, type IdentityInput } from "@/modules/lab/lib/samples/sample-ident-server";
 import { syncSubs } from "@/modules/lab/lib/records/sub-records";
+import { assignLabCodes } from "@/modules/lab/lib/samples/lab-code-assign";
 import { IDENTITY_KEYS } from "@/modules/lab/validation/samples";
 import { enqueueOdooSync } from "@/modules/lab/lib/odoo/odoo-queue";
 
@@ -32,7 +33,7 @@ export interface BulkIdentityRequest {
 
 export interface BulkIdentityResult {
   updated: number;
-  preview: { sampleCode: string; labCode: string; from: string | null; to: string | null }[];
+  preview: { sampleCode: string; labCode: string | null; from: string | null; to: string | null }[];
   /** How many records the preview did not list. */
   more: number;
   /** Of all the records asked about, how many this would actually change. */
@@ -114,7 +115,7 @@ export async function applyBulkIdentity(request: BulkIdentityRequest): Promise<B
   // records is not left off the list.
   const listed = [...plans.filter(isChanged), ...plans.filter((plan) => !isChanged(plan))];
   const preview = listed.slice(0, PREVIEW).map((plan) => ({
-    sampleCode: plan.record.sample?.sampleCode ?? plan.record.labCode,
+    sampleCode: plan.record.sample?.sampleCode ?? plan.record.labCode ?? plan.record.id,
     labCode: plan.record.labCode,
     from: plan.record.sampleIdent,
     to: plan.sampleIdent,
@@ -168,6 +169,8 @@ export async function applyBulkIdentity(request: BulkIdentityRequest): Promise<B
         tx,
         audits.map((audit) => audit.labRecordId)
       );
+      // A first Sample ID brings its sample a lab code.
+      await assignLabCodes(tx, audits.map((audit) => audit.labRecordId), request.userId);
       updated = audits.length;
     },
     { timeout: 30_000 }

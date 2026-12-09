@@ -11,19 +11,14 @@ import { readJsonBody, BODY_LIMIT } from "@/core/lib/http/api-request";
 import { ensureSub, resolvePastedKeys } from "@/modules/lab/lib/records/sub-records";
 import { findOverwrites } from "@/modules/lab/lib/records/overwrite";
 import { lockLabRecords } from "@/modules/lab/lib/records/record-lock";
-import { ASSAY_KEYS, assayKey, assayWhere, groupDuplicates } from "@/modules/lab/lib/records/assay-duplicates";
-import { ACTIVE_LAB_RECORD } from "@/modules/lab/lib/samples/soft-delete";
+import { findAssayDuplicates, mergedAssay } from "@/modules/lab/lib/records/assay-duplicates-server";
 import { enqueueOdooSync } from "@/modules/lab/lib/odoo/odoo-queue";
+import { advanceToAnalysis, touchesAssay } from "@/modules/lab/lib/stages/stage-auto";
 
 type Values = Record<string, number | string | Date | null>;
 type DiffInput = Parameters<typeof diffLabRecord>[0];
 
 const freshSelect = { ...labRecordValueSelect, id: true, labCode: true } satisfies Prisma.LabRecordSelect;
-
-/** Stored samples named per duplicate row: enough to find them, not a list to read. */
-const DUPLICATES_NAMED = 3;
-/** Rows asked about in one query for stored look-alikes. */
-const DUPLICATE_BATCH = 200;
 
 /**
  * Marks the rows about to be written whose results read exactly like another
@@ -34,47 +29,12 @@ async function markDuplicates(
   preview: ImportPreviewRow[],
   writes: { row: ImportPreviewRow; recordId: string | null; merged: Record<string, unknown> }[]
 ) {
-  const keyed = writes.map((write) => ({ ...write, key: assayKey(write.merged as Record<string, number | null>) }));
-
-  const inImport = groupDuplicates(keyed.map(({ row, key }) => ({ id: row.line, key })));
-  for (const { row } of keyed) {
-    const lines = inImport.get(row.line);
-    if (lines) row.duplicateLines = lines;
-  }
-
-  // Records written by this import are compared by their new results, above;
-  // what they hold now is about to change.
-  const written = keyed.flatMap(({ recordId }) => (recordId ? [recordId] : []));
-  const unique = [...new Map(keyed.filter((entry) => entry.key !== null).map((entry) => [entry.key!, entry.merged])).entries()];
-  const storedByKey = new Map<string, string[]>();
-  for (let start = 0; start < unique.length; start += DUPLICATE_BATCH) {
-    const batch = unique.slice(start, start + DUPLICATE_BATCH);
-    const found = await prisma.labRecord.findMany({
-      where: {
-        ...ACTIVE_LAB_RECORD,
-        ...(written.length ? { id: { notIn: written } } : {}),
-        OR: batch.map(([, merged]) => assayWhere(merged as Record<string, number | null>)),
-      },
-      select: { labCode: true, sampleIdent: true, ...Object.fromEntries(ASSAY_KEYS.map((key) => [key, true])) },
-      take: DUPLICATE_BATCH * DUPLICATES_NAMED,
-    });
-    for (const record of found) {
-      const key = assayKey(record as unknown as Record<string, number | null>);
-      if (key === null) continue;
-      const names = storedByKey.get(key) ?? [];
-      if (names.length < DUPLICATES_NAMED) storedByKey.set(key, [...names, record.sampleIdent ?? record.labCode]);
-    }
-  }
-  for (const { row, key } of keyed) {
-    const stored = key ? storedByKey.get(key) : undefined;
-    if (stored) row.duplicateOf = stored;
+  const found = await findAssayDuplicates(writes.map(({ row, recordId, merged }) => ({ id: row, recordId, merged })));
+  for (const [row, { lines, samples }] of found) {
+    if (lines) row.duplicateLines = lines.map((other) => other.line);
+    if (samples) row.duplicateOf = samples;
   }
   return preview.filter((row) => row.duplicateLines || row.duplicateOf).length;
-}
-
-/** A record's results once a row is written: a column the sheet does not have keeps what is stored. */
-function mergedAssay(record: Record<string, unknown>, values: Values): Record<string, unknown> {
-  return Object.fromEntries(ASSAY_KEYS.map((field) => [field, field in values ? values[field] : record[field]]));
 }
 
 /** As with replacing results: saving look-alikes is a decision the request states. */
@@ -90,6 +50,16 @@ function refuseDuplicates(preview: ImportPreviewRow[], count: number, allowed: b
         .map((row) => ({ line: row.line, labCode: row.labCode, lines: row.duplicateLines, samples: row.duplicateOf })),
     }
   );
+}
+
+/**
+ * What follows the rows an import wrote, in its transaction: they go to Odoo,
+ * and the samples given results are in analysis now.
+ */
+async function afterWrite(tx: Prisma.TransactionClient, audits: Prisma.LabRecordAuditCreateManyInput[], userId: string) {
+  await enqueueOdooSync(tx, audits.map((audit) => audit.labRecordId));
+  const resulted = audits.filter((audit) => touchesAssay(audit.changes as Record<string, unknown>));
+  await advanceToAnalysis(tx, resulted.map((audit) => audit.labRecordId), userId);
 }
 
 export const POST = route({ capability: "enterResults" }, async ({ request, session }) => {
@@ -295,7 +265,7 @@ export const POST = route({ capability: "enterResults" }, async ({ request, sess
             const record = now as unknown as DiffInput & Record<string, unknown>;
             overwrites = findOverwrites(record, entry.values).length > 0;
             if (overwrites && !body.overwrite) {
-              raced.push(now.labCode);
+              raced.push(now.labCode ?? id);
               continue;
             }
             changes = diffLabRecord(record, entry.values);
@@ -318,7 +288,7 @@ export const POST = route({ capability: "enterResults" }, async ({ request, sess
           );
         }
         await tx.labRecordAudit.createMany({ data: audits });
-        await enqueueOdooSync(tx, audits.map((audit) => audit.labRecordId));
+        await afterWrite(tx, audits, session.userId);
       },
       { timeout: 30_000 }
     );

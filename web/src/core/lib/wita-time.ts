@@ -61,6 +61,11 @@ export function formatWitaDateTime(at: Date | string | null): string | null {
   );
 }
 
+/** "2026-09-17 14:03" — the lab's clock to the minute, where a table has no room for seconds. */
+export function formatWitaMinute(at: Date | string | null): string | null {
+  return formatWitaDateTime(at)?.slice(0, 16) ?? null;
+}
+
 /**
  * "2026-09-11T12:28" — what `<input type="datetime-local">` holds, on the
  * lab's clock.

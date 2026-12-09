@@ -1,0 +1,84 @@
+import "server-only";
+
+import type { Prisma } from "@prisma/client";
+import { loadStages } from "@/modules/lab/lib/stages/stages-cache";
+import { ASSAY_KEYS } from "@/modules/lab/lib/records/assay-duplicates";
+import { enqueueOdooSyncForSamples } from "@/modules/lab/lib/odoo/odoo-queue";
+
+/** The stage a sample is in once its results are entered. */
+export const RESULTS_STAGE_KEY = "ANALYSIS";
+
+/** The log line an automatic move leaves, where a scan would leave the preparator's note. */
+export const RESULTS_STAGE_NOTE = "Otomatis: hasil assay disimpan";
+
+/** Whether a set of changes (field name → anything) touches an assay result. */
+export function touchesAssay(changes: Record<string, unknown>): boolean {
+  return ASSAY_KEYS.some((key) => key in changes);
+}
+
+/**
+ * Moves the samples of these records to ANALISA once results are saved for
+ * them: a sub's results move the sample it was taken from. Only forward -- a
+ * sample already in ANALISA or past it (REPORT) stays where it is -- and only
+ * for records that still hold a result after the save.
+ *
+ * Runs inside the save's transaction, so the results and the move commit
+ * together. Written like a scan (applyStageMove): only if the sample is still
+ * on the stage it was read on, with a log line naming who saved the results.
+ *
+ * Returns the ids of the samples moved.
+ */
+export async function advanceToAnalysis(
+  tx: Prisma.TransactionClient,
+  labRecordIds: readonly string[],
+  userId: string
+): Promise<string[]> {
+  if (labRecordIds.length === 0) return [];
+  const stages = await loadStages();
+  const target = stages.find((stage) => stage.key === RESULTS_STAGE_KEY);
+  if (!target) return [];
+
+  const records = await tx.labRecord.findMany({
+    where: { id: { in: [...new Set(labRecordIds)] }, OR: ASSAY_KEYS.map((key) => ({ [key]: { not: null } })) },
+    select: { sampleId: true, parent: { select: { sampleId: true } } },
+  });
+  const sampleIds = [
+    ...new Set(records.flatMap((record) => record.sampleId ?? record.parent?.sampleId ?? [])),
+  ];
+  if (sampleIds.length === 0) return [];
+
+  const samples = await tx.sample.findMany({
+    where: {
+      id: { in: sampleIds },
+      deletedAt: null,
+      OR: [{ currentStageId: null }, { currentStage: { sequenceOrder: { lt: target.sequenceOrder } } }],
+    },
+    select: { id: true, currentStageId: true },
+  });
+
+  const isLast = stages[stages.length - 1]?.id === target.id;
+  const now = new Date();
+  const moved: string[] = [];
+  for (const sample of samples) {
+    const claimed = await tx.sample.updateMany({
+      where: { id: sample.id, currentStageId: sample.currentStageId, deletedAt: null },
+      data: { currentStageId: target.id, status: isLast ? "COMPLETED" : "IN_PROGRESS", stageEnteredAt: now },
+    });
+    // Moved by a scan in the meantime: that scan's stage stands.
+    if (claimed.count > 0) moved.push(sample.id);
+  }
+  if (moved.length === 0) return [];
+
+  await tx.sampleLog.createMany({
+    data: moved.map((sampleId) => ({
+      sampleId,
+      stageId: target.id,
+      preparatorId: userId,
+      isCorrection: false,
+      notes: RESULTS_STAGE_NOTE,
+      scannedAt: now,
+    })),
+  });
+  await enqueueOdooSyncForSamples(tx, moved);
+  return moved;
+}

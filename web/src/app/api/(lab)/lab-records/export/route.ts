@@ -161,7 +161,7 @@ async function exportLabRecords(request: NextRequest) {
           // sample was weighed, even if it was scanned there again later.
           const { receivedAt, wetPrepAt: wetAt, reportAt } = moments;
           const cells: Record<string, ReportValue> = {
-            sampleIdent: record.sampleIdent ?? record.labCode,
+            sampleIdent: record.sampleIdent ?? record.labCode ?? sample.sampleCode,
             labCode: record.labCode,
             sampleCode: sample.sampleCode,
             shiftDate: record.shiftDate,
@@ -216,7 +216,7 @@ async function exportLabRecords(request: NextRequest) {
             group: batchKey(record),
             shiftDate: record.shiftDate,
             sampleNo: record.sampleNo,
-            label: record.sampleIdent ?? record.labCode,
+            label: record.sampleIdent ?? record.labCode ?? sample.sampleCode,
             cells,
             visits,
           });

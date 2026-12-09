@@ -185,10 +185,11 @@ async function main() {
                 updatedAt: lastScanAt,
                 labRecord: {
                   create: {
-                    labCode: labCodes[index].labCode,
+                    // A lab code comes with the Sample ID, as in the app.
+                    labCode: sampleIdent ? labCodes[index].labCode : null,
                     placeId: placeIdByCode.get(run.place)!,
                     shiftDate,
-                    sequence: labCodes[index].sequence,
+                    sequence: sampleIdent ? labCodes[index].sequence : null,
                     createdAt: arrivedAt,
                     updatedAt: lastScanAt,
                     rockTypeId: batch.rockType?.id ?? null,

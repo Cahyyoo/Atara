@@ -18,11 +18,16 @@ import {
   type StoredColumn,
 } from "@/modules/lab/components/shared/lab-records-table/columns";
 
+/** The element columns and Measurement Finished: a module constant, so the fallback stays stable. */
+const DEFAULT_STORED: StoredColumn[] = [...ASSAY_TABLE_FIELDS, "measurementFinished"];
+
 /** Which columns show, in what order, how wide -- and dragging them about. */
 export function useRecordsLayout(mode: "database" | "assay", canSelect: boolean, isAssay: boolean) {
+  // v2: Measurement Finished shows by default (the tables are ordered by it),
+  // also for whoever had saved a choice before it did.
   const [storedFields, setStoredFields] = usePersistedColumns<StoredColumn>(
-    "atara.columns.database",
-    ASSAY_TABLE_FIELDS,
+    "atara.columns.database.v2",
+    DEFAULT_STORED,
     STORED_COLUMNS
   );
   // Remembered apart from the others: a choice saved before these columns

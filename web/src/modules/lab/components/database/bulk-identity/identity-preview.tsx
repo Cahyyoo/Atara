@@ -40,7 +40,7 @@ export function IdentityPreview({
           </p>
           <ol className="flex flex-col gap-0.5 font-mono text-xs">
             {shown.preview.map((row) => (
-              <li key={row.labCode} className="flex flex-wrap gap-x-2">
+              <li key={row.sampleCode} className="flex flex-wrap gap-x-2">
                 <span className="text-muted-foreground">{row.sampleCode}</span>
                 <span className="text-muted-foreground line-through">{row.from ?? t("noIdent")}</span>
                 <span aria-hidden>→</span>

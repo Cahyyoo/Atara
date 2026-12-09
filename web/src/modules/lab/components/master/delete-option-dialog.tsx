@@ -21,7 +21,7 @@ import { withBasePath } from "@/core/lib/http/base-path";
 
 interface Preview {
   affected: number;
-  examples: { labCode: string; from: string | null; to: string | null }[];
+  examples: { labCode: string | null; from: string | null; to: string | null }[];
   clashes: string[];
 }
 
@@ -216,7 +216,7 @@ export function DeleteOptionDialog({
                 {preview.examples.length > 0 ? (
                   <ul className="flex flex-col gap-0.5 font-mono text-xs text-muted-foreground">
                     {preview.examples.map((example) => (
-                      <li key={example.labCode} className="break-all">
+                      <li key={`${example.labCode}|${example.from}|${example.to}`} className="break-all">
                         <span className="line-through">{example.from ?? "—"}</span> →{" "}
                         <span className="text-foreground">{example.to ?? "—"}</span>
                       </li>

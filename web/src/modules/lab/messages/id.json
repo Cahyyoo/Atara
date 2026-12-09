@@ -7,6 +7,7 @@
     },
     "barcodeCode": "Kode Barcode",
     "labCode": "Kode Lab",
+    "labCodePending": "Dibuat saat Sample ID diisi",
     "currentStage": "Tahap Saat Ini",
     "lastUpdated": "Terakhir Diperbarui",
     "notStarted": "Belum Dimulai",
@@ -83,6 +84,7 @@
     "labRecord": {
       "title": "Data Lab",
       "labCode": "Kode Lab",
+      "labCodePending": "Dibuat saat Sample ID diisi",
       "shiftDay": "Hari Shift (07.00–06.59 WITA)",
       "sequence": "Urutan",
       "noResults": "Belum ada hasil uji yang tercatat untuk sampel ini.",

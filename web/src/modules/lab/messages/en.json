@@ -7,6 +7,7 @@
     },
     "barcodeCode": "Barcode Code",
     "labCode": "Lab Code",
+    "labCodePending": "Given when the Sample ID is filled in",
     "currentStage": "Current Stage",
     "lastUpdated": "Last Updated",
     "notStarted": "Not Started",
@@ -83,6 +84,7 @@
     "labRecord": {
       "title": "Lab Record",
       "labCode": "Lab Code",
+      "labCodePending": "Given when the Sample ID is filled in",
       "shiftDay": "Shift Day (07:00–06:59 WITA)",
       "sequence": "Sequence",
       "noResults": "No assay results recorded yet for this sample.",

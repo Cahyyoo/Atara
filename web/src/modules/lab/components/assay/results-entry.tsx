@@ -9,6 +9,7 @@ import { ResultsColumnPicker } from "@/modules/lab/components/assay/results-colu
 import { ResultsSaveBar } from "@/modules/lab/components/assay/results-save-bar";
 import { ResultsOverwriteDialog } from "@/modules/lab/components/assay/results-overwrite-dialog";
 import { ResultsUnsavedDialog } from "@/modules/lab/components/assay/results-unsaved-dialog";
+import { DuplicateConfirmDialog } from "@/modules/lab/components/assay/duplicate-alert";
 import { FORM_UP_TO } from "@/modules/lab/components/assay/results-entry-utils";
 import { useResultsEntry } from "@/modules/lab/components/assay/use-results-entry";
 import type { LabRecordListItemDTO } from "@/modules/lab/types";
@@ -43,6 +44,9 @@ export function ResultsEntry({
     setConfirmLeave,
     replacing,
     setReplacing,
+    duplicates,
+    setDuplicates,
+    confirmDuplicates,
     visible,
     columns,
     instrumentColumns,
@@ -153,6 +157,15 @@ export function ResultsEntry({
         onDismiss={() => setReplacing(null)}
         onKeepOld={keepOld}
         onConfirm={() => void save(true)}
+      />
+
+      <DuplicateConfirmDialog
+        open={duplicates !== null}
+        groups={duplicates?.groups ?? []}
+        overwriteCount={0}
+        busy={isSaving}
+        onCancel={() => setDuplicates(null)}
+        onConfirm={() => void confirmDuplicates()}
       />
 
       <ResultsUnsavedDialog

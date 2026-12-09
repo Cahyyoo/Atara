@@ -25,7 +25,10 @@ function listPage(
     orderBy:
       query.sort === "shiftDate"
         ? [{ shiftDate: query.order }, { sequence: query.order }]
-        : [{ [query.sort]: query.order }, { shiftDate: "desc" }, { sequence: "desc" }],
+        : query.sort === "measurementFinished"
+          ? // Not measured yet comes last either way: it has no place on the timeline.
+            [{ measurementFinished: { sort: query.order, nulls: "last" } }, { shiftDate: "desc" }, { sequence: "desc" }]
+          : [{ [query.sort]: query.order }, { shiftDate: "desc" }, { sequence: "desc" }],
     skip: (query.page - 1) * query.pageSize,
     take: query.pageSize,
   });

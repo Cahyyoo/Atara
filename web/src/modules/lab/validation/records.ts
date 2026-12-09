@@ -199,6 +199,11 @@ export const bulkUpdateLabRecordsSchema = z.object({
    * filling an empty field is safe, overwriting one is a decision.
    */
   overwrite: z.boolean().default(false),
+  /**
+   * Results that read exactly like another row's in this save, or another
+   * sample's already stored, are saved only when this says so.
+   */
+  duplicates: z.boolean().default(false),
 });
 
 /** The history of result updates, as the history page filters it. */

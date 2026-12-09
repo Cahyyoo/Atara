@@ -7,6 +7,7 @@ import { scanSampleSchema } from "@/modules/lab/validation/samples";
 import { SAMPLE_IDENT_REQUIRED, evaluateStageTransition } from "@/modules/lab/lib/stages/stage-transition";
 import { readJsonBody, BODY_LIMIT } from "@/core/lib/http/api-request";
 import { applyStageMove } from "@/modules/lab/lib/stages/stage-move";
+import { PREPARATOR_LAST_STAGE } from "@/modules/lab/lib/stages/stages";
 import { hidesSampleIdent, visibleIdent } from "@/modules/lab/lib/settings/ident-visibility";
 
 export async function POST(request: NextRequest) {
@@ -50,6 +51,8 @@ export async function POST(request: NextRequest) {
       role: session.role,
       force: body.force,
       reason: body.reason,
+      // Up to PREP KERING, override or not; ANALISA comes with the results.
+      maxOrder: stages.find((stage) => stage.key === PREPARATOR_LAST_STAGE)?.sequenceOrder,
     });
 
     if (!decision.ok) {

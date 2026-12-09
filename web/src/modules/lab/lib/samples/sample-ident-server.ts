@@ -89,7 +89,7 @@ export async function findIdentHolder(
     select: { id: true, labCode: true, sample: { select: { sampleCode: true } } },
   });
   if (!holder || holder.id === recordId) return null;
-  return { sampleCode: holder.sample?.sampleCode ?? holder.labCode };
+  return { sampleCode: holder.sample?.sampleCode ?? holder.labCode ?? holder.id };
 }
 
 /** The refusal both identity routes give for a Sample ID already in use. */

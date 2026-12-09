@@ -17,7 +17,13 @@ type Db = Prisma.TransactionClient | typeof prisma;
 
 type Action = "upsert" | "delete";
 
-async function enqueue(db: Db, rows: readonly { id: string; labCode: string }[], action: Action): Promise<void> {
+/**
+ * A record without a lab code is not sent: Odoo knows records by their code,
+ * and one is given only when the Sample ID is filled in (lab-code-assign.ts),
+ * which queues the record again.
+ */
+async function enqueue(db: Db, all: readonly { id: string; labCode: string | null }[], action: Action): Promise<void> {
+  const rows = all.filter((row): row is { id: string; labCode: string } => row.labCode !== null);
   if (rows.length === 0 || !isOdooConfigured()) return;
   const now = new Date();
   // One statement for the lot: a paste of thousands of rows queues them in one round trip.
@@ -52,7 +58,7 @@ export async function enqueueOdooSyncForSamples(db: Db, sampleIds: readonly stri
 }
 
 /** Queues records about to be deleted for good, read before they go: removed from Odoo too. */
-export async function enqueueOdooDelete(db: Db, rows: readonly { id: string; labCode: string }[]): Promise<void> {
+export async function enqueueOdooDelete(db: Db, rows: readonly { id: string; labCode: string | null }[]): Promise<void> {
   await enqueue(db, rows, "delete");
 }
 

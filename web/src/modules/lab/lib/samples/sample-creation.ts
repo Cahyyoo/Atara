@@ -2,6 +2,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/core/lib/prisma";
 import { generateSampleCodes } from "@/modules/lab/lib/samples/sample-code";
 import { allocateLabCodes } from "@/modules/lab/lib/samples/lab-code";
+import { lockCodeAllocation } from "@/modules/lab/lib/samples/lab-code-assign";
 import { getShiftDate } from "@/modules/lab/lib/stages/shift-date";
 import { toLabRecordDTO } from "@/modules/lab/lib/records/lab-record";
 import { sampleListInclude, toSampleListItemDTO } from "@/modules/lab/lib/samples/sample-dto";
@@ -10,9 +11,6 @@ import { ApiError } from "@/core/lib/http/api-response";
 import { enqueueOdooSyncForSamples } from "@/modules/lab/lib/odoo/odoo-queue";
 
 const MAX_ATTEMPTS = 3;
-
-/** The lab_allocation_locks row that serialises code allocation, across processes too. */
-const CODE_LOCK = "sample-codes";
 
 function isUniqueConstraintError(error: unknown): boolean {
   return error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002";
@@ -45,8 +43,9 @@ interface CreateSamplesInput {
 const OPTION_FIELDS = ["placeId", "rockTypeId", "nonProdId", "pitId", "sirId"] as const;
 
 /**
- * Creates samples together with their lab record and SPR code in a single
- * transaction, so both code sequences are read and written atomically.
+ * Creates samples together with their lab record in a single transaction, so
+ * both code sequences are read and written atomically. The SPR lab code is
+ * given only to samples whose Sample ID is already known.
  * Concurrent requests can still collide on the unique keys; those are retried.
  *
  * Every code is known before anything is written, so the rows go in with two
@@ -67,11 +66,7 @@ export async function createSamplesWithLabCodes(input: CreateSamplesInput) {
         // parallel requests failed). The row lock is taken first and held
         // until this transaction commits, so the next generation's reads
         // (which start after it gets the lock) see every code issued here.
-        const locked = await tx.$queryRaw<{ name: string }[]>`
-          SELECT name FROM lab_allocation_locks WHERE name = ${CODE_LOCK} FOR UPDATE`;
-        if (locked.length === 0) {
-          throw new Error(`lab_allocation_locks has no "${CODE_LOCK}" row; run the migrations.`);
-        }
+        await lockCodeAllocation(tx);
         return allocateAndInsert(tx);
       }, { maxWait: 5_000, timeout: 30_000 });
 
@@ -173,7 +168,11 @@ export async function createSamplesWithLabCodes(input: CreateSamplesInput) {
     // The year comes from the shift day, not the server's local calendar:
     // between 00:00 and 07:00 WITA on 1 January the two disagree.
     const codes = await generateSampleCodes(quantity, shiftDate.getUTCFullYear(), tx);
-    const labCodes = await allocateLabCodes(tx, quantity, shiftDate);
+    // Only a barcode made with its Sample ID already known gets a lab code
+    // now; the rest get theirs when it is filled in (lab-code-assign.ts).
+    const identified = idents.flatMap((ident, index) => (ident === null ? [] : [index]));
+    const allocated = await allocateLabCodes(tx, identified.length, shiftDate);
+    const labCodes = new Map(identified.map((index, position) => [index, allocated[position]]));
 
     await tx.sample.createMany({
       data: codes.map((sampleCode) => ({
@@ -199,9 +198,9 @@ export async function createSamplesWithLabCodes(input: CreateSamplesInput) {
 
         return {
           sampleId: idByCode.get(sampleCode)!,
-          labCode: labCodes[index].labCode,
+          labCode: labCodes.get(index)?.labCode ?? null,
           shiftDate,
-          sequence: labCodes[index].sequence,
+          sequence: labCodes.get(index)?.sequence ?? null,
           // Stored even when the id could not be composed: a half-filled
           // identity is still what is known about the sample.
           placeId: identity.placeId ?? null,

@@ -5,7 +5,7 @@ import {
   type AssayField,
   type InstrumentField,
 } from "@/modules/lab/lib/records/assay";
-import { formatWitaDateTime } from "@/core/lib/wita-time";
+import { formatWitaMinute } from "@/core/lib/wita-time";
 import { moistureContent } from "@/modules/lab/lib/records/mc";
 import type { LabRecordListItemDTO } from "@/modules/lab/types";
 import type { LabRecordFilterValues } from "@/modules/lab/components/shared/lab-record-filters";
@@ -31,7 +31,16 @@ export const ALL_COLUMNS: Column[] = [
 
 /** The columns that can be moved and resized; Sample stays first, pinned. */
 export type Movable = "shiftDate" | "status" | Column;
-export const DEFAULT_ORDER: Movable[] = ["shiftDate", "status", ...ALL_COLUMNS];
+/** Measurement Finished beside the shift day: the tables are ordered by it. */
+export const DEFAULT_ORDER: Movable[] = [
+  "shiftDate",
+  "measurementFinished",
+  "status",
+  ...ALL_COLUMNS.filter((key) => key !== "measurementFinished"),
+];
+
+/** The order the tables open in: measured first to measured last, the unmeasured after. */
+export const DEFAULT_SORT = { sort: "measurementFinished", order: "asc" } as const;
 
 /** Starting widths in pixels, until somebody drags a column wider or narrower. */
 export const DEFAULT_WIDTHS: Record<string, number> = {
@@ -77,8 +86,9 @@ export function formatInstrument(
   const value = record[field.key];
   if (value == null || value === "") return "—";
   // On the lab's clock, like everywhere else this timestamp is shown — the
-  // browser's own zone would read eight hours out and say nothing.
-  return field.kind === "datetime" ? (formatWitaDateTime(value) ?? "—") : String(value);
+  // browser's own zone would read eight hours out and say nothing. To the
+  // minute: the tables are ordered by it, and seconds only crowd the column.
+  return field.kind === "datetime" ? (formatWitaMinute(value) ?? "—") : String(value);
 }
 
 /** Clicks on these inside a row belong to them, not to the row. */

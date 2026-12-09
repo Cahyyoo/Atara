@@ -39,9 +39,11 @@ function Codes({ record }: { record: LabRecordListItemDTO }) {
       ) : (
         <span className="block max-w-full text-xs text-muted-foreground/70 italic">{t("sampleIdMissing")}</span>
       )}
-      <span className="block max-w-full font-mono text-[11px] text-muted-foreground [overflow-wrap:anywhere]">
-        {record.labCode}
-      </span>
+      {record.labCode ? (
+        <span className="block max-w-full font-mono text-[11px] text-muted-foreground [overflow-wrap:anywhere]">
+          {record.labCode}
+        </span>
+      ) : null}
     </>
   );
 }
@@ -97,7 +99,7 @@ export function SampleCell({
               {t("subs.label", { code: record.subCode ?? "" })}
             </Link>
             <HistoryButton
-              label={t("history.rowLabel", { code: record.labCode })}
+              label={t("history.rowLabel", { code: record.labCode ?? record.sample.sampleCode })}
               onClick={() => onHistory(record)}
             />
           </span>

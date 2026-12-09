@@ -13,6 +13,10 @@ import { ensureSub, normalizeSubCode, syncSubs } from "@/modules/lab/lib/records
 import { findOverwrites, type Overwrite } from "@/modules/lab/lib/records/overwrite";
 import { lockLabRecords } from "@/modules/lab/lib/records/record-lock";
 import { enqueueOdooSync } from "@/modules/lab/lib/odoo/odoo-queue";
+import { findAssayDuplicates, mergedAssay } from "@/modules/lab/lib/records/assay-duplicates-server";
+import { assignLabCodes } from "@/modules/lab/lib/samples/lab-code-assign";
+import { advanceToAnalysis, touchesAssay } from "@/modules/lab/lib/stages/stage-auto";
+import type { BulkDuplicate } from "@/modules/lab/types";
 
 type UpdateValues = Record<string, unknown>;
 
@@ -21,7 +25,7 @@ function touchesIdentity(values: UpdateValues): boolean {
 }
 
 const valueSelect = { ...labRecordValueSelect, labCode: true, parentId: true } satisfies Prisma.LabRecordSelect;
-type Existing = LabRecordValues & { labCode: string; parentId: string | null };
+type Existing = LabRecordValues & { labCode: string | null; parentId: string | null };
 
 /** A row of the request, its record (if it exists yet) and the values to write. */
 interface Planned {
@@ -29,6 +33,35 @@ interface Planned {
   /** For a sub-sample still to be created. */
   sub: { parentId: string; code: string } | null;
   values: UpdateValues;
+}
+
+/**
+ * Results that read exactly like another row's in this save, or another
+ * sample's already stored: a warning, as on the import, that the request has
+ * to have heard (`duplicates`). Only rows that write a result are compared.
+ */
+async function refuseDuplicates(planned: Planned[]) {
+  const writing = planned.filter((entry) => touchesAssay(entry.values));
+  if (writing.length === 0) return;
+  const found = await findAssayDuplicates(
+    writing.map((entry) => ({
+      id: entry,
+      recordId: entry.record?.id ?? null,
+      merged: mergedAssay(entry.record as unknown as Record<string, unknown> | null, entry.values),
+    }))
+  );
+  if (found.size === 0) return;
+  const duplicates = [...found].map(([entry, { lines, samples }]) => ({
+    id: entry.record?.id ?? null,
+    lines: lines?.map((other) => other.record?.id ?? null),
+    samples,
+  }));
+  throw new ApiError(
+    `${duplicates.length} row(s) have results that read exactly like another row's or another sample's.`,
+    409,
+    "duplicate",
+    { duplicates } satisfies { duplicates: BulkDuplicate[] }
+  );
 }
 
 export const PATCH = route({ capability: "enterResults" }, async ({ request, session }) => {
@@ -132,6 +165,7 @@ export const PATCH = route({ capability: "enterResults" }, async ({ request, ses
     return new Set(overwrites.map((entry) => entry.id));
   };
   let replacing = refuseOverwrites(planned);
+  if (!body.duplicates) await refuseDuplicates(planned);
   const reasonFor = (id: string) =>
     body.reason ?? (replacing.has(id) ? "Overwrote earlier results" : null);
 
@@ -214,11 +248,23 @@ export const PATCH = route({ capability: "enterResults" }, async ({ request, ses
         }
 
         await enqueueOdooSync(tx, [...changed.map((entry) => entry.id), ...changedSubs]);
+        // Results saved: their samples are in analysis now.
+        await advanceToAnalysis(
+          tx,
+          [...changed.filter((entry) => touchesAssay(entry.changes)).map((entry) => entry.id), ...changedSubs],
+          session.userId
+        );
 
         // A parent whose identity moved takes its subs with it.
         await syncSubs(
           tx,
           changed.filter((entry) => entry.values.sampleIdent !== undefined).map((entry) => entry.id)
+        );
+        // A first Sample ID brings its sample a lab code.
+        await assignLabCodes(
+          tx,
+          changed.filter((entry) => entry.values.sampleIdent).map((entry) => entry.id),
+          session.userId
         );
       },
       { timeout: 30_000 }

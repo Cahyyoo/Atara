@@ -11,7 +11,7 @@ import type {
 import type { ApiResult, PaginationDTO } from "@/core/types";
 import type { LabRecordDTO, LabRecordListItemDTO } from "@/modules/lab/types";
 import { withBasePath } from "@/core/lib/http/base-path";
-import { DEFAULT_PAGE_SIZE } from "@/modules/lab/components/shared/lab-records-table/columns";
+import { DEFAULT_PAGE_SIZE, DEFAULT_SORT } from "@/modules/lab/components/shared/lab-records-table/columns";
 
 /**
  * The rows on screen: the filters, sort and page read from the URL, and the
@@ -31,8 +31,9 @@ export function useLabRecordsQuery(isAssay: boolean, loadError: string) {
     // Sample ID" is the Database role's to-do list.
     ident: isAssay ? "all" : (get("ident", "all") as IdentFilterValue),
   };
-  const sort = get("sort", "shiftDate");
-  const order = get("order", "desc");
+  // Both the database and the entry page open on Measurement Finished, oldest first.
+  const sort = get("sort", DEFAULT_SORT.sort);
+  const order = get("order", DEFAULT_SORT.order);
   const page = get("page", "1");
   const pageSize = get("pageSize", DEFAULT_PAGE_SIZE);
   // Deleted rows are the database's business; results are never entered into them.

@@ -143,7 +143,11 @@ model LabRecord {
   /// of its own, and `sample.labRecord` stays one to one.
   sampleId  String?  @unique @map("sample_id")
   sample    Sample?  @relation(fields: [sampleId], references: [id], onDelete: Cascade)
-  labCode   String   @unique @map("lab_code")
+  /// SPR.QLAB.<shift day>.<n>, given when the Sample ID is first filled in
+  /// (lab-code.ts assignLabCodes), not when the barcode is made. Empty until
+  /// then; once given it never changes.
+  labCode   String?  @unique @map("lab_code")
+  /// The day the lab code was given; until then, the day the barcode was made.
   shiftDate DateTime @map("shift_date") @db.Date
   /// Empty on a sub-sample: it has no place in the day's run of lab codes.
   sequence  Int?

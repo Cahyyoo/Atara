@@ -75,7 +75,9 @@ export async function ensureSub(
 
   const sub = await db.labRecord.create({
     data: {
-      labCode: subKey(parent.labCode, code),
+      // A parent always has its code by now (a sub is found by the parent's
+      // Sample ID); if not, the sub is given one with it (lab-code-assign.ts).
+      labCode: parent.labCode ? subKey(parent.labCode, code) : null,
       shiftDate: parent.shiftDate,
       parentId,
       subCode: code,

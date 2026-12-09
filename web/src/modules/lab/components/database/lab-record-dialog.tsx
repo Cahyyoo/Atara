@@ -192,7 +192,7 @@ function LabRecordForm({ record, canAddOption, onClose, onSaved }: LabRecordForm
       <DialogHeader>
         <DialogTitle>{t("title")}</DialogTitle>
         <DialogDescription>
-          {record.labCode} · {record.sample.sampleCode}
+          {[record.labCode, record.sample.sampleCode].filter(Boolean).join(" · ")}
         </DialogDescription>
       </DialogHeader>
 

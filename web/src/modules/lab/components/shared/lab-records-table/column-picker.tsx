@@ -53,7 +53,7 @@ export function ColumnPicker({
             onCheckedChange={() =>
               onVisibleFieldsChange(
                 ALL_COLUMNS.every((key) => visibleFields.includes(key))
-                  ? [...ASSAY_TABLE_FIELDS, ...DERIVED_COLUMNS]
+                  ? [...ASSAY_TABLE_FIELDS, "measurementFinished", ...DERIVED_COLUMNS]
                   : [...ALL_COLUMNS]
               )
             }

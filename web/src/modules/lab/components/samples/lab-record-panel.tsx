@@ -146,7 +146,11 @@ export async function LabRecordPanel({
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div>
               <p className="text-xs text-muted-foreground">{t("labCode")}</p>
-              <p className="font-mono text-sm font-medium">{record.labCode}</p>
+              {record.labCode ? (
+                <p className="font-mono text-sm font-medium">{record.labCode}</p>
+              ) : (
+                <p className="text-sm text-muted-foreground italic">{t("labCodePending")}</p>
+              )}
             </div>
             <div>
               <p className="text-xs text-muted-foreground">{t("shiftDay")}</p>

@@ -83,6 +83,8 @@ describe.skipIf(!reachable)("moving records onto a replacement (database)", () =
   });
 
   afterAll(async () => {
+    // Queued for Odoo along the way (when it is configured): not left for its own test to send.
+    await prisma.odooSyncQueue.deleteMany({ where: { labCode: { startsWith: tag } } });
     await prisma.sample.deleteMany({ where: { id: { in: created.samples } } });
     await prisma.masterOption.deleteMany({ where: { id: { in: created.options } } });
     if (created.user) await prisma.user.delete({ where: { id: created.user } });

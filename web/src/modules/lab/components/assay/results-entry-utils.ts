@@ -7,6 +7,8 @@ import {
 } from "@/modules/lab/lib/records/assay";
 import { parseWitaInput } from "@/core/lib/wita-time";
 import type { Overwrite } from "@/modules/lab/lib/records/overwrite";
+import { duplicateGroups, type DuplicateGroup } from "@/modules/lab/lib/records/assay-duplicates";
+import type { BulkDuplicate, LabRecordListItemDTO } from "@/modules/lab/types";
 
 /**
  * How many samples still read better as a form than as a grid.
@@ -64,4 +66,19 @@ export function restoreReplaced(
     next[entry.id] = row;
   }
   return next;
+}
+
+/**
+ * The server's look-alikes (a 409 "duplicate" from the bulk save) as the
+ * warning lists them: by the row's number on screen and its Sample ID.
+ */
+export function duplicatesOnScreen(found: readonly BulkDuplicate[], records: readonly LabRecordListItemDTO[]): DuplicateGroup[] {
+  const rowOf = (id: string | null) => records.findIndex((entry) => entry.id === id) + 1;
+  const labelOf = (id: string | null) => {
+    const record = records.find((entry) => entry.id === id);
+    return record?.sampleIdent ?? record?.labCode ?? record?.sample.sampleCode ?? "";
+  };
+  return duplicateGroups(
+    found.map((entry) => ({ row: rowOf(entry.id), label: labelOf(entry.id), lines: entry.lines?.map(rowOf), samples: entry.samples }))
+  );
 }

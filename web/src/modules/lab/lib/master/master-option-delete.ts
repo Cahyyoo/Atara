@@ -34,7 +34,7 @@ interface Code {
 
 export interface ReplacementMove {
   id: string;
-  labCode: string;
+  labCode: string | null;
   from: string | null;
   to: string | null;
 }

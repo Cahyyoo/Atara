@@ -110,7 +110,7 @@ export function overdueOf(
     sampleCode: string;
     currentStageId: string | null;
     stageEnteredAt: Date | null;
-    labRecord: { labCode: string; sampleIdent: string | null } | null;
+    labRecord: { labCode: string | null; sampleIdent: string | null } | null;
   }[],
   now: Date
 ): AnalyticsResult["overdueSamples"] {

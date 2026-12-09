@@ -32,7 +32,7 @@ export interface LabRecordDTO {
   id: string;
   /** Empty on a sub-sample, which belongs to its parent record instead. */
   sampleId: string | null;
-  labCode: string;
+  labCode: string | null;
   /** Shift day in "YYYY-MM-DD" form (the day runs 07:00-06:59 WITA). */
   shiftDate: string;
   /** Empty on a sub-sample: it takes no place in the day's run of codes. */
@@ -90,7 +90,7 @@ export interface WeightsPreviewRow {
   key: string;
   status: "update" | "unchanged" | "unknown" | "ambiguous" | "invalid";
   message?: string;
-  record?: { id: string; labCode: string; sampleIdent: string | null; sampleCode: string };
+  record?: { id: string; labCode: string | null; sampleIdent: string | null; sampleCode: string };
   from?: { wp: number | null; w0: number | null; wd: number | null };
   to?: { wp: number | null; w0: number | null; wd: number | null };
   /** The moisture content the weighing comes to, once applied. */
@@ -123,7 +123,7 @@ export interface RecordHistoryEntry {
   changes: Record<string, { from: number | string | null; to: number | string | null }>;
   record: {
     id: string;
-    labCode: string;
+    labCode: string | null;
     sampleIdent: string | null;
     /** Set on a sub-sample: "-20". */
     subCode: string | null;
@@ -231,4 +231,14 @@ export interface ImportPreviewDTO {
     duplicate: number;
   };
   applied: boolean;
+}
+
+/** A row of a bulk save whose results read exactly like another's (409 "duplicate"). */
+export interface BulkDuplicate {
+  /** The record the row writes; null for a sub-sample still to be created. */
+  id: string | null;
+  /** Other rows of the same save with the same results, by record id. */
+  lines?: (string | null)[];
+  /** Stored samples with the same results, by name. */
+  samples?: string[];
 }

@@ -27,10 +27,23 @@ export interface StageTransitionInput {
    * `correctStage` itself.
    */
   canOverride?: boolean;
+  /**
+   * The furthest stage (sequenceOrder) this move may reach, override or not.
+   * The scan passes PREP KERING's: what comes after is the analyst's, whose
+   * saved results move the sample on (stage-auto.ts). Unset: no limit, as for
+   * the administrator's correction.
+   */
+  maxOrder?: number;
 }
 
 /** The sample is already on the stage asked for: nothing is left to do. */
 export const STAGE_ALREADY_RECORDED = "STAGE_ALREADY_RECORDED";
+
+/** The stage asked for lies past the furthest this move may reach. */
+export const STAGE_BEYOND_LIMIT = "STAGE_BEYOND_LIMIT";
+
+/** The sample is already past the furthest stage this move may touch. */
+export const STAGE_PAST_LIMIT = "STAGE_PAST_LIMIT";
 
 /**
  * The sample has no Sample ID yet. A scan does not move it until it has one:
@@ -57,6 +70,27 @@ export function evaluateStageTransition(input: StageTransitionInput): StageTrans
   const stage = stages.find((item) => item.id === targetStageId);
   if (!stage) {
     return { ok: false, httpStatus: 404, message: "Stage not found." };
+  }
+
+  // Checked before anything else about the order: no reason unlocks it.
+  if (input.maxOrder !== undefined) {
+    const limit = stages.filter((item) => item.sequenceOrder <= input.maxOrder!).at(-1);
+    if (currentOrder > input.maxOrder) {
+      return {
+        ok: false,
+        httpStatus: 409,
+        message: `This sample is already past ${limit?.name ?? "your last stage"}; it moves on when its results are entered.`,
+        code: STAGE_PAST_LIMIT,
+      };
+    }
+    if (stage.sequenceOrder > input.maxOrder) {
+      return {
+        ok: false,
+        httpStatus: 403,
+        message: `You can move a sample up to ${limit?.name ?? "your last stage"}; ${stage.name} follows once its results are entered.`,
+        code: STAGE_BEYOND_LIMIT,
+      };
+    }
   }
 
   // A role without the override sending force is simply held to the normal rules.

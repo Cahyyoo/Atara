@@ -12,6 +12,12 @@ export const STAGE_KEYS = ["RECEIVED", "WET_PREP", "DRY_PREP", "ANALYSIS", "REPO
 
 export type StageKey = (typeof STAGE_KEYS)[number];
 
+/**
+ * The furthest a preparator moves a sample, from the app. ANALISA follows on
+ * its own once the analyst saves its results (stage-auto.ts).
+ */
+export const PREPARATOR_LAST_STAGE: StageKey = "DRY_PREP";
+
 function isStageKey(value: string | null | undefined): value is StageKey {
   return typeof value === "string" && (STAGE_KEYS as readonly string[]).includes(value);
 }

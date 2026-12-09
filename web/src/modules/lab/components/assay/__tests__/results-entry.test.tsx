@@ -236,6 +236,37 @@ describe("replacing a result that is already there", () => {
   });
 });
 
+describe("results identical to a stored sample's", () => {
+  it("warns, naming the sample, and saves only once told to", async () => {
+    // The server finds the look-alike: the first save is answered 409.
+    fetchSpy.mockImplementationOnce(async (_url: string, init?: RequestInit) => {
+      saves.push(JSON.parse(String(init?.body)));
+      return {
+        ok: false,
+        json: async () => ({
+          success: false,
+          error: "1 row(s) have results that read exactly like another row's or another sample's.",
+          code: "duplicate",
+          details: { duplicates: [{ id: "r1", samples: ["MOL/B7/1"] }] },
+        }),
+      };
+    });
+    const user = userEvent.setup({ delay: null });
+    show();
+
+    await user.type(cell("NKL-2026-00001", "Ni"), "1,86");
+    await user.keyboard("{Control>}s{/Control}");
+    const dialog = await screen.findByRole("dialog", { name: /Save rows with identical results/ });
+    expect(within(dialog).getByText(/same results as stored sample MOL\/B7\/1/)).toBeTruthy();
+    expect(saves[0]).toMatchObject({ duplicates: false });
+
+    await user.click(within(dialog).getByRole("button", { name: "Save anyway" }));
+    await waitFor(() => expect(saves).toHaveLength(2));
+    expect(saves[1]).toMatchObject({ duplicates: true, records: [{ id: "r1", ni: 1.86 }] });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+});
+
 describe("Excel's clipboard in the grid", () => {
   const FOUR = [record(1), record(2), record(3), record(4)];
   const name = (n: number) => `NKL-2026-0000${n}`;

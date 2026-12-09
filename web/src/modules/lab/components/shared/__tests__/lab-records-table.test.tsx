@@ -268,29 +268,29 @@ describe("the instrument's own columns", () => {
     await user.click(screen.getByRole("button", { name: en.common.columns }));
   }
 
-  it("offers all three, and shows none of them until asked", async () => {
+  it("offers all three; Measurement Finished shows from the start, the others when asked", async () => {
     const user = userEvent.setup({ delay: null });
     show();
     await row();
 
     expect(screen.queryByText("STARGATE_LG-GEO")).toBeNull();
     await openPicker(user);
-    for (const name of ["Measurement Method", "Solution ID", "Measurement Finished"]) {
+    for (const [name, checked] of [["Measurement Method", "false"], ["Solution ID", "false"], ["Measurement Finished", "true"]]) {
       const item = await screen.findByRole("menuitemcheckbox", { name });
-      expect(item.getAttribute("aria-checked")).toBe("false");
+      expect(item.getAttribute("aria-checked")).toBe(checked);
     }
   });
 
-  it("prints the measurement time on the lab's clock", async () => {
-    const user = userEvent.setup({ delay: null });
+  it("prints the measurement time on the lab's clock, to the minute", async () => {
     show();
     await row();
+    expect(await screen.findByText("2026-09-11 12:28")).toBeTruthy();
+  });
 
-    await openPicker(user);
-    await user.click(await screen.findByRole("menuitemcheckbox", { name: "Measurement Finished" }));
-    await user.keyboard("{Escape}");
-
-    expect(await screen.findByText("2026-09-11 12:28:00")).toBeTruthy();
+  it("asks for the rows by Measurement Finished, oldest first, by default", async () => {
+    show();
+    await row();
+    expect(listCalls.some((url) => url.includes("sort=measurementFinished") && url.includes("order=asc"))).toBe(true);
   });
 
   it("remembers the choice for the next visit", async () => {
@@ -727,26 +727,26 @@ describe("arranging the columns", () => {
 
     await user.click(screen.getByRole("menuitemcheckbox", { name: en.database.layout.selectAll }));
     await waitFor(() =>
-      expect(headingOrder()).toEqual(["shiftDate", "status", "ni", "fe", "co", "sio2", "mgo", "mc", "leadTime"])
+      expect(headingOrder()).toEqual(["shiftDate", "measurementFinished", "status", "ni", "fe", "co", "sio2", "mgo", "mc", "leadTime"])
     );
   });
 
   it("moves a column by dragging its heading onto another, and remembers it", async () => {
     show();
     await row();
-    expect(headingOrder().slice(0, 3)).toEqual(["shiftDate", "status", "ni"]);
+    expect(headingOrder().slice(0, 4)).toEqual(["shiftDate", "measurementFinished", "status", "ni"]);
 
     fireEvent.dragStart(heading("ni"));
     fireEvent.dragOver(heading("shiftDate"));
     fireEvent.drop(heading("shiftDate"));
-    await waitFor(() => expect(headingOrder().slice(0, 3)).toEqual(["ni", "shiftDate", "status"]));
+    await waitFor(() => expect(headingOrder().slice(0, 3)).toEqual(["ni", "shiftDate", "measurementFinished"]));
 
     // A fresh visit: the in-memory store is gone, localStorage is not.
     cleanup();
     resetTableLayouts();
     show();
     await row();
-    expect(headingOrder().slice(0, 3)).toEqual(["ni", "shiftDate", "status"]);
+    expect(headingOrder().slice(0, 3)).toEqual(["ni", "shiftDate", "measurementFinished"]);
   });
 
   it("moves a column one place with Alt and the arrow keys", async () => {
@@ -754,7 +754,7 @@ describe("arranging the columns", () => {
     await row();
 
     fireEvent.keyDown(heading("shiftDate"), { key: "ArrowRight", altKey: true });
-    await waitFor(() => expect(headingOrder().slice(0, 2)).toEqual(["status", "shiftDate"]));
+    await waitFor(() => expect(headingOrder().slice(0, 2)).toEqual(["measurementFinished", "shiftDate"]));
   });
 
   it("resizes a column from its edge, and a double click puts it back", async () => {
@@ -783,7 +783,7 @@ describe("arranging the columns", () => {
 
     await openPicker(user);
     await user.click(await screen.findByRole("menuitem", { name: en.database.layout.reset }));
-    await waitFor(() => expect(headingOrder().slice(0, 2)).toEqual(["shiftDate", "status"]));
+    await waitFor(() => expect(headingOrder().slice(0, 3)).toEqual(["shiftDate", "measurementFinished", "status"]));
     expect(colWidth("ni")).toBe("88px");
   });
 

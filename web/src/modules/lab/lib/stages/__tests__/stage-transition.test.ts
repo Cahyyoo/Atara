@@ -194,3 +194,31 @@ describe("the administrator's correction from the website", () => {
     expect(result).toMatchObject({ ok: false, httpStatus: 422 });
   });
 });
+
+describe("the furthest stage a move may reach (maxOrder)", () => {
+  it("lets a preparator move up to the limit", () => {
+    expect(evaluate({ currentOrder: 2, targetStageId: "s3", maxOrder: 3 })).toMatchObject({ ok: true });
+  });
+
+  it("refuses the stage after it, override and reason or not", () => {
+    for (const force of [false, true]) {
+      const result = evaluate({ currentOrder: 3, targetStageId: "s4", maxOrder: 3, force, reason: "Scanned it here." });
+      expect(result).toMatchObject({ ok: false, httpStatus: 403, code: "STAGE_BEYOND_LIMIT" });
+    }
+  });
+
+  it("refuses to touch a sample already past it, even moving it back", () => {
+    const result = evaluate({ currentOrder: 4, targetStageId: "s2", maxOrder: 3, force: true, reason: "Back to drying." });
+    expect(result).toMatchObject({ ok: false, httpStatus: 409, code: "STAGE_PAST_LIMIT" });
+  });
+
+  it("still allows a correction back within the limit", () => {
+    const result = evaluate({ currentOrder: 3, targetStageId: "s1", maxOrder: 3, force: true, reason: "Wrong bag." });
+    expect(result).toMatchObject({ ok: true, isCorrection: true });
+  });
+
+  it("holds nothing back when unset, as for the administrator's correction", () => {
+    const result = evaluate({ currentOrder: 4, targetStageId: "s5", maxOrder: undefined });
+    expect(result).toMatchObject({ ok: true });
+  });
+});

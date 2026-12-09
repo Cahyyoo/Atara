@@ -35,7 +35,7 @@ const isPicker = (key: FieldKey) => PICKERS.some((field) => field.key === key);
 const isNumeric = (key: FieldKey) => TEXTS.some((field) => field.key === key && field.numeric);
 
 export interface Preview {
-  preview: { sampleCode: string; labCode: string; from: string | null; to: string | null }[];
+  preview: { sampleCode: string; labCode: string | null; from: string | null; to: string | null }[];
   more: number;
   clashes: string[];
   changed: number;

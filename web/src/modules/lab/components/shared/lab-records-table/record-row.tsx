@@ -56,7 +56,7 @@ export function RecordRow({
       index={index}
       tabIndex={0}
       aria-label={
-        isAssay ? undefined : t("sheet.openFor", { code: isSub ? record.labCode : record.sample.sampleCode })
+        isAssay ? undefined : t("sheet.openFor", { code: isSub ? (record.labCode ?? record.sample.sampleCode) : record.sample.sampleCode })
       }
       data-selected={isSelected || undefined}
       onClick={(event) => onRowClick(event, record, index)}
@@ -71,7 +71,7 @@ export function RecordRow({
           <input
             type="checkbox"
             className="size-4 accent-primary"
-            aria-label={isSub ? record.labCode : record.sample.sampleCode}
+            aria-label={isSub ? (record.labCode ?? record.sample.sampleCode) : record.sample.sampleCode}
             data-tour={index === 0 ? "records-row-select" : undefined}
             checked={isSelected}
             onChange={() => onToggleBox(record, index)}
