@@ -19,6 +19,11 @@ import { IoCloseCircleOutline, IoSearchOutline } from "react-icons/io5";
 export type ResultsFilter = "all" | "missing" | "present";
 /** Whether the record has its Sample ID yet: barcodes are made first, identity later. */
 export type IdentFilterValue = "all" | "has" | "missing";
+/**
+ * Where the Database page opens: samples with their Sample ID. New barcodes
+ * still waiting for one are kept apart, under "missing".
+ */
+export const IDENT_DEFAULT: IdentFilterValue = "has";
 
 export interface LabRecordFilterValues {
   search: string;
@@ -126,7 +131,7 @@ export function LabRecordFilters({
     values.from !== "" ||
     values.to !== "" ||
     (showResults && values.results !== resultsDefault) ||
-    (showIdent && (values.ident ?? "all") !== "all");
+    (showIdent && (values.ident ?? IDENT_DEFAULT) !== IDENT_DEFAULT);
 
   function reset() {
     if (searchTimer.current) clearTimeout(searchTimer.current);
@@ -135,10 +140,11 @@ export function LabRecordFilters({
     onChange({ search: null, placeId: null, from: null, to: null, results: null, ident: null });
   }
 
+  // In this order on the list: the default first, then the new barcodes.
   const identLabels: Record<IdentFilterValue, string> = {
-    all: t("identAll"),
     has: t("identHas"),
     missing: t("identMissing"),
+    all: t("identAll"),
   };
 
   const presetLabels: Record<DatePreset, string> = {
@@ -251,13 +257,14 @@ export function LabRecordFilters({
 
         {showIdent ? (
           <Select
-            value={values.ident ?? "all"}
+            value={values.ident ?? IDENT_DEFAULT}
             items={identLabels}
-            onValueChange={(next) => onChange({ ident: !next || next === "all" ? null : (next as string) })}
+            // The default stays out of the address, so "all" is written there.
+            onValueChange={(next) => onChange({ ident: !next || next === IDENT_DEFAULT ? null : (next as string) })}
           >
             <SelectTrigger data-tour="records-ident" className="w-full lg:w-52" aria-label={t("identLabel")}>
               <SelectValue>
-                {(value) => `${t("identLabel")}: ${identLabels[(value as IdentFilterValue) ?? "all"]}`}
+                {(value) => `${t("identLabel")}: ${identLabels[(value as IdentFilterValue) ?? IDENT_DEFAULT]}`}
               </SelectValue>
             </SelectTrigger>
             <SelectContent>

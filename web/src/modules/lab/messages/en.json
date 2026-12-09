@@ -252,7 +252,7 @@
       "identLabel": "Sample ID",
       "identAll": "All",
       "identHas": "Has one",
-      "identMissing": "Not yet"
+      "identMissing": "Not yet (new barcodes)"
     },
     "sheet": {
       "identity": "Identity",
@@ -496,7 +496,7 @@
       "duplicateOf": "Same results as {samples}",
       "duplicateConfirm": "{count, plural, one {# row has} other {# rows have}} results identical to another row or sample. Save anyway?",
       "duplicateTitle": "{count, plural, one {# row has} other {# rows have}} results identical to another",
-      "duplicateBody": "Two samples almost never assay exactly alike. Check that each row was pasted against the right Sample ID.",
+      "duplicateBody": "Two samples almost never assay exactly alike in every column. Check that each row was pasted against the right Sample ID.",
       "duplicateRows": "identical results",
       "duplicateStored": "same results as stored sample {samples}",
       "duplicateMore": "and {count} more",

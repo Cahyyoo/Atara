@@ -6,6 +6,7 @@ import { NextIntlClientProvider } from "next-intl";
 
 import { en } from "@/core/i18n/test-messages";
 import { LabRecordsTable, type LabRecordsAccess } from "@/modules/lab/components/shared/lab-records-table";
+import { isFilteredBy } from "@/modules/lab/components/shared/lab-records-table/columns";
 import { resetPersistedColumns } from "@/core/hooks/use-persisted-columns";
 import { resetTableLayouts } from "@/core/hooks/use-table-layout";
 import { ASSAY_FIELDS, INSTRUMENT_FIELDS } from "@/modules/lab/lib/records/assay";
@@ -849,6 +850,35 @@ describe("filling in identities", () => {
     await waitFor(() =>
       expect(screen.getByText("The first 200 of 260 records that match are selected.")).toBeTruthy()
     );
+  });
+
+  it("opens on samples with a Sample ID, new barcodes kept apart", async () => {
+    show();
+    await row();
+    const asked = new URL(listCalls[listCalls.length - 1], "http://x").searchParams;
+    expect(asked.get("ident")).toBe("has");
+    expect(screen.getByLabelText("Sample ID").textContent).toContain("Sample ID: Has one");
+    // The default is where the page opens, not a filter to reset.
+    expect(screen.queryByRole("button", { name: "Reset filters" })).toBeNull();
+  });
+
+  it("shows everything when the address asks for all, and asks the server for no filter", async () => {
+    query = new URLSearchParams({ ident: "all" });
+    show();
+    await row();
+    const asked = new URL(listCalls[listCalls.length - 1], "http://x").searchParams;
+    expect(asked.has("ident")).toBe(false);
+    expect(screen.getByLabelText("Sample ID").textContent).toContain("Sample ID: All");
+  });
+
+  it("counts only a Sample ID filter away from the default as a filter, so Reset filters goes back to it", () => {
+    const base = { search: "", placeId: "ALL", from: "", to: "", results: "all" as const };
+    expect(isFilteredBy(base, false)).toBe(false);
+    expect(isFilteredBy({ ...base, ident: "has" }, false)).toBe(false);
+    expect(isFilteredBy({ ...base, ident: "missing" }, false)).toBe(true);
+    expect(isFilteredBy({ ...base, ident: "all" }, false)).toBe(true);
+    // Input Assay has no Sample ID filter.
+    expect(isFilteredBy({ ...base, results: "missing", ident: "all" }, true)).toBe(false);
   });
 
   it("invites filling in every barcode still without a Sample ID, in one go", async () => {

@@ -252,7 +252,7 @@
       "identLabel": "Sample ID",
       "identAll": "Semua",
       "identHas": "Sudah ada",
-      "identMissing": "Belum ada"
+      "identMissing": "Belum ada (barcode baru)"
     },
     "sheet": {
       "identity": "Identitas",
@@ -496,7 +496,7 @@
       "duplicateOf": "Hasil sama dengan {samples}",
       "duplicateConfirm": "{count} baris punya hasil yang identik dengan baris atau sampel lain. Tetap simpan?",
       "duplicateTitle": "{count} baris punya hasil assay yang sama persis dengan yang lain",
-      "duplicateBody": "Dua sampel hampir tidak mungkin punya hasil identik. Periksa apakah setiap baris ditempel ke Sample ID yang benar.",
+      "duplicateBody": "Dua sampel hampir tidak mungkin punya hasil identik di semua kolom. Periksa apakah setiap baris ditempel ke Sample ID yang benar.",
       "duplicateRows": "hasil identik",
       "duplicateStored": "sama dengan sampel tersimpan {samples}",
       "duplicateMore": "dan {count} lainnya",

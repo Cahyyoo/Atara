@@ -3,10 +3,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { usePendingDisplay } from "@/core/hooks/use-pending-display";
 import { useTableParams } from "@/core/hooks/use-table-params";
-import type {
-  IdentFilterValue,
-  LabRecordFilterValues,
-  ResultsFilter,
+import {
+  IDENT_DEFAULT,
+  type IdentFilterValue,
+  type LabRecordFilterValues,
+  type ResultsFilter,
 } from "@/modules/lab/components/shared/lab-record-filters";
 import type { ApiResult, PaginationDTO } from "@/core/types";
 import type { LabRecordDTO, LabRecordListItemDTO } from "@/modules/lab/types";
@@ -29,7 +30,8 @@ export function useLabRecordsQuery(isAssay: boolean, loadError: string) {
     results: get("results", isAssay ? "missing" : "all") as ResultsFilter,
     // Barcodes are made first and identified later, so "which still have no
     // Sample ID" is the Database role's to-do list.
-    ident: isAssay ? "all" : (get("ident", "all") as IdentFilterValue),
+    // New barcodes without a Sample ID are kept apart: shown only when asked for.
+    ident: isAssay ? "all" : (get("ident", IDENT_DEFAULT) as IdentFilterValue),
   };
   // Both the database and the entry page open on Measurement Finished, oldest first.
   const sort = get("sort", DEFAULT_SORT.sort);

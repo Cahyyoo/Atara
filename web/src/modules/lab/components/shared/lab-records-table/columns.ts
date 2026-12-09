@@ -8,7 +8,7 @@ import {
 import { formatWitaMinute } from "@/core/lib/wita-time";
 import { moistureContent } from "@/modules/lab/lib/records/mc";
 import type { LabRecordListItemDTO } from "@/modules/lab/types";
-import type { LabRecordFilterValues } from "@/modules/lab/components/shared/lab-record-filters";
+import { IDENT_DEFAULT, type LabRecordFilterValues } from "@/modules/lab/components/shared/lab-record-filters";
 import { cn } from "@/core/lib/utils";
 
 /** Worked out rather than stored: the moisture content, and receipt to report. */
@@ -104,7 +104,7 @@ export function isFilteredBy(filters: LabRecordFilterValues, isAssay: boolean): 
   return (
     filters.search !== "" || filters.placeId !== "ALL" || filters.from !== "" || filters.to !== "" ||
     filters.results !== (isAssay ? "missing" : "all") ||
-    (filters.ident ?? "all") !== "all"
+    (!isAssay && (filters.ident ?? IDENT_DEFAULT) !== IDENT_DEFAULT)
   );
 }
 
