@@ -81,6 +81,8 @@ export function buildLabRecordWhere(query: {
   ident?: IdentFilter;
   /** Admin-only: shows what was deleted instead of what remains. */
   deleted?: boolean;
+  /** Only samples whose current stage is this far along, or further. */
+  minStageOrder?: number;
 }): Prisma.LabRecordWhereInput {
   // One or the other, never both at once: a list mixing live and deleted
   // rows would need a column to tell them apart and a rule for every
@@ -89,7 +91,14 @@ export function buildLabRecordWhere(query: {
   // filter that a sub matches still finds the parent it is listed under.
   const where: Prisma.LabRecordWhereInput = {
     parentId: null,
-    sample: { is: query.deleted ? { deletedAt: { not: null } } : { deletedAt: null } },
+    sample: {
+      is: {
+        deletedAt: query.deleted ? { not: null } : null,
+        ...(query.minStageOrder !== undefined
+          ? { currentStage: { is: { sequenceOrder: { gte: query.minStageOrder } } } }
+          : {}),
+      },
+    },
   };
   const and: Prisma.LabRecordWhereInput[] = [];
 

@@ -8,6 +8,7 @@ import { buildLabRecordWhere, labRecordInclude, toLabRecordListItem } from "@/mo
 import { TtlCache } from "@/core/lib/ttl-cache";
 import { DEEP_OFFSET_ROWS, listScanGate } from "@/modules/lab/lib/gates";
 import { loadStages } from "@/modules/lab/lib/stages/stages-cache";
+import { PREPARATOR_LAST_STAGE } from "@/modules/lab/lib/stages/stages";
 import { leadTimeHours, stageMoments } from "@/modules/lab/lib/records/mc";
 
 /** How long a page count or filter label may lag behind the rows. */
@@ -81,13 +82,19 @@ export async function GET(request: NextRequest) {
       results: searchParams.get("results") ?? undefined,
       ident: searchParams.get("ident") ?? undefined,
       counts: searchParams.get("counts") ?? undefined,
+      ready: searchParams.get("ready") ?? undefined,
       sort: searchParams.get("sort") ?? undefined,
       order: searchParams.get("order") ?? undefined,
       page: searchParams.get("page") ?? undefined,
       pageSize: searchParams.get("pageSize") ?? undefined,
     });
 
-    const where = buildLabRecordWhere(query);
+    // The Enter Results page lists what the preparators have handed over:
+    // dry prep and on (results saved move a sample to analysis, still listed).
+    const minStageOrder = query.ready
+      ? (await loadStages()).find((stage) => stage.key === PREPARATOR_LAST_STAGE)?.sequenceOrder
+      : undefined;
+    const where = buildLabRecordWhere({ ...query, minStageOrder });
 
     /**
      * How many match with and without a result, for the labels on the result
@@ -102,7 +109,7 @@ export async function GET(request: NextRequest) {
     // soft-delete filter): seconds each once the table is in the hundreds of
     // thousands, and they ran again on every page turn. They are shared for a
     // few seconds per filter instead; the rows themselves are always fresh.
-    const countsWhere = buildLabRecordWhere({ ...query, results: undefined });
+    const countsWhere = buildLabRecordWhere({ ...query, minStageOrder, results: undefined });
 
     // A text search or a very deep page reads every record; only a few run at
     // once, so they cannot take every connection from the preparators' scans.

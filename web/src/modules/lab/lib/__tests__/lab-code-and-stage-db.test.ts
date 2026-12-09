@@ -23,6 +23,7 @@ vi.mock("@/core/lib/http/api-auth", () => ({
 const { PATCH: editIdentity } = await import("@/app/api/(lab)/samples/[code]/identity/route");
 const { PATCH: bulk } = await import("@/app/api/(lab)/lab-records/bulk/route");
 const { createSamplesWithLabCodes } = await import("@/modules/lab/lib/samples/sample-creation");
+const { GET: listRecords } = await import("@/app/api/(lab)/lab-records/route");
 
 function json(url: string, method: string, body: unknown) {
   const text = JSON.stringify(body);
@@ -261,6 +262,33 @@ describe.skipIf(!reachable)("lab code, stage and duplicate results", () => {
           { id: b.labRecord!.id, lines: [a.labRecord!.id] },
         ])
       );
+    });
+  });
+  describe("the Enter Results list", () => {
+    it("holds only samples taken to dry prep or further, and counts only those", async () => {
+      const rows = {
+        none: await identified(null),
+        wet: await identified("WET_PREP"),
+        dry: await identified("DRY_PREP"),
+        analysis: await identified("ANALYSIS"),
+      };
+      const list = async (ready: boolean) => {
+        const url = `http://localhost/api/lab-records?search=${tag}.&pageSize=200&counts=true${ready ? "&ready=true" : ""}`;
+        const body = await (await listRecords(new NextRequest(url))).json();
+        return body.data as { records: { id: string }[]; counts: { missing: number; present: number } };
+      };
+      const ids = (records: { id: string }[]) => new Set(records.map((record) => record.id));
+
+      const ready = await list(true);
+      expect(ids(ready.records).has(rows.dry.labRecord!.id)).toBe(true);
+      expect(ids(ready.records).has(rows.analysis.labRecord!.id)).toBe(true);
+      expect(ids(ready.records).has(rows.wet.labRecord!.id)).toBe(false);
+      expect(ids(ready.records).has(rows.none.labRecord!.id)).toBe(false);
+      expect(ready.counts.missing + ready.counts.present).toBe(ready.records.length);
+
+      // The Sample Database lists every stage.
+      const all = await list(false);
+      for (const sample of Object.values(rows)) expect(ids(all.records).has(sample.labRecord!.id)).toBe(true);
     });
   });
 });

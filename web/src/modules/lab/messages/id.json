@@ -421,7 +421,7 @@
   },
   "assay": {
     "title": "Isi Hasil Uji",
-    "subtitle": "Centang sampel yang akan diisi, lalu tempel hasilnya dari Excel atau ketik manual.",
+    "subtitle": "Hanya sampel yang sudah sampai Prep Kering. Centang sampel yang akan diisi, lalu tempel hasilnya dari Excel atau ketik manual.",
     "discard": "Batalkan",
     "saveRows": "Simpan {count} baris",
     "saved": "{count} data tersimpan.",

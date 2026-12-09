@@ -421,7 +421,7 @@
   },
   "assay": {
     "title": "Enter Assay Results",
-    "subtitle": "Tick the samples to fill in, then paste their results from Excel or type them.",
+    "subtitle": "Only samples that have reached Dry Prep. Tick the samples to fill in, then paste their results from Excel or type them.",
     "discard": "Discard",
     "saveRows": "Save {count} row(s)",
     "saved": "Saved {count} record(s).",

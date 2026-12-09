@@ -294,6 +294,12 @@ describe("the instrument's own columns", () => {
     expect(listCalls.some((url) => url.includes("sort=measurementFinished") && url.includes("order=asc"))).toBe(true);
   });
 
+  it("lists every stage: only the entry page narrows to samples handed over", async () => {
+    show();
+    await row();
+    expect(listCalls.some((url) => url.includes("ready="))).toBe(false);
+  });
+
   it("remembers the choice for the next visit", async () => {
     const user = userEvent.setup({ delay: null });
     show();
@@ -423,6 +429,8 @@ describe("picking samples to enter results for (assay mode)", () => {
     await row();
 
     expect(fetchSpy.mock.calls.some(([url]) => String(url).includes("results=missing"))).toBe(true);
+    // Only samples the preparators have taken to dry prep, or further.
+    expect(fetchSpy.mock.calls.every(([url]) => !String(url).includes("/api/lab-records?") || String(url).includes("ready=true"))).toBe(true);
     expect(
       screen.getByRole("button", { name: /No result yet/ }).getAttribute("aria-pressed")
     ).toBe("true");

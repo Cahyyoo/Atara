@@ -162,6 +162,14 @@ export const listLabRecordsQuerySchema = z.object({
     .enum(["true", "false"])
     .optional()
     .transform((value) => value === "true"),
+  /**
+   * The Enter Results page: only samples the preparators have taken as far
+   * as dry prep, or further. The rest are not the analyst's yet.
+   */
+  ready: z
+    .enum(["true", "false"])
+    .optional()
+    .transform((value) => value === "true"),
   /** Admin-only: lists what was deleted instead of what remains. */
   deleted: z
     .enum(["true", "false"])

@@ -60,10 +60,12 @@ export function useLabRecordsQuery(isAssay: boolean, loadError: string) {
     if (filters.results !== "all") params.set("results", filters.results);
     if (filters.ident && filters.ident !== "all") params.set("ident", filters.ident);
     if (showDeleted) params.set("deleted", "true");
+    // The entry page lists only samples handed over by the preparators (dry prep and on).
+    if (isAssay) params.set("ready", "true");
     params.set("sort", sort);
     params.set("order", order);
     return params;
-  }, [filters.search, filters.placeId, filters.from, filters.to, filters.results, filters.ident, showDeleted, sort, order]);
+  }, [filters.search, filters.placeId, filters.from, filters.to, filters.results, filters.ident, showDeleted, isAssay, sort, order]);
 
   /**
    * The counts on the Results filter change only when the filters do, so they
