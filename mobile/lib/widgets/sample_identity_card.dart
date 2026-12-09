@@ -123,7 +123,10 @@ class SampleIdentityCard extends ConsumerWidget {
             ),
           ),
         if (identity != null)
-          _PartRow(label: l10n.labCodeLabel, value: identity.labCode),
+          _PartRow(
+            label: l10n.labCodeLabel,
+            value: identity.labCode ?? l10n.labCodePending,
+          ),
         for (final part in parts)
           _PartRow(label: part.label, value: part.value),
         if (onEdit != null)

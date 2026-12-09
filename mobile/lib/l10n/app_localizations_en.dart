@@ -803,6 +803,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get labCodeLabel => 'Lab Code';
 
   @override
+  String get preparatorLimitReached =>
+      'Preparators move samples up to PREP KERING. ANALISA follows on its own once the analyst saves the assay results.';
+
+  @override
+  String get labCodePending => 'Given when the Sample ID is saved';
+
+  @override
   String get identityPlace => 'Place';
 
   @override

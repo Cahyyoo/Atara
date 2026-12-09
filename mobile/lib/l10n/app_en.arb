@@ -352,6 +352,8 @@
   "announcementDismiss": "Dismiss announcement",
   "barcodeInfoTitle": "Barcode Info",
   "labCodeLabel": "Lab Code",
+  "preparatorLimitReached": "Preparators move samples up to PREP KERING. ANALISA follows on its own once the analyst saves the assay results.",
+  "labCodePending": "Given when the Sample ID is saved",
   "identityPlace": "Place",
   "identityRockType": "Ore Class",
   "identityNonProd": "Non-Production Code",

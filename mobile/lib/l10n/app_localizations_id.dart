@@ -805,6 +805,13 @@ class AppLocalizationsId extends AppLocalizations {
   String get labCodeLabel => 'Lab Code';
 
   @override
+  String get preparatorLimitReached =>
+      'Preparator memindah stage sampai PREP KERING. Tahap ANALISA berpindah otomatis saat analis menyimpan hasil assay.';
+
+  @override
+  String get labCodePending => 'Dibuat saat Sample ID disimpan';
+
+  @override
   String get identityPlace => 'Tempat';
 
   @override

@@ -1478,6 +1478,18 @@ abstract class AppLocalizations {
   /// **'Lab Code'**
   String get labCodeLabel;
 
+  /// No description provided for @preparatorLimitReached.
+  ///
+  /// In id, this message translates to:
+  /// **'Preparator memindah stage sampai PREP KERING. Tahap ANALISA berpindah otomatis saat analis menyimpan hasil assay.'**
+  String get preparatorLimitReached;
+
+  /// No description provided for @labCodePending.
+  ///
+  /// In id, this message translates to:
+  /// **'Dibuat saat Sample ID disimpan'**
+  String get labCodePending;
+
   /// No description provided for @identityPlace.
   ///
   /// In id, this message translates to:

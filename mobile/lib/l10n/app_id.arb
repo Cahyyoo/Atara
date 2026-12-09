@@ -378,6 +378,8 @@
   "announcementDismiss": "Tutup pengumuman",
   "barcodeInfoTitle": "Info Barcode",
   "labCodeLabel": "Lab Code",
+  "preparatorLimitReached": "Preparator memindah stage sampai PREP KERING. Tahap ANALISA berpindah otomatis saat analis menyimpan hasil assay.",
+  "labCodePending": "Dibuat saat Sample ID disimpan",
   "identityPlace": "Tempat",
   "identityRockType": "Ore Class",
   "identityNonProd": "Kode Non-Produksi",

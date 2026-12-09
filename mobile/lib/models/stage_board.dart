@@ -1,3 +1,5 @@
+import 'stage_model.dart';
+
 /// Where every live sample is right now, one column per stage: the same data
 /// the lab's wall monitor shows (`GET /samples/board`). On the phone it is the
 /// to-do list: what is sitting in each stage, waiting to be moved on.
@@ -14,9 +16,29 @@ class StageBoard {
 
   /// The stages something can still be waiting in, with anything in them.
   ///
-  /// The last column is what finished in the past day — done, not to do.
-  List<BoardColumn> get waiting =>
-      columns.where((column) => !column.isDone && column.count > 0).toList();
+  /// The last column is what finished in the past day — done, not to do. A
+  /// sample in PREP KERING or later waits for the analyst, whose saved results
+  /// move it on: not the preparator's to do either.
+  List<BoardColumn> get waiting => columns
+      .where(
+        (column) =>
+            !column.isDone && column.count > 0 && !_waitsForAnalyst(column),
+      )
+      .toList();
+
+  /// The workflow's keys in order, to tell which stages come from PREP KERING on.
+  static const _stageOrder = [
+    'RECEIVED',
+    'WET_PREP',
+    'DRY_PREP',
+    'ANALYSIS',
+    'REPORT',
+  ];
+
+  static bool _waitsForAnalyst(BoardColumn column) {
+    final index = _stageOrder.indexOf(column.stageKey ?? '');
+    return index >= 0 && index >= _stageOrder.indexOf(preparatorLastStageKey);
+  }
 
   factory StageBoard.fromJson(Map<String, dynamic> json) {
     final raw = json['columns'];

@@ -391,7 +391,7 @@ class _SampleIdentityScreenState extends ConsumerState<SampleIdentityScreen> {
             ),
             InsetRow(
               title: l10n.labCodeLabel,
-              trailing: Text(_initial!.labCode),
+              trailing: Text(_initial!.labCode ?? l10n.labCodePending),
             ),
           ],
         ),

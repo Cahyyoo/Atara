@@ -38,3 +38,25 @@ class StageModel {
     );
   }
 }
+
+/// The furthest stage a preparator moves a sample from the app. ANALISA
+/// follows on its own once the analyst saves the results, and the server
+/// refuses a scan past this (STAGE_BEYOND_LIMIT) whatever the phone sends.
+const preparatorLastStageKey = 'DRY_PREP';
+
+/// The sequenceOrder of [preparatorLastStageKey] in [stages], or null when the
+/// list has no such stage (an older server): then nothing is held back here
+/// and the server decides.
+int? preparatorStageLimit(List<StageModel> stages) {
+  for (final stage in stages) {
+    if (stage.key == preparatorLastStageKey) return stage.sequenceOrder;
+  }
+  return null;
+}
+
+/// The stages a preparator may pick: up to [preparatorLastStageKey].
+List<StageModel> preparatorStages(List<StageModel> stages) {
+  final limit = preparatorStageLimit(stages);
+  if (limit == null) return stages;
+  return stages.where((stage) => stage.sequenceOrder <= limit).toList();
+}

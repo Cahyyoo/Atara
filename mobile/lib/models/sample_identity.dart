@@ -1,12 +1,13 @@
 /// The nine parts a Sample ID is composed from, as the sample's lab record
-/// holds them, plus the record's own Lab Code.
+/// holds them, plus the record's own Lab Code -- which the server gives only
+/// once the Sample ID is filled in, so it is empty until then.
 ///
 /// The five pickers are master-option ids, not codes: the server sends ids,
 /// and the codes are looked up in the master list (MasterOption) when they are
 /// shown. That keeps a renamed code from going stale here.
 class SampleIdentity {
   final String labRecordId;
-  final String labCode;
+  final String? labCode;
   final String? placeId;
   final String? rockTypeId;
   final String? nonProdId;
@@ -19,7 +20,7 @@ class SampleIdentity {
 
   const SampleIdentity({
     required this.labRecordId,
-    required this.labCode,
+    this.labCode,
     this.placeId,
     this.rockTypeId,
     this.nonProdId,
@@ -40,7 +41,7 @@ class SampleIdentity {
     if (json is! Map) return null;
     final id = json['id'];
     final labCode = json['labCode'];
-    if (id is! String || labCode is! String) return null;
+    if (id is! String) return null;
 
     String? text(String key) =>
         json[key] is String ? json[key] as String : null;
@@ -51,7 +52,7 @@ class SampleIdentity {
 
     return SampleIdentity(
       labRecordId: id,
-      labCode: labCode,
+      labCode: labCode is String ? labCode : null,
       placeId: text('placeId'),
       rockTypeId: text('rockTypeId'),
       nonProdId: text('nonProdId'),

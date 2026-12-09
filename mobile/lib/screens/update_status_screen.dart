@@ -157,6 +157,21 @@ class _UpdateStatusScreenState extends ConsumerState<UpdateStatusScreen> {
   /// one, so it may still be queued and the server decides when it drains.
   bool get _needsSampleIdent => _sample != null && !_sample!.hasSampleIdent;
 
+  /// How far the sample is along against the preparator's last stage (PREP
+  /// KERING): 0 short of it, 1 on it, 2 past it (ANALISA or REPORT). Null
+  /// while either the sample's stage or the stage list is unknown.
+  int? get _limitStanding {
+    final current = _sample?.currentStage;
+    final stages = ref.read(stagesProvider).asData?.value;
+    if (current == null || stages == null) return null;
+    final limit = preparatorStageLimit(stages);
+    if (limit == null) return null;
+    return current.sequenceOrder.compareTo(limit) + 1;
+  }
+
+  /// Past PREP KERING: nothing on the list may be sent, the server refuses it.
+  bool get _pastPreparatorLimit => _limitStanding == 2;
+
   /// Whether the override is on offer right now — and so whether a reason is
   /// required before the button does anything.
   bool get _isOverriding => _canOverride && _breaksStageOrder;
@@ -549,6 +564,15 @@ class _UpdateStatusScreenState extends ConsumerState<UpdateStatusScreen> {
             tone: palette.success,
             title: l10n.workflowComplete,
           ),
+        // From PREP KERING on, the next stage is not the preparator's to set.
+        if ((_limitStanding ?? 0) >= 1 &&
+            sample.status != SampleStatus.completed)
+          ToneBanner(
+            dense: true,
+            icon: CupertinoIcons.info_circle,
+            tone: palette.info,
+            title: l10n.preparatorLimitReached,
+          ),
         SampleSummaryCard(sample: sample, showIdent: false),
         SampleIdentityCard(sample: sample, onEdit: _openIdentity),
         SampleHistorySection(sample: sample),
@@ -601,7 +625,8 @@ class _UpdateStatusScreenState extends ConsumerState<UpdateStatusScreen> {
       AppButton(
         label: l10n.saveAndUpdate,
         isBusy: _isSubmitting,
-        onPressed: _selectedStage == null || _needsSampleIdent
+        onPressed:
+            _selectedStage == null || _needsSampleIdent || _pastPreparatorLimit
             ? null
             : _handleSubmit,
       ),
@@ -737,13 +762,15 @@ class _UpdateStatusScreenState extends ConsumerState<UpdateStatusScreen> {
           // reaches the preparator as a dead screen with no explanation.
           if (stages.isEmpty) return const StagePickerEmpty();
 
-          _selectedStage ??= _defaultStage(stages);
+          // Up to PREP KERING only: ANALISA comes with the analyst's results.
+          final allowed = preparatorStages(stages);
+          _selectedStage ??= _defaultStage(allowed);
 
           return StagePicker(
-            stages: stages,
+            stages: allowed,
             selectedId: _selectedStage?.id,
             onChanged: (id) => setState(() {
-              _selectedStage = stages.firstWhere((stage) => stage.id == id);
+              _selectedStage = allowed.firstWhere((stage) => stage.id == id);
               _stageChosenByPreparator = true;
             }),
           );
