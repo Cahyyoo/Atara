@@ -12,7 +12,9 @@ import { ensureSub, resolvePastedKeys } from "@/modules/lab/lib/records/sub-reco
 import { findOverwrites } from "@/modules/lab/lib/records/overwrite";
 import { lockLabRecords } from "@/modules/lab/lib/records/record-lock";
 import { findAssayDuplicates, mergedAssay } from "@/modules/lab/lib/records/assay-duplicates-server";
+import { isBargingCodeOutOfRange, numberBargingKeys } from "@/modules/lab/lib/samples/barging-subs";
 import {
+  BARGING_CODE_REFUSAL,
   BARGING_DUPLICATE_CODE,
   BARGING_DUPLICATE_REFUSAL,
   TITLE_REFUSAL,
@@ -95,7 +97,9 @@ export const POST = route({ capability: "enterResults" }, async ({ request, sess
   // matched sample naming a sub-sample of it -- new if it is not there yet.
   // A deleted sample matches nothing, so its row is reported as unknown
   // rather than quietly written to.
-  const keys = [...new Set(dataRows.map((row) => (row.cells[keyIndex] ?? "").trim()).filter(Boolean))];
+  // A barging sample's three of a kind, written alike, are numbered in order.
+  const sampleKeys = numberBargingKeys(dataRows.map((row) => (row.cells[keyIndex] ?? "").trim()));
+  const keys = [...new Set(sampleKeys.filter(Boolean))];
   const resolved = new Map((keys.length ? await resolvePastedKeys(keys) : []).map((entry) => [entry.key, entry]));
 
   // Barging titles take no results; their sub-samples take none like another's.
@@ -105,8 +109,8 @@ export const POST = route({ capability: "enterResults" }, async ({ request, sess
       entry.status === "found" && entry.record.parentId === null ? [entry.record.id] : []
     )
   );
-  const noDuplicate = (nonProdId: string | null) =>
-    bargingId !== null && nonProdId === bargingId ? { noDuplicate: true } : {};
+  const isBarging = (nonProdId: string | null) => bargingId !== null && nonProdId === bargingId;
+  const noDuplicate = (nonProdId: string | null) => (isBarging(nonProdId) ? { noDuplicate: true } : {});
 
   const preview: ImportPreviewRow[] = [];
   // Each row about to be written, with its results as they would stand after.
@@ -119,8 +123,8 @@ export const POST = route({ capability: "enterResults" }, async ({ request, sess
     overwrites: boolean;
   }[] = [];
 
-  dataRows.forEach(({ line, cells: row }) => {
-    const key = (row[keyIndex] ?? "").trim();
+  dataRows.forEach(({ line, cells: row }, index) => {
+    const key = sampleKeys[index];
     const noun = "Sample ID";
 
     if (!key) {
@@ -156,6 +160,11 @@ export const POST = route({ capability: "enterResults" }, async ({ request, sess
 
     if (match.status === "found" && titles.has(match.record.id)) {
       preview.push({ line, labCode: key, sampleCode, status: "invalid", changes: {}, message: TITLE_REFUSAL, field: "sampleIdent" });
+      return;
+    }
+
+    if (match.status === "newSub" && isBargingCodeOutOfRange(match.code) && isBarging(match.parent.nonProdId)) {
+      preview.push({ line, labCode: key, sampleCode, status: "invalid", changes: {}, message: BARGING_CODE_REFUSAL, field: "sampleIdent" });
       return;
     }
 

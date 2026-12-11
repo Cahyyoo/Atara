@@ -1619,7 +1619,7 @@ abstract class AppLocalizations {
   /// No description provided for @subSamplesBarging.
   ///
   /// In id, this message translates to:
-  /// **'Sampel BG: setelah disimpan, 9 sub sampel dibuat otomatis (200-1..3, ORI-1..3, MC-1..3), jadi tidak perlu dicentang di sini.'**
+  /// **'Sampel BG: setelah disimpan, 9 sub sampel dibuat otomatis (DEFAULT-1..3, ORI-1..3, MC-1..3), jadi tidak perlu dicentang di sini.'**
   String get subSamplesBarging;
 
   /// No description provided for @subSamplesAdd.

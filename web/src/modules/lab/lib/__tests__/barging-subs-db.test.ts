@@ -231,6 +231,42 @@ describe.skipIf(!reachable)("sub-samples made with the identity", () => {
       expect((await save({ records: [{ id: sample.subs[0].id, ...results() }] })).status).toBe(200);
     });
 
+    it("take the instrument's sheet, three rows of a kind under one name", async () => {
+      const sample = await barging();
+      const { sampleIdent } = await prisma.labRecord.findUniqueOrThrow({ where: { id: sample.id } });
+      const rows = ["Default", "ORI", "MC"].flatMap((kind) =>
+        [1, 2, 3].map((n) => ({ code: `${kind.toUpperCase()}-${n}`, name: `${sampleIdent} (${kind})`, ...results() }))
+      );
+      const line = (row: { name: string; ni: number; fe: number; co: number }) => `${row.name}\t9/11/2026 14:04\t${row.ni}\t${row.fe}\t${row.co}`;
+      const csv = ["Sample ID\tMeasurement Finished\tNi (%)\tFe (%)\tCo (%)", ...rows.map(line)].join("\n");
+
+      // A fourth of a kind is not one of the nine.
+      const fourth = await sheet(`${csv}\n${line({ ...rows[0], ...results() })}`);
+      expect(fourth.body.data.rows.at(-1)).toMatchObject({ status: "invalid", field: "sampleIdent" });
+
+      const applied = await sheet(csv, { apply: true });
+      expect(applied.status).toBe(200);
+      expect(applied.body.data.summary).toMatchObject({ update: 9, create: 0, invalid: 0 });
+      const subs = await subsOf(sample.id);
+      expect(subs).toHaveLength(9);
+      for (const row of rows) expect(Number(subs.find((sub) => sub.subCode === row.code)!.ni)).toBe(row.ni);
+    });
+
+    it("leave a bracketed code of any other kind a sub-sample of its own", async () => {
+      const bg = await barging();
+      const plain = await barcode();
+      expect((await identity(plain.code, parts(plain, null))).status).toBe(200);
+      const [title, other] = await Promise.all(
+        [bg, plain].map(({ id }) => prisma.labRecord.findUniqueOrThrow({ where: { id } }))
+      );
+      const keys = [`${title.sampleIdent} (200)`, `${title.sampleIdent} (-20)`, `${other.sampleIdent} (200)`, `${other.sampleIdent} (MC)`];
+      const csv = ["Sample ID,Ni,Fe,Co", ...keys.map((key) => [key, ...Object.values(results())].join(","))].join("\n");
+      const applied = await sheet(csv, { apply: true });
+      expect(applied.body.data.summary).toMatchObject({ create: 4, invalid: 0 });
+      expect(await codesOf(bg.id)).toEqual([...NINE, "-20", "200"].sort());
+      expect(await codesOf(plain.id)).toEqual(["200", "MC"]);
+    });
+
     it("are refused when two of its subs are alike, whatever was confirmed", async () => {
       const sample = await barging();
       const same = results();

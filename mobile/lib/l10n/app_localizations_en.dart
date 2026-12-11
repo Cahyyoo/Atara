@@ -880,7 +880,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get subSamplesBarging =>
-      'BG sample: once saved, 9 sub-samples are made by themselves (200-1..3, ORI-1..3, MC-1..3), so there is no need to tick them here.';
+      'BG sample: once saved, 9 sub-samples are made by themselves (DEFAULT-1..3, ORI-1..3, MC-1..3), so there is no need to tick them here.';
 
   @override
   String get subSamplesAdd => 'Add a code';

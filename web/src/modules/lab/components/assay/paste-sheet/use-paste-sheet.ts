@@ -12,6 +12,7 @@ import {
   SHEET_COLUMN_ORDER,
   SHEET_MAX_ROWS,
   SHEET_START_ROWS,
+  numberBargingRows,
   sheetToImportText,
   type SheetRow,
 } from "@/modules/lab/components/assay/paste-sheet/sheet-text";
@@ -158,7 +159,10 @@ export function usePasteSheet(onApplied: (count: number) => void) {
   }, [isSaving]);
 
   const setCell = useCallback((row: number, key: string, value: string) => {
-    setRows((previous) => previous.map((entry, index) => (index === row ? { ...entry, [key]: value } : entry)));
+    setRows((previous) => {
+      const next = previous.map((entry, index) => (index === row ? { ...entry, [key]: value } : entry));
+      return key === "sampleIdent" ? numberBargingRows(next) : next;
+    });
   }, []);
 
   const write = useCallback((cells: { row: number; key: string; value: string }[], grow = 0) => {
@@ -168,7 +172,9 @@ export function usePasteSheet(onApplied: (count: number) => void) {
       for (const { row, key, value } of cells) {
         if (row < next.length) next[row] = { ...next[row], [key]: value };
       }
-      return next;
+      // Numbered here rather than by the server: a check sends only the rows
+      // that changed, and which of three it is depends on the others.
+      return cells.some(({ key }) => key === "sampleIdent") ? numberBargingRows(next) : next;
     });
   }, []);
 

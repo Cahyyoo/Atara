@@ -537,7 +537,7 @@
     },
     "sheet": {
       "pasteHint": "Paste a block from Excel straight into any box (Ctrl+V). Select several boxes by dragging, Shift+click or Shift+arrows, then Ctrl+C copies them to Excel; Delete empties them.",
-      "rowsIgnored": "{count, plural, one {# row} other {# rows}} of the pasted block went past the ticked samples and {count, plural, one {was} other {were}} left out.",
+      "rowsIgnored": "{count, plural, one {# row} other {# rows}} of the pasted block {count, plural, one {is} other {are}} not among the ticked samples and {count, plural, one {was} other {were}} left out.",
       "title": "Paste results by Sample ID",
       "description": "Columns follow the instrument's export, with the Sample ID in front. Copy a block from Excel (with or without its header row), click any box, then Ctrl+V. The sheet grows by itself up to {max, number} rows. Red boxes need fixing; amber ones would replace an earlier result.",
       "pasteOnly": "Results go in by pasting only: the Sample ID is the one box you can type in.",

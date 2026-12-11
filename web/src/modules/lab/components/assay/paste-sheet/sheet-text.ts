@@ -1,3 +1,4 @@
+import { numberBargingKeys } from "@/modules/lab/lib/samples/barging-subs";
 import { ASSAY_FIELDS, INSTRUMENT_EXPORT_ORDER, INSTRUMENT_FIELDS } from "@/modules/lab/lib/records/assay";
 
 /** A row of the paste sheet: the Sample ID and the results typed or pasted beside it. */
@@ -28,6 +29,12 @@ export function sheetLabel(key: string): string {
   const assay = ASSAY_FIELDS.find((field) => field.key === key);
   if (assay) return assay.csvLabel;
   return INSTRUMENT_FIELDS.find((field) => field.key === key)?.csvLabel ?? key;
+}
+
+/** The rows with a barging sample's sub-samples numbered (numberBargingKeys); a row that stays as it is is the same object. */
+export function numberBargingRows(rows: readonly SheetRow[]): SheetRow[] {
+  const keys = numberBargingKeys(rows.map((row) => row.sampleIdent ?? ""));
+  return rows.map((row, index) => (keys[index] === (row.sampleIdent ?? "") ? row : { ...row, sampleIdent: keys[index] }));
 }
 
 function importCell(value: string | undefined): string {

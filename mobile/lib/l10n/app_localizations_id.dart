@@ -882,7 +882,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get subSamplesBarging =>
-      'Sampel BG: setelah disimpan, 9 sub sampel dibuat otomatis (200-1..3, ORI-1..3, MC-1..3), jadi tidak perlu dicentang di sini.';
+      'Sampel BG: setelah disimpan, 9 sub sampel dibuat otomatis (DEFAULT-1..3, ORI-1..3, MC-1..3), jadi tidak perlu dicentang di sini.';
 
   @override
   String get subSamplesAdd => 'Tambah kode';

@@ -87,3 +87,26 @@ describe("a block pasted into the grid", () => {
     expect(new Set(result.writes.map((write) => write.value))).toEqual(new Set(["0.5"]));
   });
 });
+
+describe("a block that names its samples, pasted where the rows are samples", () => {
+  // Row 0 is B, row 1 is A.
+  const rowOf = (idents: readonly string[]) => idents.map((ident) => ({ B: 0, A: 1 })[ident] ?? null);
+  const target = { visible: VISIBLE, known: ["measurementFinished", ...VISIBLE], start: { row: 0, col: 0 }, rowCount: 2, rowOf };
+
+  it("puts the instrument's rows on the samples they name, not one after the other", () => {
+    const result = spreadPaste("A\t9/11/2026 14:04\t1.14\t43.81\nB\t9/11/2026 14:09\t1.16\t43.5\nC\t9/11/2026 14:10\t9\t9", target);
+    expect(at(result.writes)).toMatchObject({ "1:ni": "1.14", "1:fe": "43.81", "0:ni": "1.16", "0:fe": "43.5" });
+    expect(result.writes.some((write) => write.value === "9" || write.key === "sampleIdent")).toBe(false);
+    expect(result.extraRows).toBe(1);
+  });
+
+  it("does the same when the block brings its header", () => {
+    const result = spreadPaste("Ni\tSample ID\n1.14\tA\n1.16\tB", target);
+    expect(at(result.writes)).toEqual({ "1:ni": "1.14", "0:ni": "1.16" });
+  });
+
+  it("goes row by row when the rows have no Sample ID to go by", () => {
+    const result = spreadPaste("A\t9/11/2026 14:04\t1.14\nB\t9/11/2026 14:09\t1.16", { ...target, rowOf: () => null });
+    expect(at(result.writes)).toMatchObject({ "0:ni": "1.14", "1:ni": "1.16" });
+  });
+});

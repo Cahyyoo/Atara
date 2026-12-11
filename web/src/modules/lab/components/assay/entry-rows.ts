@@ -1,5 +1,6 @@
 import type { LabRecordListItemDTO } from "@/modules/lab/types";
-import { bargingGroupOf, isBargingTitle, type BargingGroup } from "@/modules/lab/lib/samples/barging-subs";
+import { legacyKeyReadings, normalizeSampleKey, sampleIdentKeys, subKey } from "@/modules/lab/lib/samples/sample-ident";
+import { bargingGroupOf, isBargingTitle, numberBargingKeys, type BargingGroup } from "@/modules/lab/lib/samples/barging-subs";
 
 /** The most rows the entry screen opens on: what one save takes. */
 export const ENTRY_MAX_ROWS = 200;
@@ -12,6 +13,25 @@ export const ENTRY_MAX_ROWS = 200;
 export function entryRows(ticked: readonly LabRecordListItemDTO[]): LabRecordListItemDTO[] {
   const rows = ticked.flatMap((record) => (isBargingTitle(record) ? (record.subs ?? []) : [record]));
   return [...new Map(rows.map((row) => [row.id, row])).values()];
+}
+
+/**
+ * The row each Sample ID of a pasted block belongs to, null where it is none
+ * of them, read as the paste sheet reads one: spaces and slashes alike, the
+ * sack count optional. Null altogether when no row has a Sample ID.
+ */
+export function rowsByIdent(records: readonly LabRecordListItemDTO[], idents: readonly string[]): (number | null)[] | null {
+  const rowAt = new Map<string, number | null>();
+  records.forEach((record, row) => {
+    // Two rows under one key are neither's: nothing is guessed.
+    for (const key of sampleIdentKeys(record.sampleIdent, record.sackCount)) rowAt.set(key, rowAt.has(key) ? null : row);
+  });
+  if (rowAt.size === 0) return null;
+  return numberBargingKeys(idents).map((ident) => {
+    const { base, code } = normalizeSampleKey(ident);
+    const key = [base, ...legacyKeyReadings(base)].map((reading) => subKey(reading, code)).find((each) => rowAt.has(each));
+    return key === undefined ? null : rowAt.get(key)!;
+  });
 }
 
 /** A row by name: its barcode, and its code where it is a sub-sample. */

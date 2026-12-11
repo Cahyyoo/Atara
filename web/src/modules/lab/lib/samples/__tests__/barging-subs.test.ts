@@ -1,25 +1,68 @@
 import { describe, expect, it } from "vitest";
-import { BARGING_SUB_CODES, bargingGroupOf, compareSubCodes, isBargingTitle } from "@/modules/lab/lib/samples/barging-subs";
+import {
+  BARGING_SUB_CODES,
+  bargingGroupOf,
+  compareSubCodes,
+  isBargingCodeOutOfRange,
+  isBargingTitle,
+  numberBargingKeys,
+} from "@/modules/lab/lib/samples/barging-subs";
 
 describe("a barging sample's sub-samples", () => {
   it("are nine, three under each heading, in the lab's order", () => {
-    expect(BARGING_SUB_CODES).toEqual(["200-1", "200-2", "200-3", "ORI-1", "ORI-2", "ORI-3", "MC-1", "MC-2", "MC-3"]);
+    expect(BARGING_SUB_CODES).toEqual(["DEFAULT-1", "DEFAULT-2", "DEFAULT-3", "ORI-1", "ORI-2", "ORI-3", "MC-1", "MC-2", "MC-3"]);
   });
 
   it("stand under the heading their code names; any other sub under none", () => {
     expect(bargingGroupOf("ORI-2")).toBe("ORI");
-    expect(bargingGroupOf("200-1")).toBe("200");
-    for (const code of ["200", "-20", "ORI-4", "REP", null, undefined]) expect(bargingGroupOf(code)).toBeNull();
+    expect(bargingGroupOf("DEFAULT-1")).toBe("DEFAULT");
+    for (const code of ["200", "DEFAULT", "-20", "ORI-4", "REP", null, undefined]) expect(bargingGroupOf(code)).toBeNull();
   });
 
   it("are listed in that order, the sample's other subs after them", () => {
-    const codes = ["80", "MC-1", "ORI-1", "-20", "200-2", "200-1"];
-    expect([...codes].sort(compareSubCodes)).toEqual(["200-1", "200-2", "ORI-1", "MC-1", "-20", "80"]);
+    const codes = ["80", "MC-1", "ORI-1", "-20", "DEFAULT-2", "DEFAULT-1"];
+    expect([...codes].sort(compareSubCodes)).toEqual(["DEFAULT-1", "DEFAULT-2", "ORI-1", "MC-1", "-20", "80"]);
   });
 
   it("make the sample they hang under a title", () => {
     expect(isBargingTitle({ subs: [{ subCode: "-20" }, { subCode: "MC-3" }] })).toBe(true);
     expect(isBargingTitle({ subs: [{ subCode: "-20" }, { subCode: "200" }] })).toBe(false);
     expect(isBargingTitle({})).toBe(false);
+  });
+});
+
+describe("the instrument's sheet, which names the three of a kind alike", () => {
+  const ID = "MOL BG/936/44";
+
+  it("has them numbered in the order they come", () => {
+    const sheet = ["Default", "Default", "Default", "ORI", "ORI", "ORI", "MC", "MC", "MC"].map((code) => `${ID} (${code})`);
+    expect(numberBargingKeys(sheet)).toEqual(BARGING_SUB_CODES.map((code) => `${ID} (${code})`));
+  });
+
+  it("is the same read again, and keeps a number written by hand", () => {
+    const once = numberBargingKeys([`${ID} (ORI)`, `${ID} (ORI-1)`, `${ID} (ORI)`]);
+    expect(once).toEqual([`${ID} (ORI-2)`, `${ID} (ORI-1)`, `${ID} (ORI-3)`]);
+    expect(numberBargingKeys(once)).toEqual(once);
+  });
+
+  it("counts each sample on its own, however its id is written", () => {
+    expect(numberBargingKeys([`${ID} (MC)`, "MOL LIM BG 3/A4/1 (MC)", "mol/bg/936/44 ( mc )"])).toEqual([
+      `${ID} (MC-1)`,
+      "MOL LIM BG 3/A4/1 (MC-1)",
+      "mol/bg/936/44 (MC-2)",
+    ]);
+  });
+
+  it("gives a fourth its own number, which is none of the nine", () => {
+    const four = numberBargingKeys(Array.from({ length: 4 }, () => `${ID} (ORI)`));
+    expect(four[3]).toBe(`${ID} (ORI-4)`);
+    expect(isBargingCodeOutOfRange("ORI-4")).toBe(true);
+    expect(isBargingCodeOutOfRange("ORI")).toBe(true);
+    for (const code of ["ORI-3", "-20", "200", "MCX"]) expect(isBargingCodeOutOfRange(code)).toBe(false);
+  });
+
+  it("leaves every other id alone: another sub's code, another sample's, none at all", () => {
+    const others = [`${ID} (200)`, `${ID} (200)`, `${ID} (-20)`, ID, "LAM SAP S4/B24/3475.3 (MC)", "LAM SAP 4/BG/24/1 (ORI)", "", "MC"];
+    expect(numberBargingKeys(others)).toEqual(others);
   });
 });

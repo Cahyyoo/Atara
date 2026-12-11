@@ -537,7 +537,7 @@
     },
     "sheet": {
       "pasteHint": "Tempel blok dari Excel langsung ke sel mana pun (Ctrl+V). Pilih beberapa sel dengan drag, Shift+klik, atau Shift+panah, lalu Ctrl+C untuk menyalinnya ke Excel; Delete untuk mengosongkan.",
-      "rowsIgnored": "{count, plural, other {# baris}} dari blok yang ditempel melebihi sampel yang dipilih dan tidak dipakai.",
+      "rowsIgnored": "{count, plural, other {# baris}} dari blok yang ditempel tidak termasuk sampel yang dipilih, jadi tidak dipakai.",
       "title": "Tempel hasil per Sample ID",
       "description": "Kolom mengikuti ekspor instrumen, dengan Sample ID di depan. Salin blok dari Excel (dengan atau tanpa baris header), klik sel mana pun, lalu Ctrl+V. Lembar bertambah sendiri hingga {max, number} baris. Sel merah perlu diperbaiki, sel kuning akan menimpa hasil lama.",
       "pasteOnly": "Hasil hanya bisa diisi dengan menempel; yang bisa diketik hanya Sample ID.",

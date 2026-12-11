@@ -105,6 +105,19 @@ describe("the paste sheet", { timeout: 60_000 }, () => {
     expect(box(1, "Sample ID").value).toBe("A-9");
   });
 
+  it("numbers a barging sample's three of a kind as they land, and sends them numbered", async () => {
+    await show();
+    const kinds = ["Default", "ORI", "MC"].flatMap((kind) => [kind, kind, kind]);
+    paste(kinds.map((kind, index) => `MOL BG/936/44 (${kind})\t9/11/2026 14:0${index}\t1.1${index}`).join("\n"));
+    const numbered = ["DEFAULT", "ORI", "MC"].flatMap((kind) => [1, 2, 3].map((n) => `MOL BG/936/44 (${kind}-${n})`));
+    expect(numbered.map((_, index) => box(index + 1, "Sample ID").value)).toEqual(numbered);
+    await waitFor(() => expect(dataLines(requests.at(-1)?.csv ?? "").map((line) => line.split("\t")[0])).toEqual(numbered), LONG);
+
+    // Any other bracketed code is still a sub-sample's own.
+    fireEvent.change(box(1, "Sample ID"), { target: { value: "MOL BG/936/44 (-20)" } });
+    expect(box(1, "Sample ID").value).toBe("MOL BG/936/44 (-20)");
+  });
+
   it("warns about rows with the same results, plainly, and asks with the list before saving them", async () => {
     const onApplied = await show();
     // The first two alike in every column; the third differs in Ni alone.

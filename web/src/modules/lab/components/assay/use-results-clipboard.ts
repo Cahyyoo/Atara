@@ -5,6 +5,7 @@ import { useGridSelection, type GridRange } from "@/core/hooks/use-grid-selectio
 import type { CellField, InstrumentColumn, RowValues } from "@/modules/lab/components/assay/results-grid";
 import { ALL_COLUMNS, type Column } from "@/modules/lab/components/assay/results-entry-utils";
 import { rangeToTsv } from "@/core/lib/sheets/clipboard-block";
+import { rowsByIdent } from "@/modules/lab/components/assay/entry-rows";
 import { spreadPaste } from "@/modules/lab/lib/records/sheet-paste";
 import type { AssayFieldSpec } from "@/modules/lab/lib/records/assay";
 import type { LabRecordListItemDTO } from "@/modules/lab/types";
@@ -88,6 +89,7 @@ export function useResultsClipboard({
         start: { row: range.top, col: range.left },
         rowCount: records.length,
         range,
+        rowOf: (idents) => rowsByIdent(records, idents),
       });
       // A column the sheet's header filled must be on screen before it is saved.
       const reveal = result.hiddenFilled.filter((key): key is Column => (ALL_COLUMNS as string[]).includes(key));
@@ -95,7 +97,7 @@ export function useResultsClipboard({
       write(result.writes);
       setIgnored(result.extraRows);
     },
-    [keys, records.length, setVisible, visible, write]
+    [keys, records, setVisible, visible, write]
   );
 
   const copyText = useCallback(

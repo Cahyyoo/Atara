@@ -1,10 +1,12 @@
+import { normalizeSampleKey } from "@/modules/lab/lib/samples/sample-ident";
+
 /**
  * A barging sample -- non-production code BG -- is assayed as nine
  * sub-samples, three each of three kinds, never by itself:
  *
  *     LAM LIM BG 1/A4/42/153.3/29            the title, no results
- *       Sampel 200                           a heading, not a record
- *         (200-1) (200-2) (200-3)
+ *       Sampel DEFAULT                       a heading, not a record
+ *         (DEFAULT-1) (DEFAULT-2) (DEFAULT-3)
  *       Sampel ORI
  *         (ORI-1) (ORI-2) (ORI-3)
  *       Sampel MC
@@ -20,7 +22,7 @@
 export const BARGING_CODE = "BG";
 
 /** The headings, in the order the lab lists them. */
-export const BARGING_GROUPS = ["200", "ORI", "MC"] as const;
+export const BARGING_GROUPS = ["DEFAULT", "ORI", "MC"] as const;
 export type BargingGroup = (typeof BARGING_GROUPS)[number];
 
 const PER_GROUP = [1, 2, 3] as const;
@@ -48,4 +50,51 @@ export function compareSubCodes(a: string | null, b: string | null): number {
     return at === -1 ? BARGING_SUB_CODES.length : at;
   };
   return place(a) - place(b) || (a ?? "").localeCompare(b ?? "");
+}
+
+const GROUP_CODE = new RegExp(`^(${BARGING_GROUPS.join("|")})(?:-(\\d+))?$`);
+
+/** Whether a sub code is written as one of the nine but is not: "ORI" without its number, or "ORI-4". */
+export function isBargingCodeOutOfRange(subCode: string): boolean {
+  return GROUP_CODE.test(subCode) && !BARGING_SUB_CODES.includes(subCode);
+}
+
+/**
+ * The Sample IDs of a sheet, with the number each barging sub-sample goes by.
+ *
+ * The instrument's sheet names the three measurements of a kind alike, one
+ * under the other -- "MOL BG/936/44 (ORI)" three times -- so they are told
+ * apart by their order: (ORI-1), (ORI-2), (ORI-3). A number somebody wrote
+ * themselves is kept and passed over. A fourth becomes (ORI-4), which the
+ * import refuses, rather than landing on the third.
+ *
+ * Every other id comes back as it is: one that is not a barging sample's, or
+ * whose code is any other sub-sample's. Read again, the answer is the same.
+ */
+export function numberBargingKeys(keys: readonly string[]): string[] {
+  const read = keys.map((key) => {
+    // The bracket first: it is what most ids do not have.
+    if (!key.trimEnd().endsWith(")")) return null;
+    const { base, code } = normalizeSampleKey(key);
+    const match = GROUP_CODE.exec(code ?? "");
+    // The non-production code stands second, or third after a rock type.
+    if (!match || !base.split("/").slice(1, 3).includes(BARGING_CODE)) return null;
+    return { slot: `${base}|${match[1]}`, group: match[1], number: match[2] ? Number(match[2]) : null };
+  });
+
+  const taken = new Map<string, Set<number>>();
+  for (const entry of read) {
+    if (!entry) continue;
+    if (!taken.has(entry.slot)) taken.set(entry.slot, new Set());
+    if (entry.number !== null) taken.get(entry.slot)!.add(entry.number);
+  }
+  return keys.map((key, index) => {
+    const entry = read[index];
+    if (!entry || entry.number !== null) return key;
+    const numbers = taken.get(entry.slot)!;
+    let number = 1;
+    while (numbers.has(number)) number += 1;
+    numbers.add(number);
+    return key.replace(/\([^()]*\)\s*$/, `(${entry.group}-${number})`);
+  });
 }

@@ -41,6 +41,12 @@ export interface SpreadTarget {
   rawDates?: boolean;
   /** How this grid recognises a header row; the results' own headings when absent. */
   readHeader?: (row: string[]) => { index: number; key: SheetKey }[] | null;
+  /**
+   * For a grid whose rows are already samples: the row each Sample ID of the
+   * block belongs to, null for one that is none of them; or null altogether
+   * when the rows have no Sample IDs to go by.
+   */
+  rowOf?: (idents: readonly string[]) => (number | null)[] | null;
 }
 
 /**
@@ -90,7 +96,7 @@ export function spreadPaste(text: string, target: SpreadTarget): SpreadResult {
   const empty: SpreadResult = { writes: [], rowsNeeded: 0, extraRows: 0, hiddenFilled: [] };
   if (block.length === 0) return empty;
 
-  const { visible, known, start, rowCount, range, rawDates, readHeader: read } = target;
+  const { visible, known, start, rowCount, range, rawDates, readHeader: read, rowOf } = target;
   const fits = (row: number) => rowCount === undefined || row < rowCount;
 
   if (block.length === 1 && block[0].length === 1 && range) {
@@ -104,18 +110,26 @@ export function spreadPaste(text: string, target: SpreadTarget): SpreadResult {
     return { writes, rowsNeeded: range.bottom + 1, extraRows: 0, hiddenFilled: [] };
   }
 
-  const header = headerKeys(block[0], known, read);
+  const header = headerKeys(block[0], rowOf ? [...known, "sampleIdent"] : known, read);
   const data = header ? block.slice(1) : block;
   // A block copied straight out of the instrument's export opens with the
   // time it was measured, and has no header: laid down from Ni it would put a
   // date in the Ni box. Read as the export's own order instead -- the reading
   // the paste dialog has always given it (positionalColumns).
+  const isTime = (cell: string | undefined) => parseSheetDateTime((cell ?? "").trim()) !== null;
+  // The same export with the Sample ID in front of it: each row goes to the
+  // sample it names rather than to the next one down.
+  const identLeads = !header && rowOf !== undefined && (data[0]?.[0] ?? "").trim() !== "" && !isTime(data[0][0]) && isTime(data[0][1]);
+  const identAt = !rowOf ? -1 : header ? header.indexOf("sampleIdent") : identLeads ? 0 : -1;
+  const rowAt = rowOf && identAt >= 0 ? rowOf(data.map((cells) => (cells[identAt] ?? "").trim())) : null;
+  const exportFrom = identLeads ? 1 : 0;
   const fromInstrument =
-    !header && visible[start.col] !== "measurementFinished" && parseSheetDateTime((data[0]?.[0] ?? "").trim()) !== null;
+    identLeads || (!header && visible[start.col] !== "measurementFinished" && isTime(data[0]?.[0]));
   const keyAt = (index: number): SheetKey | null => {
+    if (index === identAt) return null;
     if (header) return header[index] ?? null;
     if (fromInstrument) {
-      const key = INSTRUMENT_EXPORT_ORDER[index];
+      const key = INSTRUMENT_EXPORT_ORDER[index - exportFrom];
       return key !== undefined && known.includes(key) ? key : null;
     }
     return visible[start.col + index] ?? null;
@@ -125,8 +139,8 @@ export function spreadPaste(text: string, target: SpreadTarget): SpreadResult {
   const filled = new Set<SheetKey>();
   let extraRows = 0;
   data.forEach((cells, offset) => {
-    const row = start.row + offset;
-    if (!fits(row)) {
+    const row = rowAt ? rowAt[offset] : start.row + offset;
+    if (row === null || !fits(row)) {
       extraRows++;
       return;
     }

@@ -10,6 +10,9 @@ type Db = Prisma.TransactionClient | typeof prisma;
 
 export const TITLE_REFUSAL = "A barging sample has no results of its own: enter them on its sub-samples.";
 
+export const BARGING_CODE_REFUSAL =
+  "A barging sample has three sub-samples of each kind, numbered 1 to 3: this row would be one more.";
+
 export const BARGING_DUPLICATE_REFUSAL =
   "A barging sub-sample's results cannot be the same as another row's or another sample's.";
 
