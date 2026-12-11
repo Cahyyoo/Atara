@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useMemo, type KeyboardEvent } from "react";
+import { Fragment, memo, useMemo, type KeyboardEvent } from "react";
 import { useTranslations } from "next-intl";
 import { AssayInput, InstrumentInput, RemarksInput } from "@/modules/lab/components/assay/result-cells";
 import { inSelection } from "@/core/hooks/use-grid-selection";
@@ -24,6 +24,8 @@ import {
 import { toWitaInputValue } from "@/core/lib/wita-time";
 import { cn } from "@/core/lib/utils";
 import type { LabRecordListItemDTO } from "@/modules/lab/types";
+import { EntryHeadings } from "@/modules/lab/components/assay/entry-headings";
+import { rowName } from "@/modules/lab/components/assay/entry-rows";
 import { IoCheckmarkCircle } from "react-icons/io5";
 
 export type CellField = AssayField | InstrumentField | "remarks";
@@ -142,7 +144,7 @@ const ResultRow = memo(function ResultRow({
   onCellChange,
 }: RowProps) {
   const dirty = isRowDirty(original, row);
-  const name = record.sample.sampleCode;
+  const name = rowName(record);
 
   const changed = (field: CellField) => original[field] !== row[field];
   const revert = (field: CellField) => () => onCellChange(record.id, field, original[field]);
@@ -151,12 +153,21 @@ const ResultRow = memo(function ResultRow({
   const remarksAt = columns.length + instrumentColumns.length;
 
   return (
-    <TableRow className={cn(dirty && "bg-amber-50/60 dark:bg-amber-500/5")}>
+    // The row the cursor is in is tinted, so it is found at a glance.
+    <TableRow className={cn(dirty && "bg-amber-50/60 dark:bg-amber-500/5", "focus-within:bg-primary/10")}>
       {/* Pinned, so the row is still named after scrolling across to Zn. */}
       <TableCell className="left-0 z-10 w-40 min-w-40 bg-background py-1.5 sm:sticky sm:w-64 sm:min-w-56">
         <div className="flex items-center gap-2">
           <div className="flex min-w-0 flex-col">
-            <span className="truncate font-mono text-xs font-medium">{name}</span>
+            {/* A sub-sample goes by its code: at the end of its Sample ID it is cut off. */}
+            <span className="truncate font-mono text-xs font-medium">
+              {record.subCode ? (
+                <span className="mr-1.5 rounded bg-primary/10 px-1.5 py-0.5 font-semibold text-primary">
+                  {record.subCode}
+                </span>
+              ) : null}
+              {record.sample.sampleCode}
+            </span>
             <span className="truncate text-xs text-muted-foreground">
               {(record.sampleIdent ?? record.labCode) + " · " + dateLabel}
             </span>
@@ -308,8 +319,9 @@ export function ResultsGrid({
               const before = original[record.id];
               if (!row || !before) return null;
               return (
+                <Fragment key={record.id}>
+                <EntryHeadings records={records} index={rowIndex} columnCount={columnCount} />
                 <ResultRow
-                  key={record.id}
                   record={record}
                   rowIndex={rowIndex}
                   row={row}
@@ -323,6 +335,7 @@ export function ResultsGrid({
                   selection={selectionFor(rowIndex)}
                   onCellChange={onCellChange}
                 />
+                </Fragment>
               );
             })
           )}

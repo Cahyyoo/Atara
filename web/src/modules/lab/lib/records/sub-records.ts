@@ -12,7 +12,10 @@ import {
   legacyKeyReadings,
 } from "@/modules/lab/lib/samples/sample-ident";
 import { ACTIVE_SAMPLE_RELATION } from "@/modules/lab/lib/samples/soft-delete";
-import { enqueueOdooSync } from "@/modules/lab/lib/odoo/odoo-queue";
+import { BARGING_SUB_CODES, bargingGroupOf } from "@/modules/lab/lib/samples/barging-subs";
+import { bargingOptionId } from "@/modules/lab/lib/records/barging-rules";
+import { ASSAY_KEYS } from "@/modules/lab/lib/records/assay-duplicates";
+import { enqueueOdooDelete, enqueueOdooSync } from "@/modules/lab/lib/odoo/odoo-queue";
 
 /**
  * Sub-samples: a fraction of a sample -- "LAM SAP S4/B24/3475.3 (-20)" --
@@ -97,6 +100,144 @@ export async function ensureSub(
   });
   await enqueueOdooSync(db, [sub.id]);
   return { id: sub.id, created: true };
+}
+
+/**
+ * Creates the subs `wanted` names, by parent, leaving those already there --
+ * the same sub `ensureSub` makes, for many at once: filling in the identity
+ * of a whole page of barging samples makes nine for each.
+ *
+ * Returns how many were created.
+ */
+export async function createSubs(
+  db: Prisma.TransactionClient,
+  wanted: ReadonlyMap<string, readonly string[]>,
+  userId: string
+): Promise<number> {
+  if (wanted.size === 0) return 0;
+  const parents = await db.labRecord.findMany({
+    // A sub is never a parent: one level only.
+    where: { id: { in: [...wanted.keys()] }, parentId: null, ...ACTIVE_SAMPLE_RELATION },
+    select: {
+      ...INHERITED,
+      id: true,
+      labCode: true,
+      shiftDate: true,
+      sampleIdent: true,
+      subs: { select: { subCode: true } },
+    },
+  });
+  const rows = parents.flatMap((parent) => {
+    const there = new Set(parent.subs.map((sub) => sub.subCode));
+    const codes = new Set((wanted.get(parent.id) ?? []).map(normalizeSubCode));
+    return [...codes]
+      .filter((code) => !there.has(code))
+      .map((code) => ({
+        labCode: parent.labCode ? subKey(parent.labCode, code) : null,
+        shiftDate: parent.shiftDate,
+        parentId: parent.id,
+        subCode: code,
+        ...inheritedOf(parent),
+        sampleIdent: parent.sampleIdent ? subKey(parent.sampleIdent, code) : null,
+        updatedById: userId,
+      }));
+  });
+  if (rows.length === 0) return 0;
+
+  await db.labRecord.createMany({ data: rows });
+  const made = new Set(rows.map((row) => `${row.parentId}|${row.subCode}`));
+  const subs = (
+    await db.labRecord.findMany({
+      where: { parentId: { in: parents.map((parent) => parent.id) } },
+      select: { id: true, parentId: true, subCode: true },
+    })
+  ).filter((sub) => made.has(`${sub.parentId}|${sub.subCode}`));
+  await db.labRecordAudit.createMany({
+    data: subs.map((sub) => ({
+      labRecordId: sub.id,
+      changedById: userId,
+      changes: { subCode: { from: null, to: sub.subCode } } as Prisma.InputJsonObject,
+      reason: "Sub sample created",
+    })),
+  });
+  await enqueueOdooSync(db, subs.map((sub) => sub.id));
+  return rows.length;
+}
+
+/** What somebody may have entered on a sub: one with any of it is never removed on its own. */
+const ENTERED = [
+  ...ASSAY_KEYS,
+  "measurementMethod",
+  "solutionId",
+  "measurementFinished",
+  "xrayInstrument",
+  "wp",
+  "w0",
+  "wd",
+  "remarks",
+] as const;
+
+const ENTERED_SELECT = Object.fromEntries(ENTERED.map((key) => [key, true])) as Record<(typeof ENTERED)[number], true>;
+
+/**
+ * Gives these samples the nine sub-samples of a barging one (barging-subs.ts)
+ * once their identity says BG and composes a Sample ID, and takes them back
+ * when it no longer does -- BG picked by mistake. Called by every write that
+ * can change an identity, after their lab codes are given.
+ *
+ * A sample with results of its own was assayed the old way and is left alone;
+ * so is a sub that already holds anything.
+ */
+export async function syncBargingSubs(
+  db: Prisma.TransactionClient,
+  recordIds: readonly string[],
+  userId: string
+): Promise<void> {
+  if (recordIds.length === 0) return;
+  const barging = await bargingOptionId(db);
+  if (!barging) return;
+
+  const records = await db.labRecord.findMany({
+    where: {
+      id: { in: [...new Set(recordIds)] },
+      parentId: null,
+      OR: [{ nonProdId: barging }, { subs: { some: { subCode: { in: [...BARGING_SUB_CODES] } } } }],
+    },
+    select: {
+      id: true,
+      nonProdId: true,
+      sampleIdent: true,
+      ...ENTERED_SELECT,
+      subs: { select: { id: true, subCode: true, labCode: true, ...ENTERED_SELECT } },
+    },
+  });
+
+  const wanted = new Map<string, readonly string[]>();
+  const unwanted: { id: string; parentId: string; subCode: string | null; labCode: string | null }[] = [];
+  for (const record of records) {
+    const own = record.subs.filter((sub) => bargingGroupOf(sub.subCode) !== null);
+    if (record.nonProdId === barging) {
+      const assayed = ASSAY_KEYS.some((key) => record[key] !== null);
+      if (record.sampleIdent && !assayed && own.length === 0) wanted.set(record.id, BARGING_SUB_CODES);
+    } else {
+      const empty = own.filter((sub) => ENTERED.every((key) => sub[key] === null));
+      unwanted.push(...empty.map(({ id, subCode, labCode }) => ({ id, subCode, labCode, parentId: record.id })));
+    }
+  }
+
+  await createSubs(db, wanted, userId);
+  if (unwanted.length > 0) {
+    await db.labRecordAudit.createMany({
+      data: unwanted.map((sub) => ({
+        labRecordId: sub.parentId,
+        changedById: userId,
+        changes: { sub: { from: sub.labCode, to: null } } as Prisma.InputJsonObject,
+        reason: `Sub sample (${sub.subCode}) removed: no longer a barging sample`,
+      })),
+    });
+    await enqueueOdooDelete(db, unwanted);
+    await db.labRecord.deleteMany({ where: { id: { in: unwanted.map((sub) => sub.id) } } });
+  }
 }
 
 /**

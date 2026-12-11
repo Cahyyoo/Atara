@@ -76,9 +76,12 @@ function GroupLine({ group, onGoToRow }: { group: DuplicateGroup; onGoToRow?: (r
  */
 export function DuplicateBanner({
   groups,
+  blocked = false,
   onGoToRow,
 }: {
   groups: readonly DuplicateGroup[];
+  /** One of them is a barging sub-sample: it has to be put right, not confirmed. */
+  blocked?: boolean;
   onGoToRow?: (row: number) => void;
 }) {
   const t = useTranslations("assay.paste");
@@ -92,7 +95,9 @@ export function DuplicateBanner({
       <IoWarning aria-hidden className="mt-0.5 size-5 shrink-0 text-amber-500" />
       <div className="flex min-w-0 flex-col gap-1.5">
         <p className="font-semibold">{t("duplicateTitle", { count: duplicateRowCount(groups) })}</p>
-        <p className="text-amber-800/90 dark:text-amber-300/90">{t("duplicateBody")}</p>
+        <p className={blocked ? "font-medium text-destructive" : "text-amber-800/90 dark:text-amber-300/90"}>
+          {t(blocked ? "blockedBody" : "duplicateBody")}
+        </p>
         <ul className="flex max-h-32 flex-col gap-1 overflow-y-auto">
           {shown.map((group, index) => (
             <GroupLine key={index} group={group} onGoToRow={onGoToRow} />
@@ -108,11 +113,14 @@ export function DuplicateBanner({
 
 /**
  * Asked before rows with identical results are saved: the full list, and the
- * replacements too when the same save would replace earlier results.
+ * replacements too when the same save would replace earlier results. With a
+ * barging sub-sample among them (`blocked`) there is nothing to ask: it only
+ * says which rows to put right.
  */
 export function DuplicateConfirmDialog({
   open,
   groups,
+  blocked = false,
   overwriteCount,
   busy,
   onCancel,
@@ -120,6 +128,7 @@ export function DuplicateConfirmDialog({
 }: {
   open: boolean;
   groups: readonly DuplicateGroup[];
+  blocked?: boolean;
   overwriteCount: number;
   busy: boolean;
   onCancel: () => void;
@@ -133,10 +142,10 @@ export function DuplicateConfirmDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <IoWarning aria-hidden className="size-5 text-amber-500" />
-            {t("duplicateDialogTitle")}
+            {t(blocked ? "blockedTitle" : "duplicateDialogTitle")}
           </DialogTitle>
           <DialogDescription>
-            {t("duplicateTitle", { count: duplicateRowCount(groups) })} {t("duplicateBody")}
+            {t("duplicateTitle", { count: duplicateRowCount(groups) })} {t(blocked ? "blockedBody" : "duplicateBody")}
           </DialogDescription>
         </DialogHeader>
         <ul className="flex max-h-72 flex-col gap-1.5 overflow-y-auto rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200">
@@ -144,17 +153,19 @@ export function DuplicateConfirmDialog({
             <GroupLine key={index} group={group} />
           ))}
         </ul>
-        {overwriteCount > 0 ? (
+        {overwriteCount > 0 && !blocked ? (
           <p className="text-sm text-amber-800 dark:text-amber-300">{t("overwriteConfirm", { count: overwriteCount })}</p>
         ) : null}
         <DialogFooter>
           <Button variant="ghost" disabled={busy} onClick={onCancel}>
-            {tCommon("cancel")}
+            {blocked ? t("blockedClose") : tCommon("cancel")}
           </Button>
-          <Button className="gap-2" disabled={busy} onClick={onConfirm}>
-            {busy ? <IoReloadOutline className="size-4 animate-spin" /> : null}
-            {t("saveAnyway")}
-          </Button>
+          {blocked ? null : (
+            <Button className="gap-2" disabled={busy} onClick={onConfirm}>
+              {busy ? <IoReloadOutline className="size-4 animate-spin" /> : null}
+              {t("saveAnyway")}
+            </Button>
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>

@@ -7,7 +7,7 @@ import { ACTIVE_SAMPLE_RELATION } from "@/modules/lab/lib/samples/soft-delete";
 import { diffLabRecord, labRecordValueSelect } from "@/modules/lab/lib/records/lab-record";
 import { duplicateIdents } from "@/modules/lab/lib/samples/sample-ident";
 import { composeWithCodes, optionCodes, type IdentityInput } from "@/modules/lab/lib/samples/sample-ident-server";
-import { syncSubs } from "@/modules/lab/lib/records/sub-records";
+import { syncBargingSubs, syncSubs } from "@/modules/lab/lib/records/sub-records";
 import { assignLabCodes } from "@/modules/lab/lib/samples/lab-code-assign";
 import { IDENTITY_KEYS } from "@/modules/lab/validation/samples";
 import { enqueueOdooSync } from "@/modules/lab/lib/odoo/odoo-queue";
@@ -171,6 +171,8 @@ export async function applyBulkIdentity(request: BulkIdentityRequest): Promise<B
       );
       // A first Sample ID brings its sample a lab code.
       await assignLabCodes(tx, audits.map((audit) => audit.labRecordId), request.userId);
+      // The barging ones among them get their nine sub-samples.
+      await syncBargingSubs(tx, audits.map((audit) => audit.labRecordId), request.userId);
       updated = audits.length;
     },
     { timeout: 30_000 }

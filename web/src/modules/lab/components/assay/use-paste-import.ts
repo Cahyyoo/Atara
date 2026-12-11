@@ -22,6 +22,8 @@ function useImportRequest() {
           return t("errors.noKey");
         case "import-noFields":
           return t("errors.noFields");
+        case "barging-duplicate":
+          return t("blockedBody");
         default:
           return fallback;
       }
@@ -149,7 +151,7 @@ export function usePasteImport() {
   const summary = preview?.summary;
   /** Rows a save writes: updates, and new sub-samples. */
   const writes = summary ? summary.update + (summary.create ?? 0) : 0;
-  const canSave = Boolean(summary && writes > 0 && summary.invalid === 0 && !isChecking);
+  const canSave = Boolean(summary && writes > 0 && summary.invalid === 0 && !summary.blocked && !isChecking);
 
   const save = useCallback(
     async (overwrite = false) => {

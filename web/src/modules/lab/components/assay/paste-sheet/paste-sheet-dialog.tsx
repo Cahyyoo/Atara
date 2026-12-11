@@ -168,7 +168,7 @@ export function PasteSheetDialog({
           </p>
         ) : null}
 
-        <DuplicateBanner groups={sheet.duplicates} onGoToRow={goToRow} />
+        <DuplicateBanner groups={sheet.duplicates} blocked={(sheet.summary?.blocked ?? 0) > 0} onGoToRow={goToRow} />
 
         <div className="relative flex min-h-0 flex-1 flex-col">
           {ready ? (

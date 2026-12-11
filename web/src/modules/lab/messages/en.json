@@ -346,7 +346,8 @@
         "subs": "Sub-samples only"
       },
       "toggle": "Show or hide {count, plural, one {# sub-sample} other {# sub-samples}}",
-      "count": "{count} sub"
+      "count": "{count} sub",
+      "group": "Sample {group}"
     },
     "history": {
       "open": "Update history",
@@ -385,7 +386,8 @@
       "ROCK_TYPE": "Ore Class",
       "NON_PROD": "Non-Production Code",
       "PIT": "Pit Location",
-      "SIR": "Sir (Field Stockpile)"
+      "SIR": "Sir (Field Stockpile)",
+      "SUB": "Sub-samples"
     },
     "code": "Code",
     "label": "Description",
@@ -504,12 +506,26 @@
       "duplicateRow": "Row {row}",
       "goToRow": "Go to row {row}",
       "duplicateDialogTitle": "Save rows with identical results?",
+      "blockedTitle": "BG sub-samples cannot share results",
+      "blockedBody": "A BG sub-sample's results cannot be exactly the same as another row's or sample's. Correct them before saving.",
+      "blockedClose": "Correct them",
+      "fixBlocked": "{count, plural, one {# BG sub-sample has} other {# BG sub-samples have}} the same results as another. Correct them before saving.",
       "saveAnyway": "Save anyway",
       "overwriteAndSave": "Replace and save"
     },
     "selection": {
       "back": "Back to the list",
-      "editing": "Entering results for {count} selected sample(s)"
+      "editing": "Entering results for {count} selected sample(s)",
+      "tooMany": "At most {max} rows at a time. What is ticked comes to {count} (a BG sample holds 9 sub-samples); tick fewer."
+    },
+    "preview": {
+      "label": "Sample being filled in",
+      "now": "Now entering",
+      "row": "Row {row} of {total}",
+      "filled": "{count} filled in",
+      "empty": "not filled in",
+      "typed": "filled in, not saved",
+      "saved": "saved"
     },
     "importTitle": "Import a results file",
     "importDescription": "For a large sheet: each row is matched against every sample by Lab Code or Sample ID, with nothing to tick first.",

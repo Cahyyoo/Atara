@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -18,9 +19,19 @@ import 'package:atara/theme/app_theme.dart';
 const _options = [
   MasterOption(id: 'p1', kind: MasterKind.place, code: 'MOL'),
   MasterOption(id: 'k1', kind: MasterKind.pit, code: 'A4'),
+  MasterOption(id: 'n1', kind: MasterKind.nonProd, code: 'BG'),
+  MasterOption(id: 'u1', kind: MasterKind.sub, code: '-20', sortOrder: 1),
+  MasterOption(id: 'u2', kind: MasterKind.sub, code: 'REP', sortOrder: 2),
+  MasterOption(
+    id: 'u3',
+    kind: MasterKind.sub,
+    code: 'OLD',
+    sortOrder: 3,
+    isActive: false,
+  ),
 ];
 
-SampleModel _sample({String? placeId, String? ident}) => SampleModel(
+SampleModel _sample({String? placeId, String? ident, String? nonProdId}) => SampleModel(
   id: 's1',
   sampleCode: 'SMPL-2026-00091',
   sampleIdent: ident,
@@ -28,6 +39,7 @@ SampleModel _sample({String? placeId, String? ident}) => SampleModel(
     labRecordId: 'rec-1',
     labCode: 'SPR.QLAB.20261014.002',
     placeId: placeId,
+    nonProdId: nonProdId,
     pitId: placeId == null ? null : 'k1',
   ),
   status: SampleStatus.pending,
@@ -36,12 +48,15 @@ SampleModel _sample({String? placeId, String? ident}) => SampleModel(
   updatedAt: DateTime.utc(2026, 10, 14),
 );
 
-Future<List<({SampleIdentity identity, bool dryRun})>> _pump(
+typedef _Call = ({SampleIdentity identity, bool dryRun, List<String> subs});
+
+Future<List<_Call>> _pump(
   WidgetTester tester, {
   required SampleModel sample,
   String? clashWith,
+  List<String> subs = const [],
 }) async {
-  final calls = <({SampleIdentity identity, bool dryRun})>[];
+  final calls = <_Call>[];
   tester.view.physicalSize = const Size(400 * 3, 2000 * 3);
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
@@ -65,9 +80,11 @@ Future<List<({SampleIdentity identity, bool dryRun})>> _pump(
                   fetchIdentity: (_) async => IdentitySnapshot(
                     sampleIdent: sample.sampleIdent,
                     identity: sample.identity!,
+                    subs: subs,
                   ),
-                  submitIdentity: (identity, {required dryRun}) async {
-                    calls.add((identity: identity, dryRun: dryRun));
+                  submitIdentity:
+                      (identity, {required dryRun, required subs}) async {
+                    calls.add((identity: identity, dryRun: dryRun, subs: subs));
                     return IdentityCheck(
                       sampleIdent: null,
                       changed: true,
@@ -175,5 +192,95 @@ void main() {
 
     expect(find.text('Isi bilangan bulat 0–99999.'), findsOneWidget);
     expect(calls, isEmpty);
+  });
+
+  group('sub-samples', () {
+    testWidgets('makes the ticked ones, on an identity otherwise unchanged', (
+      tester,
+    ) async {
+      final calls = await _pump(
+        tester,
+        sample: _sample(placeId: 'p1', ident: 'MOL/A4'),
+      );
+      // A retired code is not offered.
+      expect(find.text('OLD'), findsNothing);
+
+      await tester.tap(find.text('-20'));
+      await tester.tap(find.text('REP'));
+      await tester.pump();
+      // A second tap unticks it again.
+      await tester.tap(find.text('-20'));
+      await tester.pump();
+      expect(find.text('Belum ada yang diubah.'), findsNothing);
+
+      await tester.tap(find.text('Simpan Sample ID'));
+      await tester.pump();
+      expect(calls.single.dryRun, isFalse);
+      expect(calls.single.subs, ['REP']);
+      await tester.pumpAndSettle(const Duration(seconds: 3));
+    });
+
+    testWidgets('shows those already there ticked, and not to be unticked', (
+      tester,
+    ) async {
+      final calls = await _pump(
+        tester,
+        sample: _sample(placeId: 'p1', ident: 'MOL/A4'),
+        // One on the list, and one typed on the website.
+        subs: ['-20', 'X9'],
+      );
+
+      expect(find.byIcon(CupertinoIcons.checkmark_square_fill), findsNWidgets(2));
+      expect(find.text('X9'), findsOneWidget);
+      expect(find.text('sudah ada'), findsNWidgets(2));
+
+      await tester.tap(find.text('-20'));
+      await tester.pump();
+      expect(find.byIcon(CupertinoIcons.checkmark_square_fill), findsNWidgets(2));
+      // Nothing to save, then.
+      await tester.tap(find.text('Simpan Sample ID'));
+      await tester.pump();
+      expect(calls, isEmpty);
+    });
+
+    testWidgets('ticks the code picked from "Tambah kode"', (tester) async {
+      final calls = await _pump(
+        tester,
+        sample: _sample(placeId: 'p1', ident: 'MOL/A4'),
+      );
+
+      await tester.tap(find.text('Tambah kode'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('REP').last);
+      await tester.pumpAndSettle();
+      expect(find.byIcon(CupertinoIcons.checkmark_square_fill), findsOneWidget);
+
+      await tester.tap(find.text('Simpan Sample ID'));
+      await tester.pump();
+      expect(calls.single.subs, ['REP']);
+      await tester.pumpAndSettle(const Duration(seconds: 3));
+    });
+
+    testWidgets('says a BG sample gets its nine by itself', (tester) async {
+      await _pump(
+        tester,
+        sample: _sample(placeId: 'p1', ident: 'MOL BG/A4', nonProdId: 'n1'),
+      );
+      expect(find.textContaining('9 sub sampel dibuat otomatis'), findsOneWidget);
+    });
+
+    testWidgets('keeps that note for BG samples only', (tester) async {
+      await _pump(tester, sample: _sample(placeId: 'p1', ident: 'MOL/A4'));
+      expect(find.textContaining('9 sub sampel dibuat otomatis'), findsNothing);
+    });
+  });
+
+  test('reads the sub-samples off the reply, and none from an old server', () {
+    const record = {'id': 'rec-1'};
+    expect(
+      IdentitySnapshot.tryFromJson({'labRecord': record, 'subs': ['-20']})!.subs,
+      ['-20'],
+    );
+    expect(IdentitySnapshot.tryFromJson({'labRecord': record})!.subs, isEmpty);
   });
 }

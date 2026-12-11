@@ -11,7 +11,7 @@ import {
   resolveSampleIdent,
 } from "@/modules/lab/lib/samples/sample-ident-server";
 import { ACTIVE_SAMPLE } from "@/modules/lab/lib/samples/soft-delete";
-import { syncSubs } from "@/modules/lab/lib/records/sub-records";
+import { createSubs, normalizeSubCode, syncBargingSubs, syncSubs } from "@/modules/lab/lib/records/sub-records";
 import { assignLabCodes } from "@/modules/lab/lib/samples/lab-code-assign";
 import { invalidateAnalytics } from "@/modules/lab/lib/analytics/analytics-cache";
 import { enqueueOdooSync } from "@/modules/lab/lib/odoo/odoo-queue";
@@ -24,7 +24,10 @@ import { enqueueOdooSync } from "@/modules/lab/lib/odoo/odoo-queue";
 export const GET = route<{ code: string }>({ capability: "editSampleIdentity" }, async ({ params }) => {
   const sample = await prisma.sample.findFirst({
     where: { sampleCode: decodeURIComponent(params.code), ...ACTIVE_SAMPLE },
-    select: { sampleCode: true, labRecord: true },
+    select: {
+      sampleCode: true,
+      labRecord: { include: { subs: { select: { subCode: true }, orderBy: { subCode: "asc" } } } },
+    },
   });
   if (!sample?.labRecord) {
     throw new ApiError("Sample not found.", 404);
@@ -32,6 +35,8 @@ export const GET = route<{ code: string }>({ capability: "editSampleIdentity" },
   return jsonSuccess({
     sampleCode: sample.sampleCode,
     sampleIdent: sample.labRecord.sampleIdent,
+    // The sub-samples it already has, ticked on the form.
+    subs: sample.labRecord.subs.map((sub) => sub.subCode),
     labRecord: toLabRecordDTO(sample.labRecord),
   });
 });
@@ -43,17 +48,20 @@ export const GET = route<{ code: string }>({ capability: "editSampleIdentity" },
  * recomposed from the parts, a clash names the sample that already holds it,
  * and every change is audited.
  *
+ * `subs` names sub-samples to make under it -- the codes ticked on the form.
+ * Those already there are left as they are, and none is ever removed here.
+ *
  * `dryRun` answers what the id would become and whether it is free, so the
  * form can warn while it is being filled in; nothing is written.
  */
 export const PATCH = route<{ code: string }>(
   { capability: "editSampleIdentity" },
   async ({ request, session, params }) => {
-    const { dryRun, ...identity } = updateSampleIdentitySchema.parse(await readJsonBody(request));
+    const { dryRun, subs, ...identity } = updateSampleIdentitySchema.parse(await readJsonBody(request));
 
     const sample = await prisma.sample.findFirst({
       where: { sampleCode: decodeURIComponent(params.code), ...ACTIVE_SAMPLE },
-      select: { labRecord: true },
+      select: { labRecord: { include: { subs: { select: { subCode: true } } } } },
     });
     const existing = sample?.labRecord;
     if (!existing) {
@@ -68,29 +76,38 @@ export const PATCH = route<{ code: string }>(
 
       const payload = sampleIdent === undefined ? identity : { ...identity, sampleIdent };
       const changes = diffLabRecord(existing, payload);
-      const changed = Object.keys(changes).length > 0;
+      const identityChanged = Object.keys(changes).length > 0;
+      const there = new Set(existing.subs.map((sub) => sub.subCode));
+      const newSubs = (subs ?? []).map(normalizeSubCode).filter((code) => !there.has(code));
+      const changed = identityChanged || newSubs.length > 0;
 
       if (dryRun) return { record: existing, sampleIdent: next, changed, clash };
       if (clash) throw new ApiError(identTakenMessage(next!, clash), 409);
       if (!changed) return { record: existing, sampleIdent: next, changed, clash };
 
-      const record = await tx.labRecord.update({
-        where: { id: existing.id },
-        data: { ...payload, updatedById: session.userId },
-      });
-      await tx.labRecordAudit.create({
-        data: {
-          labRecordId: existing.id,
-          changedById: session.userId,
-          changes: changes as unknown as Prisma.InputJsonObject,
-        },
-      });
-      await enqueueOdooSync(tx, [existing.id]);
-      // Its sub-samples carry its identity: they move with it.
-      if (sampleIdent !== undefined) await syncSubs(tx, [existing.id]);
-      // The first Sample ID brings the sample its lab code.
-      const coded = await assignLabCodes(tx, [existing.id], session.userId);
-      const saved = coded.length ? await tx.labRecord.findUniqueOrThrow({ where: { id: existing.id } }) : record;
+      if (identityChanged) {
+        await tx.labRecord.update({
+          where: { id: existing.id },
+          data: { ...payload, updatedById: session.userId },
+        });
+        await tx.labRecordAudit.create({
+          data: {
+            labRecordId: existing.id,
+            changedById: session.userId,
+            changes: changes as unknown as Prisma.InputJsonObject,
+          },
+        });
+        await enqueueOdooSync(tx, [existing.id]);
+        // Its sub-samples carry its identity: they move with it.
+        if (sampleIdent !== undefined) await syncSubs(tx, [existing.id]);
+        // The first Sample ID brings the sample its lab code.
+        await assignLabCodes(tx, [existing.id], session.userId);
+        // A barging sample gets its nine sub-samples.
+        await syncBargingSubs(tx, [existing.id], session.userId);
+      }
+      // Last, so they are named after the identity and the code just given.
+      await createSubs(tx, new Map([[existing.id, newSubs]]), session.userId);
+      const saved = await tx.labRecord.findUniqueOrThrow({ where: { id: existing.id } });
 
       return { record: saved, sampleIdent: saved.sampleIdent, changed, clash: null };
     });

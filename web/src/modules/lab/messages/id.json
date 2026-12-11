@@ -346,7 +346,8 @@
         "subs": "Hanya sub"
       },
       "toggle": "Tampilkan/sembunyikan {count} sub sampel",
-      "count": "{count} sub"
+      "count": "{count} sub",
+      "group": "Sampel {group}"
     },
     "history": {
       "open": "Riwayat update",
@@ -385,7 +386,8 @@
       "ROCK_TYPE": "Ore Class",
       "NON_PROD": "Kode Non-Produksi",
       "PIT": "Lokasi Pit",
-      "SIR": "Sir (Tempat Penumpukan)"
+      "SIR": "Sir (Tempat Penumpukan)",
+      "SUB": "Sub Sampel"
     },
     "code": "Kode",
     "label": "Keterangan",
@@ -504,12 +506,26 @@
       "duplicateRow": "Baris {row}",
       "goToRow": "Ke baris {row}",
       "duplicateDialogTitle": "Simpan baris dengan hasil identik?",
+      "blockedTitle": "Hasil sub sampel BG tidak boleh sama",
+      "blockedBody": "Hasil sub sampel BG tidak boleh sama persis dengan baris atau sampel lain. Perbaiki dulu hasilnya, baru bisa disimpan.",
+      "blockedClose": "Perbaiki dulu",
+      "fixBlocked": "{count} sub sampel BG hasilnya sama dengan yang lain. Perbaiki dulu sebelum menyimpan.",
       "saveAnyway": "Tetap simpan",
       "overwriteAndSave": "Timpa & simpan"
     },
     "selection": {
       "back": "Kembali ke daftar",
-      "editing": "Mengisi hasil untuk {count} sampel terpilih"
+      "editing": "Mengisi hasil untuk {count} sampel terpilih",
+      "tooMany": "Maksimal {max} baris sekali isi. Yang dicentang jadi {count} baris (satu sampel BG berisi 9 sub); kurangi dulu."
+    },
+    "preview": {
+      "label": "Sampel yang sedang diisi",
+      "now": "Sedang mengisi",
+      "row": "Baris {row} dari {total}",
+      "filled": "{count} terisi",
+      "empty": "belum diisi",
+      "typed": "terisi, belum disimpan",
+      "saved": "tersimpan"
     },
     "importTitle": "Impor berkas hasil",
     "importDescription": "Untuk sheet besar: setiap baris dicocokkan ke seluruh sampel lewat Lab Code atau Sample ID, tanpa perlu mencentang dulu.",

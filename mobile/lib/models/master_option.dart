@@ -1,11 +1,12 @@
-/// The five lists a Sample ID's coded parts are picked from, each carrying its
-/// exact wire spelling.
+/// The five lists a Sample ID's coded parts are picked from, and the codes a
+/// sub-sample can have, each carrying its exact wire spelling.
 enum MasterKind {
   place('PLACE'),
   rockType('ROCK_TYPE'),
   nonProd('NON_PROD'),
   sir('SIR'),
-  pit('PIT');
+  pit('PIT'),
+  sub('SUB');
 
   const MasterKind(this.wire);
 
@@ -55,6 +56,10 @@ class MasterOption {
     );
   }
 }
+
+/// The non-production code of a barging sample, the one the server gives its
+/// nine sub-samples by itself once the identity is saved.
+const String bargingCode = 'BG';
 
 /// The rule a new code has to meet, the same one the server checks.
 final RegExp masterCodePattern = RegExp(r'^[A-Za-z0-9-]{1,16}$');

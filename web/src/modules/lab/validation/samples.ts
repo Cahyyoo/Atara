@@ -23,18 +23,28 @@ export const identityFieldsShape = {
   sackCount: z.coerce.number().int().min(0).max(99999).nullable().optional(),
 };
 
+/** What sets a sub-sample apart, as written between the brackets: "-20". */
+export const subCodeSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(32)
+  .regex(/^[^()]+$/, "A sub code cannot contain brackets.");
+
 export const createSampleSchema = z.object({
   ...identityFieldsShape,
 });
 
 /**
- * A sample's identity from the mobile app, by barcode: the nine parts and
- * nothing else on the record. Strict, so a stray assay or weight is refused
+ * A sample's identity from the mobile app, by barcode: the nine parts, the
+ * sub-samples ticked beside them, and nothing else on the record. Strict, so a stray assay or weight is refused
  * rather than quietly dropped. `dryRun` composes and checks without writing.
  */
 export const updateSampleIdentitySchema = z
   .object({
     ...identityFieldsShape,
+    /** Sub-samples to make under it, by code. */
+    subs: z.array(subCodeSchema).max(50).optional(),
     dryRun: z.boolean().default(false),
   })
   .strict();

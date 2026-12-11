@@ -47,9 +47,14 @@ export function useResultsEntry(records: LabRecordListItemDTO[], onDone: (change
   /**
    * Set while the analyst decides about results that read exactly like
    * another row's or a sample already stored; `overwrite` is what the save
-   * that found them had already agreed to.
+   * that found them had already agreed to. `blocked` when one is a barging
+   * sub-sample, which is refused rather than asked about.
    */
-  const [duplicates, setDuplicates] = useState<{ groups: DuplicateGroup[]; overwrite: boolean } | null>(null);
+  const [duplicates, setDuplicates] = useState<{
+    groups: DuplicateGroup[];
+    overwrite: boolean;
+    blocked: boolean;
+  } | null>(null);
 
   const { visible, setVisible, columns, instrumentColumns, showRemarks, toggleColumn } = useResultsColumns();
   // Copy, cut, paste and selecting across the boxes, as in Excel.
@@ -155,10 +160,14 @@ export function useResultsEntry(records: LabRecordListItemDTO[], onDone: (change
           return false;
         }
         // Results like another row's, or a sample's already stored: shown, and saved only if asked to.
-        if (body.code === "duplicate") {
+        if (body.code === "duplicate" || body.code === "barging-duplicate") {
           const found = (body.details as { duplicates?: BulkDuplicate[] }).duplicates ?? [];
           setReplacing(null);
-          setDuplicates({ groups: duplicatesOnScreen(found, records), overwrite });
+          setDuplicates({
+            groups: duplicatesOnScreen(found, records),
+            overwrite,
+            blocked: body.code === "barging-duplicate",
+          });
           return false;
         }
         setError(body.error);

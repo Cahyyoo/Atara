@@ -46,7 +46,7 @@ export function PasteImportPreview({ summary, rows, problemsOnly, onProblemsOnly
 
   return (
     <>
-      <DuplicateBanner groups={duplicates} />
+      <DuplicateBanner groups={duplicates} blocked={(summary.blocked ?? 0) > 0} />
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <span className="rounded-md bg-muted px-2.5 py-1">{t("rowsRead", { count: summary.total })}</span>
         <span className="rounded-md bg-primary/10 px-2.5 py-1 font-medium text-primary">

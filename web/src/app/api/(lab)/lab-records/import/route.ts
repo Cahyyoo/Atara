@@ -12,6 +12,13 @@ import { ensureSub, resolvePastedKeys } from "@/modules/lab/lib/records/sub-reco
 import { findOverwrites } from "@/modules/lab/lib/records/overwrite";
 import { lockLabRecords } from "@/modules/lab/lib/records/record-lock";
 import { findAssayDuplicates, mergedAssay } from "@/modules/lab/lib/records/assay-duplicates-server";
+import {
+  BARGING_DUPLICATE_CODE,
+  BARGING_DUPLICATE_REFUSAL,
+  TITLE_REFUSAL,
+  bargingOptionId,
+  bargingTitleIds,
+} from "@/modules/lab/lib/records/barging-rules";
 import { enqueueOdooSync } from "@/modules/lab/lib/odoo/odoo-queue";
 import { advanceToAnalysis, touchesAssay } from "@/modules/lab/lib/stages/stage-auto";
 
@@ -23,7 +30,8 @@ const freshSelect = { ...labRecordValueSelect, id: true, labCode: true } satisfi
 /**
  * Marks the rows about to be written whose results read exactly like another
  * row's in this import, or another sample's already stored. A warning, not a
- * refusal: the summary counts them, and applying asks for `duplicates`.
+ * refusal: the summary counts them, and applying asks for `duplicates` -- but
+ * for a barging sub-sample's (`noDuplicate`), which nothing allows.
  */
 async function markDuplicates(
   preview: ImportPreviewRow[],
@@ -38,12 +46,14 @@ async function markDuplicates(
 }
 
 /** As with replacing results: saving look-alikes is a decision the request states. */
-function refuseDuplicates(preview: ImportPreviewRow[], count: number, allowed: boolean) {
-  if (count === 0 || allowed) return;
+function refuseDuplicates(preview: ImportPreviewRow[], count: number, blocked: number, allowed: boolean) {
+  if (count === 0 || (allowed && blocked === 0)) return;
   throw new ApiError(
-    `${count} row(s) have results that read exactly like another row's or another sample's.`,
+    blocked > 0
+      ? BARGING_DUPLICATE_REFUSAL
+      : `${count} row(s) have results that read exactly like another row's or another sample's.`,
     409,
-    "duplicate",
+    blocked > 0 ? BARGING_DUPLICATE_CODE : "duplicate",
     {
       duplicates: preview
         .filter((row) => row.duplicateLines || row.duplicateOf)
@@ -87,6 +97,16 @@ export const POST = route({ capability: "enterResults" }, async ({ request, sess
   // rather than quietly written to.
   const keys = [...new Set(dataRows.map((row) => (row.cells[keyIndex] ?? "").trim()).filter(Boolean))];
   const resolved = new Map((keys.length ? await resolvePastedKeys(keys) : []).map((entry) => [entry.key, entry]));
+
+  // Barging titles take no results; their sub-samples take none like another's.
+  const bargingId = await bargingOptionId();
+  const titles = await bargingTitleIds(
+    [...resolved.values()].flatMap((entry) =>
+      entry.status === "found" && entry.record.parentId === null ? [entry.record.id] : []
+    )
+  );
+  const noDuplicate = (nonProdId: string | null) =>
+    bargingId !== null && nonProdId === bargingId ? { noDuplicate: true } : {};
 
   const preview: ImportPreviewRow[] = [];
   // Each row about to be written, with its results as they would stand after.
@@ -134,6 +154,11 @@ export const POST = route({ capability: "enterResults" }, async ({ request, sess
     const target = match.status === "found" ? match.record : match.parent;
     const sampleCode = target.sample.sampleCode;
 
+    if (match.status === "found" && titles.has(match.record.id)) {
+      preview.push({ line, labCode: key, sampleCode, status: "invalid", changes: {}, message: TITLE_REFUSAL, field: "sampleIdent" });
+      return;
+    }
+
     const raw: Record<string, string | number | null> = {};
     let badCell: { message: string; field: string } | null = null;
 
@@ -172,7 +197,15 @@ export const POST = route({ capability: "enterResults" }, async ({ request, sess
       const changes = Object.fromEntries(
         Object.entries(diffLabRecord({} as DiffInput, values)).filter(([, change]) => change.to !== null)
       );
-      const created: ImportPreviewRow = { line, labCode: key, sampleCode, status: "create", subCode: match.code, changes };
+      const created: ImportPreviewRow = {
+        line,
+        labCode: key,
+        sampleCode,
+        status: "create",
+        subCode: match.code,
+        changes,
+        ...noDuplicate(match.parent.nonProdId),
+      };
       preview.push(created);
       writes.push({ row: created, recordId: null, merged: values });
       toApply.push({
@@ -200,6 +233,7 @@ export const POST = route({ capability: "enterResults" }, async ({ request, sess
       status: "update",
       changes,
       ...(overwrites.length ? { overwrites } : {}),
+      ...(match.record.parentId ? noDuplicate(match.record.nonProdId) : {}),
     };
     preview.push(updated);
     writes.push({ row: updated, recordId: match.record.id, merged: mergedAssay(record, values) });
@@ -216,6 +250,8 @@ export const POST = route({ capability: "enterResults" }, async ({ request, sess
     invalid: preview.filter((row) => row.status === "invalid").length,
     overwrite: preview.filter((row) => (row.overwrites?.length ?? 0) > 0).length,
     duplicate: writes.length ? await markDuplicates(preview, writes) : 0,
+    // Counted once markDuplicates has been over the rows.
+    blocked: preview.filter((row) => row.noDuplicate && (row.duplicateLines || row.duplicateOf)).length,
   };
 
   // Nothing is written until the user has seen the preview and confirmed it.
@@ -240,7 +276,7 @@ export const POST = route({ capability: "enterResults" }, async ({ request, sess
     );
   }
 
-  refuseDuplicates(preview, summary.duplicate, body.duplicates);
+  refuseDuplicates(preview, summary.duplicate, summary.blocked, body.duplicates);
 
   if (toApply.length > 0) {
     await prisma.$transaction(

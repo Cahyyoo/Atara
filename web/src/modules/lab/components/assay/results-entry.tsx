@@ -1,10 +1,12 @@
 "use client";
 
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/core/components/ui/button";
 import { InlineNotice } from "@/core/components/ui/inline-notice";
 import { ResultsForm } from "@/modules/lab/components/assay/results-form";
-import { ResultsGrid } from "@/modules/lab/components/assay/results-grid";
+import { ResultsGrid, cellId } from "@/modules/lab/components/assay/results-grid";
+import { EntryPreview } from "@/modules/lab/components/assay/entry-preview";
 import { ResultsColumnPicker } from "@/modules/lab/components/assay/results-column-picker";
 import { ResultsSaveBar } from "@/modules/lab/components/assay/results-save-bar";
 import { ResultsOverwriteDialog } from "@/modules/lab/components/assay/results-overwrite-dialog";
@@ -34,6 +36,8 @@ export function ResultsEntry({
   onDone: (changed: boolean) => void;
 }) {
   const t = useTranslations("assay");
+  /** The row the cursor is in, for the preview of what is being filled. */
+  const [activeRow, setActiveRow] = useState(0);
   const {
     original,
     values,
@@ -87,6 +91,14 @@ export function ResultsEntry({
         {t("sheet.pasteHint")}
       </p>
 
+      <EntryPreview
+        records={records}
+        values={values}
+        original={original}
+        activeRow={activeRow}
+        onGoToRow={(row) => columns[0] && document.getElementById(cellId(row, columns[0].key))?.focus()}
+      />
+
       <InlineNotice tone="error">{error}</InlineNotice>
       {clipboard.ignored > 0 ? (
         <p role="status" className="rounded-lg bg-amber-500/10 px-3 py-2 text-sm text-amber-800 dark:text-amber-300">
@@ -109,7 +121,14 @@ export function ResultsEntry({
       {/* The whole grid listens for selecting and the clipboard, so a box
           carries nothing beyond its value. No text selection while a block
           of boxes is being dragged across. */}
-      <div {...clipboard.containerProps} className="data-[dragging]:select-none">
+      <div
+        {...clipboard.containerProps}
+        className="data-[dragging]:select-none"
+        onFocusCapture={(event) => {
+          const box = event.target.closest<HTMLElement>("[data-cell-row]");
+          if (box) setActiveRow(Number(box.dataset.cellRow));
+        }}
+      >
       {records.length > 0 && records.length <= FORM_UP_TO ? (
         <ResultsForm
         records={records}
@@ -162,6 +181,7 @@ export function ResultsEntry({
       <DuplicateConfirmDialog
         open={duplicates !== null}
         groups={duplicates?.groups ?? []}
+        blocked={duplicates?.blocked}
         overwriteCount={0}
         busy={isSaving}
         onCancel={() => setDuplicates(null)}

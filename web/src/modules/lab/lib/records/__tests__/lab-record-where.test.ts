@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { BARGING_SUB_CODES } from "@/modules/lab/lib/samples/barging-subs";
 import { buildLabRecordWhere } from "@/modules/lab/lib/records/lab-record";
 import { listLabRecordsQuerySchema } from "@/modules/lab/validation/records";
 
@@ -27,7 +28,11 @@ describe("filtering lab records", () => {
 
   it("judges 'has a result' by Ni alone, on the sample or one of its sub-samples", () => {
     expect(buildLabRecordWhere({ results: "missing" }).AND).toContainEqual({
-      OR: [{ ni: null }, { subs: { some: { ni: null } } }],
+      // A barging title, whose own Ni is never filled in, waits only for its subs.
+      OR: [
+        { ni: null, subs: { none: { subCode: { in: [...BARGING_SUB_CODES] } } } },
+        { subs: { some: { ni: null } } },
+      ],
     });
     expect(buildLabRecordWhere({ results: "present" }).AND).toContainEqual({
       OR: [{ ni: { not: null } }, { subs: { some: { ni: { not: null } } } }],

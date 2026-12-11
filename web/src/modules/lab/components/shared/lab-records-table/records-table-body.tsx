@@ -1,12 +1,13 @@
 "use client";
 
-import type { KeyboardEvent, MouseEvent } from "react";
+import { Fragment, type KeyboardEvent, type MouseEvent } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/core/components/ui/button";
 import { TableBody, TableCell, TableRow } from "@/core/components/ui/table";
 import { TableSkeleton } from "@/core/components/ui/table-skeleton";
 import type { LabRecordListItemDTO } from "@/modules/lab/types";
 import { isInteractive, type Movable } from "@/modules/lab/components/shared/lab-records-table/columns";
+import { bargingGroupOf } from "@/modules/lab/lib/samples/barging-subs";
 import { RecordRow } from "@/modules/lab/components/shared/lab-records-table/record-row";
 
 /** The rows: placeholders while the first page loads, a word when none match, or the rows. */
@@ -100,9 +101,20 @@ export function RecordsTableBody({
           </TableCell>
         </TableRow>
       ) : (
-        rows.map((record, rowIndex) => (
+        rows.map((record, rowIndex) => {
+          // The heading a barging sample's sub-samples stand under, above the first of them.
+          const group = bargingGroupOf(record.subCode);
+          const heading = group !== null && bargingGroupOf(rows[rowIndex - 1]?.subCode) !== group ? group : null;
+          return (
+          <Fragment key={record.id}>
+          {heading ? (
+            <TableRow className="bg-muted/30 hover:bg-muted/30">
+              <TableCell colSpan={columnCount} className="py-1 pl-14 text-xs font-medium text-muted-foreground">
+                {t("subs.group", { group: heading })}
+              </TableCell>
+            </TableRow>
+          ) : null}
           <RecordRow
-            key={record.id}
             record={record}
             index={rowIndex}
             isAssay={isAssay}
@@ -120,7 +132,9 @@ export function RecordsTableBody({
             onToggleSubs={onToggleSubs}
             onHistory={onHistory}
           />
-        ))
+          </Fragment>
+          );
+        })
       )}
     </TableBody>
   );

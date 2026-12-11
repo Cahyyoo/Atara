@@ -74,7 +74,15 @@ describe("the sheet's count", () => {
       invalid: 1,
       overwrite: 1,
       duplicate: 0,
+      blocked: 0,
     });
+  });
+
+  it("counts apart the look-alikes nothing lets through: a barging sub-sample's", () => {
+    const alike = new Map(cache)
+      .set("A-1	1.5", { labCode: "A-1", status: "update", changes: {}, duplicateOf: ["B-1"], noDuplicate: true })
+      .set("A-4	2", { labCode: "A-4", status: "update", changes: {}, duplicateOf: ["B-1"] });
+    expect(progressOf(rows, KEYS, alike).summary).toMatchObject({ duplicate: 2, blocked: 1 });
   });
 
   it("forgets verdicts for text no longer on the sheet", () => {

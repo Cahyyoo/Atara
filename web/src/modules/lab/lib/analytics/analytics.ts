@@ -4,6 +4,7 @@ import { loadStages } from "@/modules/lab/lib/stages/stages-cache";
 import { ASSAY_FIELDS } from "@/modules/lab/lib/records/assay";
 import { ACTIVE_SAMPLE, activeSampleWindowSql } from "@/modules/lab/lib/samples/soft-delete";
 import { DEFAULT_SLA_HOURS } from "@/modules/lab/lib/stages/sla";
+import { BARGING_SUB_CODES } from "@/modules/lab/lib/samples/barging-subs";
 import { subsSql } from "@/modules/lab/lib/records/sub-filter-sql";
 import type { AnalyticsFilter, AnalyticsResult } from "@/modules/lab/lib/analytics/analytics-types";
 import { activeIdentity, identitySql, recordSampleJoinSql } from "@/modules/lab/lib/analytics/analytics-sql";
@@ -132,7 +133,13 @@ export async function buildAnalytics(
       where: {
         ...inRange,
         currentStage: { sequenceOrder: { gte: analysisOrder } },
-        labRecord: { is: Object.fromEntries(ASSAY_FIELDS.map((field) => [field.key, null])) },
+        labRecord: {
+          is: {
+            ...Object.fromEntries(ASSAY_FIELDS.map((field) => [field.key, null])),
+            // A barging sample is assayed on its sub-samples.
+            subs: { none: { subCode: { in: [...BARGING_SUB_CODES] } } },
+          },
+        },
       },
     }),
 

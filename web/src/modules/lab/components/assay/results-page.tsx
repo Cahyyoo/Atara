@@ -12,6 +12,7 @@ import {
 } from "@/core/components/ui/dialog";
 import { toast } from "@/core/components/ui/toast";
 import { LabRecordsTable, type LabRecordsAccess } from "@/modules/lab/components/shared/lab-records-table";
+import { ENTRY_MAX_ROWS, entryRows } from "@/modules/lab/components/assay/entry-rows";
 import type { LabRecordListItemDTO } from "@/modules/lab/types";
 
 const ASSAY_ACCESS: LabRecordsAccess = { canEdit: false, canExport: false, canViewDeleted: false };
@@ -68,7 +69,8 @@ export function ResultsPage() {
   // The list, made once per reload: opening or closing the paste sheet
   // changes this page's state, and the fifty-row table behind it would
   // otherwise be drawn again for nothing in the very frames the sheet opens in.
-  // Every handler here only calls a state setter, which never changes.
+  // Every handler here only calls a state setter, which never changes (and
+  // the translations, which change with the language alone).
   const list = useMemo(
     () => (
       <LabRecordsTable
@@ -84,11 +86,15 @@ export function ResultsPage() {
           setPasteMounted(true);
           setIsPasting(true);
         }}
-        onEnterResults={setEditing}
+        onEnterResults={(ticked) => {
+          const rows = entryRows(ticked);
+          if (rows.length > ENTRY_MAX_ROWS) toast(t("selection.tooMany", { max: ENTRY_MAX_ROWS, count: rows.length }));
+          else setEditing(rows);
+        }}
         onImport={() => setIsImporting(true)}
       />
     ),
-    [listKey]
+    [listKey, t]
   );
 
   if (editing) {

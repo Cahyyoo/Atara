@@ -89,8 +89,10 @@ export const DELETE = route<{ id: string }>({ capability: "manageMasterData" }, 
     throw new ApiError("That option no longer exists.", 404);
   }
   const usage = usageOf(option);
+  const { kind } = option;
 
-  if (usage === 0) {
+  // A sub-sample code is never in use: subs hold theirs as text.
+  if (usage === 0 || kind === "SUB") {
     if (body.dryRun) {
       return jsonSuccess({ affected: 0, examples: [], clashes: [] });
     }
@@ -120,7 +122,7 @@ export const DELETE = route<{ id: string }>({ capability: "manageMasterData" }, 
 
   const result = await prisma.$transaction(
     async (tx) => {
-      const plan = await planReplacement(tx, option, replacement);
+      const plan = await planReplacement(tx, { ...option, kind }, { ...replacement, kind });
       if (body.dryRun) return summarizePlan(plan);
       if (plan.clashes.length > 0) {
         throw new ApiError(
@@ -131,7 +133,7 @@ export const DELETE = route<{ id: string }>({ capability: "manageMasterData" }, 
           { clashes: plan.clashes }
         );
       }
-      await applyReplacement(tx, plan, option, replacement, session.userId);
+      await applyReplacement(tx, plan, { ...option, kind }, { ...replacement, kind }, session.userId);
       await tx.masterOption.delete({ where: { id } });
       return { deleted: option.code, moved: plan.moves.length, replacement: replacement.code };
     },

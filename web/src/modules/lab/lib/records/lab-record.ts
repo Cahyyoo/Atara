@@ -2,6 +2,7 @@ import { Prisma, type LabRecord } from "@prisma/client";
 import { toShiftDateInputValue } from "@/modules/lab/lib/stages/shift-date";
 import { parseDayInput } from "@/core/lib/wita-time";
 import { searchIdentForms } from "@/modules/lab/lib/samples/sample-ident";
+import { BARGING_SUB_CODES, compareSubCodes } from "@/modules/lab/lib/samples/barging-subs";
 import type { LabRecordDTO } from "@/modules/lab/types";
 import type { IdentFilter, LabResultFilter } from "@/modules/lab/validation/records";
 
@@ -59,6 +60,14 @@ export function toLabRecordDTO(record: LabRecord): LabRecordDTO {
     updatedAt: record.updatedAt.toISOString(),
   };
 }
+
+/** One of the nine sub-samples a barging sample is assayed as. */
+const BARGING_SUB = { subCode: { in: [...BARGING_SUB_CODES] } } satisfies Prisma.LabRecordWhereInput;
+
+/** A sample whose results are all on its sub-samples, and complete there. */
+export const COMPLETE_BARGING_TITLE = {
+  AND: [{ ni: null }, { subs: { some: BARGING_SUB } }, { subs: { none: { ni: null } } }],
+} satisfies Prisma.LabRecordWhereInput;
 
 /** Shared between the list endpoint and the CSV export so both filter identically. */
 export function buildLabRecordWhere(query: {
@@ -140,7 +149,9 @@ export function buildLabRecordWhere(query: {
   }
   if (query.results) {
     const ni = query.results === "missing" ? null : { not: null };
-    and.push({ OR: [{ ni }, { subs: { some: { ni } } }] });
+    // A barging title never has an Ni of its own: it waits while a sub does.
+    const own = query.results === "missing" ? { ni, subs: { none: BARGING_SUB } } : { ni };
+    and.push({ OR: [own, { subs: { some: { ni } } }] });
   }
   if (query.ident) {
     where.sampleIdent = query.ident === "missing" ? null : { not: null };
@@ -193,7 +204,9 @@ export function toLabRecordListItem(record: IncludedRecord, leadTimes?: Readonly
   return {
     ...toLabRecordDTO(record),
     sample,
-    subs: record.subs.map((sub) => ({ ...toLabRecordDTO(sub), sample })),
+    subs: [...record.subs]
+      .sort((a, b) => compareSubCodes(a.subCode, b.subCode))
+      .map((sub) => ({ ...toLabRecordDTO(sub), sample })),
   };
 }
 

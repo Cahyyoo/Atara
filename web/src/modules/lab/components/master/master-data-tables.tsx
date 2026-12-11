@@ -8,7 +8,7 @@ import { IoReloadOutline } from "react-icons/io5";
 import { withBasePath } from "@/core/lib/http/base-path";
 import { KindCard } from "@/modules/lab/components/master/kind-card";
 
-const KINDS: MasterKind[] = ["PLACE", "ROCK_TYPE", "NON_PROD", "PIT", "SIR"];
+const KINDS: MasterKind[] = ["PLACE", "ROCK_TYPE", "NON_PROD", "PIT", "SIR", "SUB"];
 
 export function MasterDataTables() {
   const tCommon = useTranslations("common");

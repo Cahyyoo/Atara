@@ -14,6 +14,7 @@ import {
   type RowValues,
   revertOnEscape,
 } from "@/modules/lab/components/assay/results-grid";
+import { rowName } from "@/modules/lab/components/assay/entry-rows";
 import { inSelection } from "@/core/hooks/use-grid-selection";
 import type { AssayFieldSpec } from "@/modules/lab/lib/records/assay";
 import { cn } from "@/core/lib/utils";
@@ -83,7 +84,7 @@ export function ResultsForm({
 
         const dirty = isRowDirty(before, row);
         const saved = savedIds.has(record.id);
-        const name = record.sample.sampleCode;
+        const name = rowName(record);
         const changed = (field: CellField) => before[field] !== row[field];
         const revert = (field: CellField) => () => onCellChange(record.id, field, before[field]);
         const selection = selectionFor(rowIndex);
@@ -95,8 +96,8 @@ export function ResultsForm({
             key={record.id}
             aria-label={name}
             className={cn(
-              "rounded-lg border bg-background p-4",
-              dirty && "border-amber-300 dark:border-amber-500/40"
+              "rounded-lg border bg-background p-4 focus-within:border-primary",
+              dirty && "border-amber-300 focus-within:border-primary dark:border-amber-500/40"
             )}
           >
             <header className="mb-3 flex items-center gap-2">

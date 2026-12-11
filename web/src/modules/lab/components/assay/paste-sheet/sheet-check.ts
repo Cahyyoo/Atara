@@ -105,7 +105,7 @@ export function progressOf(
   cache: ReadonlyMap<string, Verdict>,
   duplicates: ReadonlyMap<SheetRow, number[]> = new Map()
 ): SheetProgress {
-  const summary = { total: 0, update: 0, create: 0, unchanged: 0, unknown: 0, invalid: 0, overwrite: 0, duplicate: 0 };
+  const summary = { total: 0, update: 0, create: 0, unchanged: 0, unknown: 0, invalid: 0, overwrite: 0, duplicate: 0, blocked: 0 };
   let filled = 0;
   let checked = 0;
   for (const row of rows) {
@@ -118,7 +118,10 @@ export function progressOf(
     summary.total++;
     summary[verdict.status]++;
     if ((verdict.overwrites?.length ?? 0) > 0) summary.overwrite++;
-    if (duplicates.has(row) || (verdict.duplicateOf?.length ?? 0) > 0) summary.duplicate++;
+    if (duplicates.has(row) || (verdict.duplicateOf?.length ?? 0) > 0) {
+      summary.duplicate++;
+      if (verdict.noDuplicate) summary.blocked++;
+    }
   }
   return { filled, checked, summary: filled > 0 && checked === filled ? summary : null };
 }

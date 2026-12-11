@@ -1604,6 +1604,36 @@ abstract class AppLocalizations {
   /// **'Belum ada yang diubah.'**
   String get sampleIdUnchanged;
 
+  /// No description provided for @subSamplesTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Sub Sampel'**
+  String get subSamplesTitle;
+
+  /// No description provided for @subSamplesHelp.
+  ///
+  /// In id, this message translates to:
+  /// **'Centang sub sampel yang dibuat untuk sampel ini. Sub yang sudah ada hanya bisa dihapus lewat web.'**
+  String get subSamplesHelp;
+
+  /// No description provided for @subSamplesBarging.
+  ///
+  /// In id, this message translates to:
+  /// **'Sampel BG: setelah disimpan, 9 sub sampel dibuat otomatis (200-1..3, ORI-1..3, MC-1..3), jadi tidak perlu dicentang di sini.'**
+  String get subSamplesBarging;
+
+  /// No description provided for @subSamplesAdd.
+  ///
+  /// In id, this message translates to:
+  /// **'Tambah kode'**
+  String get subSamplesAdd;
+
+  /// No description provided for @subSamplesThere.
+  ///
+  /// In id, this message translates to:
+  /// **'sudah ada'**
+  String get subSamplesThere;
+
   /// No description provided for @sampleIdSave.
   ///
   /// In id, this message translates to:

@@ -214,6 +214,8 @@ export interface ImportPreviewRow {
   duplicateLines?: number[];
   /** Stored samples (Sample ID, or lab code) whose results read exactly the same. */
   duplicateOf?: string[];
+  /** A barging sub-sample: results like another's are refused, not just warned about. */
+  noDuplicate?: boolean;
 }
 
 export interface ImportPreviewDTO {
@@ -229,6 +231,8 @@ export interface ImportPreviewDTO {
     overwrite: number;
     /** Rows whose results read exactly like another row's or another sample's. */
     duplicate: number;
+    /** Of those, the ones no confirmation lets through (`noDuplicate`). */
+    blocked?: number;
   };
   applied: boolean;
 }

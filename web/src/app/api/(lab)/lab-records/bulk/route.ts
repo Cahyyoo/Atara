@@ -9,11 +9,18 @@ import { diffLabRecord, labRecordValueSelect, type LabRecordValues } from "@/mod
 import { IDENTITY_FIELDS, resolveSampleIdent } from "@/modules/lab/lib/samples/sample-ident-server";
 import { ACTIVE_LAB_RECORD, ACTIVE_SAMPLE_RELATION } from "@/modules/lab/lib/samples/soft-delete";
 import { readJsonBody, BODY_LIMIT } from "@/core/lib/http/api-request";
-import { ensureSub, normalizeSubCode, syncSubs } from "@/modules/lab/lib/records/sub-records";
+import { ensureSub, normalizeSubCode, syncBargingSubs, syncSubs } from "@/modules/lab/lib/records/sub-records";
 import { findOverwrites, type Overwrite } from "@/modules/lab/lib/records/overwrite";
 import { lockLabRecords } from "@/modules/lab/lib/records/record-lock";
 import { enqueueOdooSync } from "@/modules/lab/lib/odoo/odoo-queue";
 import { findAssayDuplicates, mergedAssay } from "@/modules/lab/lib/records/assay-duplicates-server";
+import {
+  BARGING_DUPLICATE_CODE,
+  BARGING_DUPLICATE_REFUSAL,
+  TITLE_REFUSAL,
+  bargingOptionId,
+  bargingTitleIds,
+} from "@/modules/lab/lib/records/barging-rules";
 import { assignLabCodes } from "@/modules/lab/lib/samples/lab-code-assign";
 import { advanceToAnalysis, touchesAssay } from "@/modules/lab/lib/stages/stage-auto";
 import type { BulkDuplicate } from "@/modules/lab/types";
@@ -32,15 +39,20 @@ interface Planned {
   record: Existing | null;
   /** For a sub-sample still to be created. */
   sub: { parentId: string; code: string } | null;
+  /** A sub-sample of a barging sample: its results may be like nobody else's. */
+  barging: boolean;
   values: UpdateValues;
 }
 
 /**
  * Results that read exactly like another row's in this save, or another
  * sample's already stored: a warning, as on the import, that the request has
- * to have heard (`duplicates`). Only rows that write a result are compared.
+ * to have heard (`allowed`). Only rows that write a result are compared.
+ *
+ * On a barging sub-sample it is no warning: nothing allows it.
  */
-async function refuseDuplicates(planned: Planned[]) {
+async function refuseDuplicates(planned: Planned[], allowed: boolean) {
+  if (allowed && !planned.some((entry) => entry.barging)) return;
   const writing = planned.filter((entry) => touchesAssay(entry.values));
   if (writing.length === 0) return;
   const found = await findAssayDuplicates(
@@ -51,15 +63,19 @@ async function refuseDuplicates(planned: Planned[]) {
     }))
   );
   if (found.size === 0) return;
+  const refused = [...found.keys()].some((entry) => entry.barging);
+  if (allowed && !refused) return;
   const duplicates = [...found].map(([entry, { lines, samples }]) => ({
     id: entry.record?.id ?? null,
     lines: lines?.map((other) => other.record?.id ?? null),
     samples,
   }));
   throw new ApiError(
-    `${duplicates.length} row(s) have results that read exactly like another row's or another sample's.`,
+    refused
+      ? BARGING_DUPLICATE_REFUSAL
+      : `${duplicates.length} row(s) have results that read exactly like another row's or another sample's.`,
     409,
-    "duplicate",
+    refused ? BARGING_DUPLICATE_CODE : "duplicate",
     { duplicates } satisfies { duplicates: BulkDuplicate[] }
   );
 }
@@ -109,22 +125,34 @@ export const PATCH = route({ capability: "enterResults" }, async ({ request, ses
   const parents = parentIds.length
     ? await prisma.labRecord.findMany({
         where: { id: { in: parentIds }, parentId: null, ...ACTIVE_SAMPLE_RELATION },
-        select: { id: true },
+        select: { id: true, nonProdId: true },
     })
     : [];
   if (parents.length !== parentIds.length) {
     throw new ApiError("A sample a sub-sample belongs to no longer exists.", 404);
   }
 
+  const bargingId = await bargingOptionId();
+  const isBargingSub = (record: Existing) =>
+    bargingId !== null && record.parentId !== null && record.nonProdId === bargingId;
+
   const planned: Planned[] = [
-    ...body.records.flatMap((record) =>
-      record.id ? [{ record: byId.get(record.id)!, sub: null, values: strip(record) }] : []
-    ),
+    ...body.records.flatMap((entry) => {
+      if (!entry.id) return [];
+      const record = byId.get(entry.id)!;
+      return [{ record, sub: null, barging: isBargingSub(record), values: strip(entry) }];
+    }),
     ...subRows.map((row) => {
       const known = knownSubs.find((sub) => sub.parentId === row.parentId && sub.subCode === row.code);
       return known
-        ? { record: known as Existing, sub: null, values: row.values }
-        : { record: null, sub: { parentId: row.parentId, code: row.code }, values: row.values };
+        ? { record: known as Existing, sub: null, barging: isBargingSub(known), values: row.values }
+        : {
+            record: null,
+            sub: { parentId: row.parentId, code: row.code },
+            barging:
+              bargingId !== null && parents.find((parent) => parent.id === row.parentId)?.nonProdId === bargingId,
+            values: row.values,
+          };
     }),
   ];
 
@@ -141,6 +169,16 @@ export const PATCH = route({ capability: "enterResults" }, async ({ request, ses
   if (!can(session, "editSampleIdentity") && planned.some((entry) => touchesIdentity(entry.values))) {
     throw new ApiError("Your role may enter results, not change a sample's identity.", 403);
   }
+
+  // A barging sample is a title: its results go on its sub-samples.
+  const titles = await bargingTitleIds(planned.flatMap((entry) => (entry.record?.parentId === null ? [entry.record.id] : [])));
+  const onTitle = planned.some(
+    (entry) =>
+      entry.record &&
+      titles.has(entry.record.id) &&
+      touchesAssay(diffLabRecord(entry.record, entry.values as Parameters<typeof diffLabRecord>[1]))
+  );
+  if (onTitle) throw new ApiError(TITLE_REFUSAL, 422);
 
   // Replacing a result that is already there is a decision, not a side
   // effect of a paste: it needs the request to say so. Asked twice: here, so
@@ -165,7 +203,7 @@ export const PATCH = route({ capability: "enterResults" }, async ({ request, ses
     return new Set(overwrites.map((entry) => entry.id));
   };
   let replacing = refuseOverwrites(planned);
-  if (!body.duplicates) await refuseDuplicates(planned);
+  await refuseDuplicates(planned, body.duplicates);
   const reasonFor = (id: string) =>
     body.reason ?? (replacing.has(id) ? "Overwrote earlier results" : null);
 
@@ -212,7 +250,7 @@ export const PATCH = route({ capability: "enterResults" }, async ({ request, ses
           if (sub.created) created += 1;
           // Another save may have created and filled this sub a moment ago.
           const subNow = (await lockLabRecords(tx, [sub.id], valueSelect)).get(sub.id)!;
-          if (!sub.created) refuseOverwrites([{ record: subNow as Existing, sub: null, values: entry.values }]);
+          if (!sub.created) refuseOverwrites([{ ...entry, record: subNow as Existing, sub: null }]);
           const changes = diffLabRecord(subNow, entry.values as Parameters<typeof diffLabRecord>[1]);
           if (Object.keys(changes).length === 0) continue;
           await tx.labRecord.update({
@@ -264,6 +302,12 @@ export const PATCH = route({ capability: "enterResults" }, async ({ request, ses
         await assignLabCodes(
           tx,
           changed.filter((entry) => entry.values.sampleIdent).map((entry) => entry.id),
+          session.userId
+        );
+        // And the barging ones among them their nine sub-samples.
+        await syncBargingSubs(
+          tx,
+          changed.filter((entry) => touchesIdentity(entry.values)).map((entry) => entry.id),
           session.userId
         );
       },

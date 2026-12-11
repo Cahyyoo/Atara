@@ -669,15 +669,23 @@ class ApiService {
   /// the parts compose and the sample already holding it, if any, so the form
   /// can warn while it is being filled in. A real save of an id that is taken
   /// is refused with a 409. Needs the server: an identity is never queued.
+  ///
+  /// [subs] are sub-samples to make under it. Left out when there are none:
+  /// a server from before them refuses a key it does not know.
   Future<IdentityCheck> updateSampleIdentity({
     required String sampleCode,
     required SampleIdentity identity,
+    List<String> subs = const [],
     bool dryRun = false,
   }) async {
     try {
       final response = await _dio.patch(
         '/samples/${Uri.encodeComponent(sampleCode)}/identity',
-        data: {...identity.toPayload(), 'dryRun': dryRun},
+        data: {
+          ...identity.toPayload(),
+          if (subs.isNotEmpty) 'subs': subs,
+          'dryRun': dryRun,
+        },
       );
       return IdentityCheck.fromJson(
         response.data['data'] as Map<String, dynamic>,

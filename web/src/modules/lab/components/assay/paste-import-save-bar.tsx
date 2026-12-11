@@ -54,6 +54,11 @@ export function PasteImportSaveBar({
           <IoWarningOutline className="size-4 shrink-0" />
           {t("fixInvalid", { count: summary.invalid })}
         </span>
+      ) : (summary.blocked ?? 0) > 0 ? (
+        <span className="flex items-center gap-2 text-sm text-destructive">
+          <IoWarningOutline className="size-4 shrink-0" />
+          {t("fixBlocked", { count: summary.blocked ?? 0 })}
+        </span>
       ) : writes === 0 ? (
         <span className="text-sm text-muted-foreground">{t("nothingToSave")}</span>
       ) : (

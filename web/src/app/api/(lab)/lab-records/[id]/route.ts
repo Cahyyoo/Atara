@@ -14,7 +14,15 @@ import {
 } from "@/modules/lab/lib/samples/sample-ident-server";
 import { ACTIVE_LAB_RECORD } from "@/modules/lab/lib/samples/soft-delete";
 import { readJsonBody } from "@/core/lib/http/api-request";
-import { syncSubs } from "@/modules/lab/lib/records/sub-records";
+import { syncBargingSubs, syncSubs } from "@/modules/lab/lib/records/sub-records";
+import { findAssayDuplicates, mergedAssay } from "@/modules/lab/lib/records/assay-duplicates-server";
+import {
+  BARGING_DUPLICATE_CODE,
+  BARGING_DUPLICATE_REFUSAL,
+  TITLE_REFUSAL,
+  bargingOptionId,
+  bargingTitleIds,
+} from "@/modules/lab/lib/records/barging-rules";
 import { assignLabCodes } from "@/modules/lab/lib/samples/lab-code-assign";
 import { advanceToAnalysis, touchesAssay } from "@/modules/lab/lib/stages/stage-auto";
 import { enqueueOdooSync } from "@/modules/lab/lib/odoo/odoo-queue";
@@ -46,7 +54,9 @@ export const PATCH = route<{ id: string }>({ capability: "editDatabase" }, async
   const record = await prisma.$transaction(async (tx) => {
     // Rebuilt on every write that could move one of its parts: the id is
     // stored, so a corrected pit would otherwise leave the old one in it.
-    const sampleIdent = await resolveSampleIdent(tx, existing, data);
+    // Not on a sub-sample, whose id is its parent's with its code: composed
+    // from the parts alone it would be the parent's own, and clash with it.
+    const sampleIdent = existing.parentId ? undefined : await resolveSampleIdent(tx, existing, data);
     // Named rather than left to the unique index, whose refusal would say
     // only that something already exists. Identities are now filled in
     // here, after the barcodes are made, so this is where clashes surface.
@@ -58,6 +68,20 @@ export const PATCH = route<{ id: string }>({ capability: "editDatabase" }, async
 
     const changes = diffLabRecord(existing, payload);
     const hasChanges = Object.keys(changes).length > 0;
+
+    if (touchesAssay(changes)) {
+      // A barging sample is a title: its results go on its sub-samples, and
+      // those read like nobody else's.
+      if ((await bargingTitleIds([id], tx)).size > 0) throw new ApiError(TITLE_REFUSAL, 422);
+      if (existing.parentId && existing.nonProdId && existing.nonProdId === (await bargingOptionId(tx))) {
+        const merged = mergedAssay(existing as unknown as Record<string, unknown>, payload);
+        const alike = (await findAssayDuplicates([{ id, recordId: id, merged }], tx)).get(id);
+        if (alike) {
+          const names = alike.samples?.length ? ` (${alike.samples.join(", ")})` : "";
+          throw new ApiError(`${BARGING_DUPLICATE_REFUSAL}${names}`, 409, BARGING_DUPLICATE_CODE);
+        }
+      }
+    }
 
     const updated = await tx.labRecord.update({
       where: { id },
@@ -80,6 +104,8 @@ export const PATCH = route<{ id: string }>({ capability: "editDatabase" }, async
     if (touchesAssay(changes)) await advanceToAnalysis(tx, [id], session.userId);
     // The first Sample ID brings the sample its lab code.
     const coded = await assignLabCodes(tx, [id], session.userId);
+    // A barging sample gets its nine sub-samples.
+    if ("sampleIdent" in changes || "nonProdId" in changes) await syncBargingSubs(tx, [id], session.userId);
 
     return coded.length ? tx.labRecord.findUniqueOrThrow({ where: { id } }) : updated;
   });

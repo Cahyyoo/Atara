@@ -15,6 +15,8 @@ import { can } from "@/core/lib/auth/permissions";
 import type { LabRecordAuditDTO, SampleListItemDTO } from "@/modules/lab/types";
 import { stageLabel } from "@/modules/lab/lib/stages/stages";
 import Link from "next/link";
+import { Fragment } from "react";
+import { bargingGroupOf, compareSubCodes } from "@/modules/lab/lib/samples/barging-subs";
 import { subSamplePath } from "@/modules/lab/lib/samples/sample-ident";
 import { ASSAY_FIELDS, formatAssayValue } from "@/modules/lab/lib/records/assay";
 import { IoCalendarOutline, IoHourglassOutline, IoLayersOutline, IoPersonOutline } from "react-icons/io5";
@@ -35,6 +37,7 @@ export default async function SampleDetailPage({
   const t = await getTranslations("samples.detail");
   const tSub = await getTranslations("samples.sub");
   const tSamples = await getTranslations("samples");
+  const tDatabase = await getTranslations("database");
   const tStages = await getTranslations("stages");
   const format = await getFormatter();
   const canPrint = session ? can(session, "printLabels") : false;
@@ -70,6 +73,8 @@ export default async function SampleDetailPage({
   // sample that still exists.
   const correctable = canCorrect && sample.deletedAt === null;
   const stages = correctable ? await loadStages() : [];
+
+  const subs = [...(sample.labRecord?.subs ?? [])].sort((a, b) => compareSubCodes(a.subCode, b.subCode));
 
   // Receipt to report, from the scans already loaded: the same rule as the
   // Sample Database and the export (first Received, last Report).
@@ -225,15 +230,22 @@ export default async function SampleDetailPage({
       ) : null}
 
       {/* The fractions taken from this sample, each with its own results and page. */}
-      {sample.labRecord && sample.labRecord.subs.length > 0 ? (
+      {subs.length > 0 ? (
         <Card>
           <CardHeader>
             <CardTitle>{tSub("listTitle")}</CardTitle>
           </CardHeader>
           <CardContent>
             <ul className="flex flex-col divide-y">
-              {sample.labRecord.subs.map((sub) => (
-                <li key={sub.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2">
+              {subs.map((sub, index) => {
+                const group = bargingGroupOf(sub.subCode);
+                return (
+                <Fragment key={sub.id}>
+                {/* The heading a barging sample's sub-samples stand under. */}
+                {group !== null && bargingGroupOf(subs[index - 1]?.subCode) !== group ? (
+                  <li className="py-2 text-sm font-medium text-muted-foreground">{tDatabase("subs.group", { group })}</li>
+                ) : null}
+                <li className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2">
                   <Link
                     href={subSamplePath(sample.sampleCode, sub.subCode ?? "")}
                     className="font-medium text-primary hover:underline"
@@ -252,7 +264,9 @@ export default async function SampleDetailPage({
                     })}
                   </span>
                 </li>
-              ))}
+                </Fragment>
+                );
+              })}
             </ul>
           </CardContent>
         </Card>

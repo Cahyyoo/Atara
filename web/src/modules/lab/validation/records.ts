@@ -1,7 +1,7 @@
 /** Input schemas for lab records: results, weights, the record list, history and imports. */
 import { z } from "zod";
 import { MAX_ASSAY_DECIMALS, fitsAssayDecimals } from "@/modules/lab/lib/records/assay";
-import { identityFieldsShape } from "@/modules/lab/validation/samples";
+import { identityFieldsShape, subCodeSchema } from "@/modules/lab/validation/samples";
 
 /**
  * Which records a figure counts: the samples themselves (the default -- a
@@ -124,14 +124,6 @@ export type LabResultFilter = (typeof LAB_RESULT_FILTERS)[number];
 /** Whether a sample has its Sample ID yet: barcodes are made first, identity later. */
 export const IDENT_FILTERS = ["has", "missing"] as const;
 export type IdentFilter = (typeof IDENT_FILTERS)[number];
-
-/** What sets a sub-sample apart, as written between the brackets: "-20". */
-export const subCodeSchema = z
-  .string()
-  .trim()
-  .min(1)
-  .max(32)
-  .regex(/^[^()]+$/, "A sub code cannot contain brackets.");
 
 export const listLabRecordsQuerySchema = z.object({
   search: z.string().trim().optional(),

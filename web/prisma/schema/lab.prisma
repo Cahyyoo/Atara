@@ -7,14 +7,16 @@ enum SampleStatus {
   COMPLETED
 }
 
-/// The five field vocabularies that compose a Sample ID. One table rather than
-/// five: they have the same shape, so five would be the same code five times.
+/// The five field vocabularies that compose a Sample ID, and the sub-sample
+/// codes offered as ticks on the phone (SUB, which no record points at: a sub
+/// holds its code as text). One table: they have the same shape.
 enum MasterKind {
   PLACE
   ROCK_TYPE
   NON_PROD
   PIT
   SIR
+  SUB
 }
 
 model MasterOption {

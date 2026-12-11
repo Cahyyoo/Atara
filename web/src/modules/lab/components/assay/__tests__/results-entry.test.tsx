@@ -1,11 +1,13 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 
 import { en } from "@/core/i18n/test-messages";
 import { ResultsEntry } from "@/modules/lab/components/assay/results-entry";
+import { entryRows } from "@/modules/lab/components/assay/entry-rows";
+import { BARGING_SUB_CODES } from "@/modules/lab/lib/samples/barging-subs";
 import { resetPersistedColumns } from "@/core/hooks/use-persisted-columns";
 import { ASSAY_FIELDS } from "@/modules/lab/lib/records/assay";
 import type { LabRecordListItemDTO } from "@/modules/lab/types";
@@ -264,6 +266,98 @@ describe("results identical to a stored sample's", () => {
     await waitFor(() => expect(saves).toHaveLength(2));
     expect(saves[1]).toMatchObject({ duplicates: true, records: [{ id: "r1", ni: 1.86 }] });
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+});
+
+/** A barging sample as the list hands it over: a title and its nine sub-samples. */
+function barging(n: number) {
+  const sample = { id: `s${n}`, sampleCode: `NKL-2026-0000${n}`, status: "PENDING", currentStage: null };
+  const subs = BARGING_SUB_CODES.map((subCode, index) =>
+    record(n, {
+      id: `r${n}-${index}`,
+      parentId: `r${n}`,
+      subCode,
+      sample,
+      sampleIdent: `MOL BG/A4/${n} (${subCode})`,
+    })
+  );
+  return record(n, { parentId: null, subCode: null, sample, sampleIdent: `MOL BG/A4/${n}`, subs });
+}
+
+describe("a barging sample", () => {
+  const TITLE = "NKL-2026-00001";
+
+  it("is filled in on its nine sub-samples, each once, and never on itself", () => {
+    const title = barging(1);
+    const rows = entryRows([title, title.subs![3], record(2)]);
+    expect(rows.map((row) => row.subCode ?? row.id)).toEqual([...BARGING_SUB_CODES, "r2"]);
+  });
+
+  it("stands above them as a title with its headings, without boxes", () => {
+    show(vi.fn(), entryRows([barging(1)]));
+    const grid = screen.getByRole("table");
+    expect(within(grid).getByText("MOL BG/A4/1")).toBeTruthy();
+    for (const group of ["Sample 200", "Sample ORI", "Sample MC"]) expect(within(grid).getByText(group)).toBeTruthy();
+    expect(within(grid).getAllByRole("textbox", { name: / Ni$/ })).toHaveLength(9);
+  });
+
+  it("takes a pasted block on the rows it was pasted on, past the headings", () => {
+    show(vi.fn(), entryRows([barging(1)]));
+    const block = BARGING_SUB_CODES.map((_, index) => `${index + 1}`).join("\n");
+    fireEvent.paste(cell(`${TITLE} (200-1)`, "Ni"), { clipboardData: { getData: () => block } });
+    expect(BARGING_SUB_CODES.map((code) => cell(`${TITLE} (${code})`, "Ni").value)).toEqual(block.split("\n"));
+  });
+
+  it("cannot be saved with two alike: the refusal offers no way past it", async () => {
+    fetchSpy.mockImplementationOnce(async () => ({
+      ok: false,
+      json: async () => ({
+        success: false,
+        error: "refused",
+        code: "barging-duplicate",
+        details: { duplicates: [{ id: "r1-0", lines: ["r1-1"] }, { id: "r1-1", lines: ["r1-0"] }] },
+      }),
+    }));
+    const user = userEvent.setup({ delay: null });
+    show(vi.fn(), entryRows([barging(1)]));
+    await user.type(cell(`${TITLE} (200-1)`, "Ni"), "1.5");
+    await user.keyboard("{Control>}s{/Control}");
+
+    const dialog = await screen.findByRole("dialog", { name: en.assay.paste.blockedTitle });
+    expect(within(dialog).getByText(/MOL BG\/A4\/1 \(200-2\)/)).toBeTruthy();
+    expect(within(dialog).queryByRole("button", { name: en.assay.paste.saveAnyway })).toBeNull();
+    await user.click(within(dialog).getByRole("button", { name: en.assay.paste.blockedClose }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+});
+
+describe("the preview of what is being filled in", () => {
+  const preview = () => screen.getByRole("group", { name: en.assay.preview.label });
+
+  it("names the sample, heading and number the cursor is in", () => {
+    show(vi.fn(), entryRows([barging(1)]));
+    act(() => cell("NKL-2026-00001 (ORI-2)", "Fe").focus());
+    expect(within(preview()).getByText("NKL-2026-00001 › Sample ORI › ORI-2")).toBeTruthy();
+    expect(preview().textContent).toContain("Row 5 of 9");
+  });
+
+  it("shows which sub-samples are done, and goes to the one clicked", async () => {
+    const user = userEvent.setup({ delay: null });
+    show(vi.fn(), entryRows([barging(1)]));
+    await user.type(cell("NKL-2026-00001 (200-1)", "Ni"), "1.5");
+    expect(preview().textContent).toContain("1 filled in");
+    expect(within(preview()).getByRole("button", { name: "200-1, filled in, not saved" })).toBeTruthy();
+
+    await user.click(within(preview()).getByRole("button", { name: /^MC-3/ }));
+    expect(document.activeElement).toBe(cell("NKL-2026-00001 (MC-3)", "Ni"));
+    expect(within(preview()).getByText(/Sample MC › MC-3/)).toBeTruthy();
+  });
+
+  it("follows an ordinary sample too", () => {
+    show();
+    act(() => cell("NKL-2026-00002", "Ni").focus());
+    expect(within(preview()).getByText("NKL-2026-00002")).toBeTruthy();
+    expect(preview().textContent).toContain("Row 2 of 2");
   });
 });
 

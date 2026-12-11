@@ -9,6 +9,7 @@ const SEED: Record<MasterKind, string[]> = {
   NON_PROD: ["TP", "BG"],
   PIT: ["A4", "A11"],
   SIR: ["1", "2", "3"],
+  SUB: ["-20", "-10", "-3", "80", "200", "REP", "DP"],
 };
 
 async function main() {

@@ -4,17 +4,35 @@ import { jsonSuccess, handleApiError } from "@/core/lib/http/api-response";
 import { requireCapability } from "@/core/lib/http/api-auth";
 import { can } from "@/core/lib/auth/permissions";
 import { listLabRecordsQuerySchema } from "@/modules/lab/validation/records";
-import { buildLabRecordWhere, labRecordInclude, toLabRecordListItem } from "@/modules/lab/lib/records/lab-record";
+import { COMPLETE_BARGING_TITLE, buildLabRecordWhere, labRecordInclude, toLabRecordListItem } from "@/modules/lab/lib/records/lab-record";
 import { TtlCache } from "@/core/lib/ttl-cache";
 import { DEEP_OFFSET_ROWS, listScanGate } from "@/modules/lab/lib/gates";
 import { loadStages } from "@/modules/lab/lib/stages/stages-cache";
 import { PREPARATOR_LAST_STAGE } from "@/modules/lab/lib/stages/stages";
 import { leadTimeHours, stageMoments } from "@/modules/lab/lib/records/mc";
 
+interface ResultCounts {
+  missing: number;
+  present: number;
+}
+
 /** How long a page count or filter label may lag behind the rows. */
 const COUNT_TTL_MS = 15_000;
 const listTotals = new TtlCache<number>(COUNT_TTL_MS, 128);
-const resultCounts = new TtlCache<{ _count: { _all: number; ni: number } }>(COUNT_TTL_MS, 64);
+const resultCounts = new TtlCache<ResultCounts>(COUNT_TTL_MS, 64);
+
+/**
+ * How many have a result and how many are still waiting for one. A barging
+ * sample has none of its own: it counts as done once all its subs have one.
+ */
+async function countResults(where: ReturnType<typeof buildLabRecordWhere>): Promise<ResultCounts> {
+  const [all, titles] = await Promise.all([
+    prisma.labRecord.aggregate({ where, _count: { _all: true, ni: true } }),
+    prisma.labRecord.count({ where: { AND: [where, COMPLETE_BARGING_TITLE] } }),
+  ]);
+  const present = all._count.ni + titles;
+  return { missing: all._count._all - present, present };
+}
 
 function listPage(
   where: ReturnType<typeof buildLabRecordWhere>,
@@ -117,12 +135,10 @@ export async function GET(request: NextRequest) {
     const release = fullRead ? listScanGate.acquire() : () => {};
     let total: number;
     let rows: Awaited<ReturnType<typeof listPage>>;
-    let counts: { _count: { _all: number; ni: number } } | null;
+    let counts: ResultCounts | null;
     try {
       const countsPromise = query.counts
-        ? resultCounts.get(JSON.stringify(countsWhere), () =>
-            prisma.labRecord.aggregate({ where: countsWhere, _count: { _all: true, ni: true } })
-          )
+        ? resultCounts.get(JSON.stringify(countsWhere), () => countResults(countsWhere))
         : null;
       [total, rows] = await Promise.all([
         listTotals.get(JSON.stringify(where), () => prisma.labRecord.count({ where })),
@@ -135,14 +151,7 @@ export async function GET(request: NextRequest) {
     const leadTimes = await leadTimesOf([...new Set(rows.flatMap((row) => (row.sample ? [row.sample.id] : [])))]);
 
     return jsonSuccess({
-      ...(counts
-        ? {
-            counts: {
-              missing: counts._count._all - counts._count.ni,
-              present: counts._count.ni,
-            },
-          }
-        : {}),
+      ...(counts ? { counts } : {}),
       records: rows.map((row) => toLabRecordListItem(row, leadTimes)),
       pagination: {
         page: query.page,

@@ -97,7 +97,7 @@ export function usePasteSheet(onApplied: (count: number) => void) {
     [rows, duplicatesFor, verdictFor]
   );
   const writes = summary ? summary.update + summary.create : 0;
-  const canSave = summary !== null && writes > 0 && summary.invalid === 0 && !check.isChecking && !isSaving;
+  const canSave = summary !== null && writes > 0 && summary.invalid === 0 && !summary.blocked && !check.isChecking && !isSaving;
   const error = check.error ?? (saveFailure && saveFailure.rows === rows ? saveFailure.message : null);
   // Asked about one sheet: an edit after the question needs the question again.
   const confirmOverwrite = confirmFor !== null && confirmFor === rows;
@@ -116,7 +116,11 @@ export function usePasteSheet(onApplied: (count: number) => void) {
       const body = await send(text, true, overwrite);
       if (!body.success) {
         if (body.code === "overwrite" || body.code === "duplicate") setConfirmFor(rows);
-        else setSaveFailure({ rows, message: body.error });
+        else
+          setSaveFailure({
+            rows,
+            message: body.code === "barging-duplicate" ? tPaste("blockedBody") : body.error,
+          });
         return;
       }
       // The sheet closes and comes back fresh (results-page.tsx): no verdict outlives the save.

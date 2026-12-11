@@ -135,7 +135,15 @@ class IdentitySnapshot {
   final String? sampleIdent;
   final SampleIdentity identity;
 
-  const IdentitySnapshot({required this.sampleIdent, required this.identity});
+  /// The codes of the sub-samples it already has, empty from a server that
+  /// does not say.
+  final List<String> subs;
+
+  const IdentitySnapshot({
+    required this.sampleIdent,
+    required this.identity,
+    this.subs = const [],
+  });
 
   /// Null when the reply carries no whole lab record to edit.
   static IdentitySnapshot? tryFromJson(Object? json) {
@@ -143,9 +151,11 @@ class IdentitySnapshot {
     final identity = SampleIdentity.tryFromJson(json['labRecord']);
     if (identity == null) return null;
     final ident = json['sampleIdent'];
+    final subs = json['subs'];
     return IdentitySnapshot(
       sampleIdent: ident is String ? ident : null,
       identity: identity,
+      subs: subs is List ? subs.whereType<String>().toList() : const [],
     );
   }
 }

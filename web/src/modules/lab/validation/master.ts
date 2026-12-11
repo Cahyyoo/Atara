@@ -1,7 +1,7 @@
 /** Input schemas for the master vocabularies a Sample ID is built from. */
 import { z } from "zod";
 
-export const MASTER_KINDS = ["PLACE", "ROCK_TYPE", "NON_PROD", "PIT", "SIR"] as const;
+export const MASTER_KINDS = ["PLACE", "ROCK_TYPE", "NON_PROD", "PIT", "SIR", "SUB"] as const;
 
 /**
  * A master code ends up inside a Sample ID, whose segments are separated by

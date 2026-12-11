@@ -5,6 +5,9 @@ import { composeSampleIdent, duplicateIdents } from "@/modules/lab/lib/samples/s
 import { identityInclude } from "@/modules/lab/lib/samples/sample-ident-server";
 import { enqueueOdooSync } from "@/modules/lab/lib/odoo/odoo-queue";
 
+/** The kinds a lab record points at. A sub-sample holds its code as text, so a SUB code is never "in use". */
+type LinkedKind = Exclude<MasterKind, "SUB">;
+
 /** The lab-record column each kind of code is linked through. */
 export const KIND_FIELD = {
   PLACE: "placeId",
@@ -12,7 +15,7 @@ export const KIND_FIELD = {
   NON_PROD: "nonProdId",
   PIT: "pitId",
   SIR: "sirId",
-} as const satisfies Record<MasterKind, string>;
+} as const satisfies Record<LinkedKind, string>;
 
 /** Which part of the Sample ID each kind fills. */
 const KIND_PART = {
@@ -21,14 +24,14 @@ const KIND_PART = {
   NON_PROD: "nonProd",
   PIT: "pit",
   SIR: "sir",
-} as const satisfies Record<MasterKind, string>;
+} as const satisfies Record<LinkedKind, string>;
 
 /** How many before/after pairs the confirmation shows. */
 const EXAMPLES = 5;
 
 interface Code {
   id: string;
-  kind: MasterKind;
+  kind: LinkedKind;
   code: string;
 }
 
