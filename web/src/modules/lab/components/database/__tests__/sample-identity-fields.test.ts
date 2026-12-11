@@ -75,8 +75,9 @@ describe("composeIdentity", () => {
     expect(composeIdentity({ ...emptyIdentity(), placeId: "p1" }, OPTIONS)).toBe("MOL");
   });
 
-  it("composes nothing without a place", () => {
-    expect(composeIdentity({ ...FULL, placeId: "NONE" }, OPTIONS)).toBeNull();
+  it("composes without a place, but not without any of the five pickers", () => {
+    expect(composeIdentity({ ...FULL, placeId: "NONE" }, OPTIONS)).toMatch(/^LIM /);
+    expect(composeIdentity({ ...emptyIdentity(), bargingNo: "42", sequenceNo: "A12" }, OPTIONS)).toBeNull();
     expect(composeIdentity(emptyIdentity(), OPTIONS)).toBeNull();
   });
 
@@ -102,8 +103,12 @@ describe("identityPayload", () => {
     });
   });
 
-  it("sends the numbers as numbers", () => {
+  it("sends the other numbers as numbers", () => {
     const payload = identityPayload(FULL);
-    expect(payload).toMatchObject({ placeId: "p1", sequenceNo: 919, sampleNo: 1, sackCount: 25 });
+    expect(payload).toMatchObject({ placeId: "p1", sequenceNo: "919", sampleNo: 1, sackCount: 25 });
+  });
+
+  it("sends the sample number as the text it is", () => {
+    expect(identityPayload({ ...FULL, sequenceNo: " A12 " }).sequenceNo).toBe("A12");
   });
 });

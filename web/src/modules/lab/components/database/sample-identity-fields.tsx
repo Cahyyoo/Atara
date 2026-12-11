@@ -32,9 +32,10 @@ const PICKERS: { field: keyof IdentityValues; kind: MasterKind; optional?: boole
   { field: "pitId", kind: "PIT" },
 ];
 
-const NUMBERS: { field: keyof IdentityValues; max: number }[] = [
+const NUMBERS: { field: keyof IdentityValues; max?: number }[] = [
   { field: "bargingNo", max: 999999 },
-  { field: "sequenceNo", max: 999999 },
+  // Text: a sample number may be "A12".
+  { field: "sequenceNo" },
   { field: "sampleNo", max: 999999 },
   { field: "sackCount", max: 99999 },
 ];
@@ -68,7 +69,7 @@ export function identityPayload(values: IdentityValues) {
     pitId: option(values.pitId),
     sirId: option(values.sirId),
     bargingNo: values.bargingNo.trim() || null,
-    sequenceNo: number(values.sequenceNo),
+    sequenceNo: values.sequenceNo.trim() || null,
     sampleNo: number(values.sampleNo),
     sackCount: number(values.sackCount),
   };
@@ -115,7 +116,7 @@ export function composeIdentity(
     sir: codeOf(values.sirId),
     pit: codeOf(values.pitId),
     bargingNo: values.bargingNo,
-    sequenceNo: number(values.sequenceNo),
+    sequenceNo: values.sequenceNo,
     sampleNo: number(values.sampleNo),
     sackCount: number(values.sackCount),
   });
@@ -187,7 +188,8 @@ export function SampleIdentityFields({
             <Label htmlFor={`ident-${field}`}>{t(field)}</Label>
             <Input
               id={`ident-${field}`}
-              inputMode="numeric"
+              inputMode={max === undefined ? undefined : "numeric"}
+              maxLength={max === undefined ? 32 : undefined}
               min={0}
               max={max}
               placeholder="—"

@@ -31,7 +31,12 @@ const _options = [
   ),
 ];
 
-SampleModel _sample({String? placeId, String? ident, String? nonProdId}) => SampleModel(
+SampleModel _sample({
+  String? placeId,
+  String? ident,
+  String? nonProdId,
+  String? sequenceNo,
+}) => SampleModel(
   id: 's1',
   sampleCode: 'SMPL-2026-00091',
   sampleIdent: ident,
@@ -40,6 +45,7 @@ SampleModel _sample({String? placeId, String? ident, String? nonProdId}) => Samp
     labCode: 'SPR.QLAB.20261014.002',
     placeId: placeId,
     nonProdId: nonProdId,
+    sequenceNo: sequenceNo,
     pitId: placeId == null ? null : 'k1',
   ),
   status: SampleStatus.pending,
@@ -127,12 +133,12 @@ void main() {
     expect(find.text('Belum ada yang diubah.'), findsOneWidget);
   });
 
-  testWidgets('asks for a place before there is anything to preview', (
+  testWidgets('asks for one of the five before there is anything to preview', (
     tester,
   ) async {
     await _pump(tester, sample: _sample());
 
-    expect(find.text('Isi Tempat untuk menyusun Sample ID.'), findsOneWidget);
+    expect(find.text('Isi minimal satu: Tempat, Ore Class, Kode Non-Produksi, Sir, atau Lokasi Pit.'), findsOneWidget);
   });
 
   testWidgets('checks a change with the server, then saves it', (tester) async {
@@ -147,7 +153,7 @@ void main() {
 
     await tester.pump(const Duration(milliseconds: 450));
     expect(calls.single.dryRun, isTrue);
-    expect(calls.single.identity.sequenceNo, 919);
+    expect(calls.single.identity.sequenceNo, '919');
 
     await tester.tap(find.text('Simpan Sample ID'));
     await tester.pump();
@@ -156,6 +162,44 @@ void main() {
     // Saved: back on the page it was opened from, with the toast gone.
     await tester.pumpAndSettle(const Duration(seconds: 3));
     expect(find.text('open'), findsOneWidget);
+  });
+
+  testWidgets('composes an id without a place, with a sample number in text', (
+    tester,
+  ) async {
+    final calls = await _pump(tester, sample: _sample());
+
+    await tester.tap(find.text('Kode Non-Produksi'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('BG'));
+    await tester.pumpAndSettle();
+    await tester.enterText(_field('No Sample'), 'a12');
+    await tester.pump();
+    expect(find.text('BG/A12'), findsOneWidget);
+
+    await tester.pump(const Duration(milliseconds: 450));
+    await tester.tap(find.text('Simpan Sample ID'));
+    await tester.pump();
+    expect(calls.last.dryRun, isFalse);
+    expect(calls.last.identity.placeId, isNull);
+    expect(calls.last.identity.sequenceNo, 'a12');
+    await tester.pumpAndSettle(const Duration(seconds: 3));
+  });
+
+  testWidgets('saves a sample that has the parts of an id but none yet', (
+    tester,
+  ) async {
+    final calls = await _pump(
+      tester,
+      sample: _sample(nonProdId: 'n1', sequenceNo: '919'),
+    );
+    expect(find.text('BG/919'), findsOneWidget);
+    expect(find.text('Belum ada yang diubah.'), findsNothing);
+
+    await tester.tap(find.text('Simpan Sample ID'));
+    await tester.pump();
+    expect(calls.single.dryRun, isFalse);
+    await tester.pumpAndSettle(const Duration(seconds: 3));
   });
 
   testWidgets('names the sample already holding the id and will not save', (
@@ -273,6 +317,14 @@ void main() {
       await _pump(tester, sample: _sample(placeId: 'p1', ident: 'MOL/A4'));
       expect(find.textContaining('9 sub sampel dibuat otomatis'), findsNothing);
     });
+  });
+
+  test('reads a sample number sent as a number or as text', () {
+    String? read(Object? value) =>
+        SampleIdentity.tryFromJson({'id': 'r', 'sequenceNo': value})!.sequenceNo;
+    expect(read(919), '919');
+    expect(read('A12'), 'A12');
+    expect(read(null), isNull);
   });
 
   test('reads the sub-samples off the reply, and none from an old server', () {

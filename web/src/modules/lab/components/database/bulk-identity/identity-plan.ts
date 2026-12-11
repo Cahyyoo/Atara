@@ -21,7 +21,7 @@ export const PICKERS: { key: PickerKey; kind: MasterKind }[] = [
 ];
 export const TEXTS: { key: TextKey; numeric: boolean }[] = [
   { key: "bargingNo", numeric: false },
-  { key: "sequenceNo", numeric: true },
+  { key: "sequenceNo", numeric: false },
   { key: "sampleNo", numeric: true },
   { key: "sackCount", numeric: true },
 ];

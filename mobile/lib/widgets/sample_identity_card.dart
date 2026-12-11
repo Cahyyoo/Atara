@@ -165,7 +165,7 @@ class SampleIdentityCard extends ConsumerWidget {
       _Part(l10n.identitySir, code(identity.sirId)),
       _Part(l10n.identityPit, code(identity.pitId)),
       _Part(l10n.identityBargingNo, identity.bargingNo),
-      _Part(l10n.identitySequenceNo, identity.sequenceNo?.toString()),
+      _Part(l10n.identitySequenceNo, identity.sequenceNo),
       _Part(l10n.identitySampleNo, identity.sampleNo?.toString()),
       _Part(l10n.identitySackCount, identity.sackCount?.toString()),
     ];

@@ -74,7 +74,7 @@ export interface LabRecordDTO {
   pitId: string | null;
   sirId: string | null;
   bargingNo: string | null;
-  sequenceNo: number | null;
+  sequenceNo: string | null;
   sampleNo: number | null;
   sackCount: number | null;
   /** Composed from the parts above; stored so it can be searched and matched. */

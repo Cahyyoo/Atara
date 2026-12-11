@@ -108,7 +108,7 @@ function LabRecordForm({ record, canAddOption, onClose, onSaved }: LabRecordForm
     ...(record.pitId ? { pitId: record.pitId } : {}),
     ...(record.sirId ? { sirId: record.sirId } : {}),
     bargingNo: record.bargingNo ?? "",
-    sequenceNo: record.sequenceNo?.toString() ?? "",
+    sequenceNo: record.sequenceNo ?? "",
     sampleNo: record.sampleNo?.toString() ?? "",
     sackCount: record.sackCount?.toString() ?? "",
   }));

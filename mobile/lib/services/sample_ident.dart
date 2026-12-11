@@ -9,8 +9,9 @@
 /// rule by test/sample_ident_test.dart, which mirrors the server's cases.
 ///
 /// The leading group -- place, ore class, non-production code, sir -- is
-/// written with spaces; everything from the pit onwards with "/". Only the
-/// place is required; any other part that is not known is left out.
+/// written with spaces; everything from the pit onwards with "/". Any one of
+/// the place, ore class, non-production code, sir or pit is enough; any other
+/// part that is not known is left out.
 String? composeSampleIdent({
   String? place,
   String? rockType,
@@ -18,36 +19,40 @@ String? composeSampleIdent({
   String? sir,
   String? pit,
   String? bargingNo,
-  int? sequenceNo,
+  String? sequenceNo,
   int? sampleNo,
   int? sackCount,
 }) {
   final placeText = _text(place);
-  if (placeText == null) return null;
-
+  final rockTypeText = _text(rockType);
+  final nonProdText = _text(nonProd);
   final sirText = _text(sir);
   final pitText = _text(pit);
-  // Free text on the form, so the one part that could carry a separator of its
-  // own. Neither a space nor a slash survives into the id.
+  final group = [
+    placeText,
+    rockTypeText,
+    nonProdText,
+    sirText,
+  ].whereType<String>().join(' ');
+  if (group.isEmpty && pitText == null) return null;
+
+  // Free text on the form, so this and the sample number could carry a
+  // separator of their own. No space, slash or bracket survives into the id.
   final barging = _text(bargingNo)
       ?.replaceFirst(RegExp(r'^B\.?', caseSensitive: false), '')
       .replaceAll(RegExp(r'[\s/]+'), '');
   final bargingText = (barging == null || barging.isEmpty) ? null : barging;
 
+  final sequence = _text(sequenceNo)?.replaceAll(RegExp(r'[\s/()]+'), '');
+  final sequenceText = (sequence == null || sequence.isEmpty) ? null : sequence;
+
   // 0 is a real number here; only null drops out.
-  final running = sequenceNo != null && sampleNo != null
-      ? '$sequenceNo.$sampleNo'
-      : (sequenceNo ?? sampleNo)?.toString();
+  final running = sequenceText != null && sampleNo != null
+      ? '$sequenceText.$sampleNo'
+      : (sequenceText ?? sampleNo?.toString());
 
   // The sir, the pit and the barging run are written as their codes alone, as
   // the server writes them now; ids stored before keep their old "S"/"P"/"B".
-  final group = [
-    placeText,
-    _text(rockType),
-    _text(nonProd),
-    sirText,
-  ].whereType<String>().join(' ');
-
   final tail = [
     pitText,
     bargingText,
@@ -55,7 +60,7 @@ String? composeSampleIdent({
     sackCount?.toString(),
   ].whereType<String>();
 
-  return [group, ...tail].join('/');
+  return [if (group.isNotEmpty) group, ...tail].join('/');
 }
 
 String? _text(String? value) {

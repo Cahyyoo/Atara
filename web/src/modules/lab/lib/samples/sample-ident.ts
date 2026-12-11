@@ -17,21 +17,22 @@
  * is written with spaces. Everything from the pit onwards is written with "/".
  * That is the hand the lab writes it in.
  *
- * That is the full form. Only the place is required; any other part that is
- * not known is left out and the id closes up around it.
+ * That is the full form. Any one of the place, rock type, non-production code,
+ * sir or pit is enough for an id; any other part that is not known is left out
+ * and the id closes up around it.
  *
  * Kept as a pure function so the rule can be checked without a database or a
  * form, the way `evaluateStageTransition` is.
  */
 export interface SampleIdentParts {
-  /** The one part an id cannot be built without. */
   place?: string | null;
   rockType?: string | null;
   nonProd?: string | null;
   sir?: string | null;
   pit?: string | null;
   bargingNo?: string | null;
-  sequenceNo?: number | null;
+  /** Usually a number, but the lab writes text in it too ("A12"). */
+  sequenceNo?: string | number | null;
   sampleNo?: number | null;
   sackCount?: number | null;
 }
@@ -46,11 +47,25 @@ function numeric(value: number | null | undefined): string | null {
   return value == null || !Number.isFinite(value) ? null : String(value);
 }
 
+/** A text part with everything that separates parts taken out of it, or null when nothing is left. */
+function unseparated(value: string | null | undefined, separators: RegExp): string | null {
+  return text(value)?.replace(separators, "") || null;
+}
+
 /**
- * Returns the composed id, or null when there is no place to hang it on.
+ * A number the lab may write as text, as the number it is where it is one:
+ * "919" is 919, while "A12" and "007" stay as written.
+ */
+export function plainNumber(value: string | null): string | number | null {
+  return value !== null && /^(0|[1-9]\d{0,8})$/.test(value) ? Number(value) : value;
+}
+
+/**
+ * Returns the composed id, or null when there is nothing to hang it on: no
+ * place, rock type, non-production code, sir or pit.
  *
- * Only the place is required. Every other part is written when it is known and
- * simply left out when it is not, so a sample identified by nothing but its
+ * Any one of the five is enough. Every other part is written when it is known
+ * and simply left out when it is not, so a sample identified by nothing but its
  * place still gets an id — "MOL" — and gains segments as the rest is filled in.
  *
  * The cost is that the id is no longer reversible. The format is positional,
@@ -62,17 +77,19 @@ function numeric(value: number | null | undefined): string | null {
  */
 export function composeSampleIdent(parts: SampleIdentParts): string | null {
   const place = text(parts.place);
-  if (place === null) return null;
-
+  const rockType = text(parts.rockType);
   const nonProd = text(parts.nonProd);
   const sir = text(parts.sir);
   const pit = text(parts.pit);
-  // The barging run is free text on the form, so it is the one part that could
-  // carry a separator of its own inside it. A space or a slash there would read
-  // as a segment boundary the record does not have and the id would stop being
-  // findable at all, so neither survives into it.
-  const barging = text(parts.bargingNo)?.replace(/^B\.?/i, "").replace(/[\s/]+/g, "") || null;
-  const sequenceNo = numeric(parts.sequenceNo);
+  if ([place, rockType, nonProd, sir, pit].every((part) => part === null)) return null;
+
+  // The barging run and the sample number are free text on the form, so they
+  // are the parts that could carry a separator of their own inside them. A
+  // space or a slash there would read as a segment boundary the record does
+  // not have, a bracket as a sub-sample's code, and the id would stop being
+  // findable at all, so none survives into it.
+  const barging = unseparated(text(parts.bargingNo)?.replace(/^B\.?/i, ""), /[\s/]+/g);
+  const sequenceNo = unseparated(parts.sequenceNo?.toString(), /[\s/()]+/g);
   const sampleNo = numeric(parts.sampleNo);
 
   // The two running numbers share one segment, joined by a dot. With only one
@@ -90,13 +107,12 @@ export function composeSampleIdent(parts: SampleIdentParts): string | null {
   // The sir, the pit and the barging run are written as their codes alone.
   // They used to carry a letter each ("S3", "PA4", "B42"); ids stored then keep
   // it, and sheets that still write it are read by `legacyKeyReadings`.
-  const group = kept([place, text(parts.rockType), nonProd, sir]).join(" ");
+  const group = kept([place, rockType, nonProd, sir]).join(" ");
 
   const tail = kept([pit, barging, running, numeric(parts.sackCount)]);
 
-  // The group is never empty -- the place is required -- so this is the group
-  // on its own when nothing follows it.
-  return [group, ...tail].join("/");
+  // No group at all on a sample known by its pit alone: the id starts there.
+  return [...(group ? [group] : []), ...tail].join("/");
 }
 
 /**

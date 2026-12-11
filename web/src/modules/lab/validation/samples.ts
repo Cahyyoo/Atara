@@ -18,7 +18,8 @@ export const identityFieldsShape = {
   pitId: z.string().trim().min(1).nullable().optional(),
   sirId: z.string().trim().min(1).nullable().optional(),
   bargingNo: z.string().trim().max(32).nullable().optional(),
-  sequenceNo: z.coerce.number().int().min(0).max(999999).nullable().optional(),
+  // Text; the apps from before it was still send a number.
+  sequenceNo: z.coerce.string().trim().max(32).nullable().optional(),
   sampleNo: z.coerce.number().int().min(0).max(999999).nullable().optional(),
   sackCount: z.coerce.number().int().min(0).max(99999).nullable().optional(),
 };

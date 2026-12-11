@@ -100,6 +100,14 @@ describe("generateSamplesSchema", () => {
     expect(generateSamplesSchema.safeParse(list({})).success).toBe(true);
   });
 
+  it("takes the sample number as text, and as the number older apps send", () => {
+    const numberOf = (sequenceNo: unknown) => generateSamplesSchema.parse(list({ ...identity, sequenceNo })).identities[0].sequenceNo;
+    expect(numberOf(" A12 ")).toBe("A12");
+    expect(numberOf(919)).toBe("919");
+    expect(numberOf(null)).toBeNull();
+    expect(generateSamplesSchema.safeParse(list({ sequenceNo: "x".repeat(33) })).success).toBe(false);
+  });
+
   it("carries each identity through separately", () => {
     const parsed = generateSamplesSchema.parse(
       list(

@@ -368,7 +368,7 @@
   "fillSampleId": "Fill in Sample ID",
   "editSampleId": "Edit Sample ID",
   "sampleIdPreviewTitle": "Sample ID to be saved",
-  "sampleIdNeedsPlace": "Choose a Place to build the Sample ID.",
+  "sampleIdNeedsPart": "Fill in at least one of Place, Ore Class, Non-Production Code, Sir or Pit.",
   "sampleIdWas": "Was: {ident}",
   "sampleIdChecking": "Checking…",
   "sampleIdClash": "This Sample ID is already used by {sampleCode}.",

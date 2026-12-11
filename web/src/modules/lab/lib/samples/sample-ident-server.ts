@@ -17,7 +17,7 @@ export interface IdentityInput {
   pitId?: string | null;
   sirId?: string | null;
   bargingNo?: string | null;
-  sequenceNo?: number | null;
+  sequenceNo?: string | null;
   sampleNo?: number | null;
   sackCount?: number | null;
 }

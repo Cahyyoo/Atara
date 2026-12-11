@@ -1574,11 +1574,11 @@ abstract class AppLocalizations {
   /// **'Sample ID yang akan tersimpan'**
   String get sampleIdPreviewTitle;
 
-  /// No description provided for @sampleIdNeedsPlace.
+  /// No description provided for @sampleIdNeedsPart.
   ///
   /// In id, this message translates to:
-  /// **'Isi Tempat untuk menyusun Sample ID.'**
-  String get sampleIdNeedsPlace;
+  /// **'Isi minimal satu: Tempat, Ore Class, Kode Non-Produksi, Sir, atau Lokasi Pit.'**
+  String get sampleIdNeedsPart;
 
   /// No description provided for @sampleIdWas.
   ///

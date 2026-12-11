@@ -61,6 +61,14 @@ describe("the instrument's sheet, which names the three of a kind alike", () => 
     for (const code of ["ORI-3", "-20", "200", "MCX"]) expect(isBargingCodeOutOfRange(code)).toBe(false);
   });
 
+  it("numbers a barging sample with no place in its id", () => {
+    expect(numberBargingKeys(["BG/936/44 (ORI)", "BG/936/44 (ORI)", "LIM BG/936/44 (MC)"])).toEqual([
+      "BG/936/44 (ORI-1)",
+      "BG/936/44 (ORI-2)",
+      "LIM BG/936/44 (MC-1)",
+    ]);
+  });
+
   it("leaves every other id alone: another sub's code, another sample's, none at all", () => {
     const others = [`${ID} (200)`, `${ID} (200)`, `${ID} (-20)`, ID, "LAM SAP S4/B24/3475.3 (MC)", "LAM SAP 4/BG/24/1 (ORI)", "", "MC"];
     expect(numberBargingKeys(others)).toEqual(others);

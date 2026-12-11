@@ -2,6 +2,7 @@ import "server-only";
 
 import { prisma } from "@/core/lib/prisma";
 import { ASSAY_FIELDS } from "@/modules/lab/lib/records/assay";
+import { plainNumber } from "@/modules/lab/lib/samples/sample-ident";
 import { idCursorArgs, num, pagedById, when, type BackupSection } from "@/core/lib/sheets/backup-kit";
 import type { SheetRow } from "@/core/lib/sheets/xlsx";
 
@@ -104,7 +105,7 @@ export const backupSection: BackupSection = {
                 sir: codeOf(record?.sirId ?? null),
                 pit: codeOf(record?.pitId ?? null),
                 bargingNo: record?.bargingNo ?? null,
-                sequenceNo: record?.sequenceNo ?? null,
+                sequenceNo: plainNumber(record?.sequenceNo ?? null),
                 sampleNo: record?.sampleNo ?? null,
                 sackCount: record?.sackCount ?? null,
                 sampleIdent: record?.sampleIdent ?? null,

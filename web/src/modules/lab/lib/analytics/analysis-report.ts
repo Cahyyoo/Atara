@@ -101,9 +101,9 @@ export function batchKey(record: {
   sirId: string | null;
   pitId: string | null;
   bargingNo: string | null;
-  sequenceNo: number | null;
+  sequenceNo: string | null;
 }): string {
-  if (!record.placeId || !record.bargingNo || record.sequenceNo === null) return `single:${record.id}`;
+  if (!record.placeId || !record.bargingNo || !record.sequenceNo) return `single:${record.id}`;
   return [
     record.placeId,
     record.rockTypeId,
@@ -111,7 +111,7 @@ export function batchKey(record: {
     record.sirId,
     record.pitId,
     record.bargingNo.trim().toUpperCase(),
-    record.sequenceNo,
+    record.sequenceNo.trim().toUpperCase(),
   ].join("|");
 }
 

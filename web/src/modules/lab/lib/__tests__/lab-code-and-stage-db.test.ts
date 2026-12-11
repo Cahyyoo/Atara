@@ -160,6 +160,22 @@ describe.skipIf(!reachable)("lab code, stage and duplicate results", () => {
       expect(after.labCode).toBe(before.labCode);
     });
 
+    it("gives one to a sample whose place is not known, by its pit", async () => {
+      const [made] = await createSamplesWithLabCodes({ identities: [{}], createdById: preparatorId });
+      const row = await prisma.sample.findUniqueOrThrow({ where: { sampleCode: made.sampleCode } });
+      created.samples.push(row.id);
+      const pit = await prisma.masterOption.create({ data: { kind: "PIT", code: `${tag}P` } });
+      try {
+        const { status, body } = await identity(made.sampleCode, { pitId: pit.id, sequenceNo: "A12" });
+        expect(status).toBe(200);
+        expect(body.data.labRecord).toMatchObject({ placeId: null, sampleIdent: `${tag}P/A12` });
+        expect(body.data.labRecord.labCode).toMatch(/^SPR\.QLAB\./);
+      } finally {
+        await prisma.labRecord.updateMany({ where: { pitId: pit.id }, data: { pitId: null } });
+        await prisma.masterOption.delete({ where: { id: pit.id } });
+      }
+    });
+
     it("gives two samples identified at once two different codes", async () => {
       const second = await createSamplesWithLabCodes({ identities: [{}], createdById: preparatorId });
       const row = await prisma.sample.findUniqueOrThrow({ where: { sampleCode: second[0].sampleCode } });

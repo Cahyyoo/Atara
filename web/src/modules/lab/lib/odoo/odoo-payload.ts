@@ -1,4 +1,5 @@
 import type { Prisma } from "@prisma/client";
+import { plainNumber } from "@/modules/lab/lib/samples/sample-ident";
 import { moistureContent } from "@/modules/lab/lib/records/mc";
 
 /**
@@ -54,6 +55,12 @@ export type OdooRow = Record<string, string | number | boolean | null>;
 
 const STATUS = { PENDING: "pending", IN_PROGRESS: "in_progress", COMPLETED: "completed" } as const;
 
+/** Odoo's sequence_no is a number: one written as text goes empty, and is read off the Sample ID. */
+const odooNumber = (value: string | null) => {
+  const number = plainNumber(value);
+  return typeof number === "number" ? number : null;
+};
+
 const num = (value: Prisma.Decimal | null) => (value === null ? null : Number(value.toString()));
 
 /** Odoo's Datetime as it is written over the API: UTC, "YYYY-MM-DD HH:MM:SS". */
@@ -82,7 +89,7 @@ export function toOdooRow(record: OdooRecordSource): OdooRow {
     pit_code: record.pit?.code ?? null,
     sir_code: record.sir?.code ?? null,
     barging_no: record.bargingNo,
-    sequence_no: record.sequenceNo,
+    sequence_no: odooNumber(record.sequenceNo),
     sample_no: record.sampleNo,
     sack_count: record.sackCount,
     ...Object.fromEntries(ODOO_ELEMENTS.map((element) => [element, num(record[element])])),

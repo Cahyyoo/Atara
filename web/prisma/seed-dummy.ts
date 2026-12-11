@@ -116,7 +116,7 @@ async function main() {
             sir: sirs.length > 0 ? pick(sirs) : null,
             pit: pits.length > 0 ? pick(pits) : null,
             bargingNo: `B${(barging += randomInt(1, 9))}`,
-            sequenceNo: randomInt(100, 9999),
+            sequenceNo: String(randomInt(100, 9999)),
           };
 
           for (let index = 0; index < run.quantity; index++) {

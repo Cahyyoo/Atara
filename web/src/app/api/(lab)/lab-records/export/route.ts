@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { prisma } from "@/core/lib/prisma";
 import { listLabRecordsQuerySchema } from "@/modules/lab/validation/records";
+import { plainNumber } from "@/modules/lab/lib/samples/sample-ident";
 import { handleApiError, ApiError, jsonSuccess } from "@/core/lib/http/api-response";
 import { route } from "@/core/lib/http/api-route";
 import { labRecordExportGate } from "@/modules/lab/lib/gates";
@@ -184,7 +185,7 @@ async function exportLabRecords(request: NextRequest) {
               })
             ),
             bargingNo: record.bargingNo,
-            sequenceNo: record.sequenceNo,
+            sequenceNo: plainNumber(record.sequenceNo),
             sampleNo: record.sampleNo,
             sackCount: record.sackCount,
             // A sub-sample has no stage or status of its own.

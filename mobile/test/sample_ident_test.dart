@@ -14,7 +14,7 @@ void main() {
     String? sir = '3',
     String? pit = 'A4',
     String? bargingNo = '42',
-    int? sequenceNo = 919,
+    String? sequenceNo = '919',
     int? sampleNo = 3,
     int? sackCount = 12,
   }) {
@@ -81,10 +81,32 @@ void main() {
     expect(complete(pit: '  '), 'MOL LIM 3/42/919.3/12');
   });
 
-  test('composes nothing without a place, however much else is known', () {
-    expect(complete(place: null), isNull);
-    expect(complete(place: '  '), isNull);
+  test('does without a place, so long as one of the other four is known', () {
+    expect(complete(place: null), 'LIM 3/A4/42/919.3/12');
+    expect(composeSampleIdent(rockType: 'lim', sequenceNo: '919'), 'LIM/919');
+    expect(composeSampleIdent(nonProd: 'BG', sequenceNo: '919'), 'BG/919');
+    expect(composeSampleIdent(sir: '3', sequenceNo: '919'), '3/919');
+    expect(composeSampleIdent(pit: 'A4', sequenceNo: '919'), 'A4/919');
+    expect(composeSampleIdent(place: '  ', pit: 'A4'), 'A4');
+  });
+
+  test('composes nothing without any of the five', () {
+    expect(
+      complete(place: null, rockType: ' ', sir: '', pit: null),
+      isNull,
+    );
     expect(composeSampleIdent(), isNull);
+  });
+
+  test('takes a sample number written as text, without what separates parts', () {
+    expect(complete(sequenceNo: 'a12-b'), 'MOL LIM 3/A4/42/A12-B.3/12');
+    expect(
+      complete(sequenceNo: ' a 1/2 (x) ', sampleNo: null),
+      'MOL LIM 3/A4/42/A12X/12',
+    );
+    for (final blank in ['', '  ', '/', '()']) {
+      expect(complete(sequenceNo: blank), 'MOL LIM 3/A4/42/3/12', reason: blank);
+    }
   });
 
   test('gives a sample known only by its place an id all the same', () {
@@ -94,10 +116,10 @@ void main() {
   test(
     'writes whichever running number is known, and joins them when both are',
     () {
-      expect(composeSampleIdent(place: 'MOL', sequenceNo: 919), 'MOL/919');
+      expect(composeSampleIdent(place: 'MOL', sequenceNo: '919'), 'MOL/919');
       expect(composeSampleIdent(place: 'MOL', sampleNo: 3), 'MOL/3');
       expect(
-        composeSampleIdent(place: 'MOL', sequenceNo: 919, sampleNo: 3),
+        composeSampleIdent(place: 'MOL', sequenceNo: '919', sampleNo: 3),
         'MOL/919.3',
       );
     },

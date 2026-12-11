@@ -109,7 +109,7 @@ void main() {
       expect(identity.labCode, 'SPR.QLAB.20261014.001');
       expect(identity.placeId, 'p1');
       expect(identity.nonProdId, isNull);
-      expect(identity.sequenceNo, 919);
+      expect(identity.sequenceNo, '919');
       expect(identity.sackCount, 12);
     });
 

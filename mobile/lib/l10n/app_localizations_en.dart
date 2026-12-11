@@ -853,7 +853,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sampleIdPreviewTitle => 'Sample ID to be saved';
 
   @override
-  String get sampleIdNeedsPlace => 'Choose a Place to build the Sample ID.';
+  String get sampleIdNeedsPart =>
+      'Fill in at least one of Place, Ore Class, Non-Production Code, Sir or Pit.';
 
   @override
   String sampleIdWas(String ident) {

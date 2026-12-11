@@ -855,7 +855,8 @@ class AppLocalizationsId extends AppLocalizations {
   String get sampleIdPreviewTitle => 'Sample ID yang akan tersimpan';
 
   @override
-  String get sampleIdNeedsPlace => 'Isi Tempat untuk menyusun Sample ID.';
+  String get sampleIdNeedsPart =>
+      'Isi minimal satu: Tempat, Ore Class, Kode Non-Produksi, Sir, atau Lokasi Pit.';
 
   @override
   String sampleIdWas(String ident) {

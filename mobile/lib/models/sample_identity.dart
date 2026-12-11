@@ -14,7 +14,9 @@ class SampleIdentity {
   final String? pitId;
   final String? sirId;
   final String? bargingNo;
-  final int? sequenceNo;
+
+  /// Text, though mostly a number: some samples go by "A12".
+  final String? sequenceNo;
   final int? sampleNo;
   final int? sackCount;
 
@@ -50,6 +52,9 @@ class SampleIdentity {
       return value is num ? value.toInt() : null;
     }
 
+    // Sent as a number where it is one.
+    final sequenceNo = json['sequenceNo'];
+
     return SampleIdentity(
       labRecordId: id,
       labCode: labCode is String ? labCode : null,
@@ -59,7 +64,9 @@ class SampleIdentity {
       pitId: text('pitId'),
       sirId: text('sirId'),
       bargingNo: text('bargingNo'),
-      sequenceNo: number('sequenceNo'),
+      sequenceNo: sequenceNo is num || sequenceNo is String
+          ? '$sequenceNo'
+          : null,
       sampleNo: number('sampleNo'),
       sackCount: number('sackCount'),
     );

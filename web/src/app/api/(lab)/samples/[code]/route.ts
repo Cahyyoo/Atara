@@ -3,6 +3,7 @@ import { jsonSuccess, jsonError } from "@/core/lib/http/api-response";
 import { route } from "@/core/lib/http/api-route";
 import { can } from "@/core/lib/auth/permissions";
 import { toLabRecordDTO } from "@/modules/lab/lib/records/lab-record";
+import { plainNumber } from "@/modules/lab/lib/samples/sample-ident";
 import { ACTIVE_SAMPLE } from "@/modules/lab/lib/samples/soft-delete";
 import { hidesSampleIdent, visibleLabRecord, type VisibleLabRecord } from "@/modules/lab/lib/settings/ident-visibility";
 
@@ -66,8 +67,10 @@ export const GET = route<{ code: string }>({ capability: "viewDashboard" }, asyn
   // told that one exists, which is what the scan rules turn on.
   const hide = await hidesSampleIdent(session);
   const labRecord = sample.labRecord ? visibleLabRecord(toLabRecordDTO(sample.labRecord), hide) : null;
+  const view = labRecord && !can(session, "readLabRecords") ? identityView(labRecord) : labRecord;
   return jsonSuccess({
     ...sample,
-    labRecord: labRecord && !can(session, "readLabRecords") ? identityView(labRecord) : labRecord,
+    // A phone from before the sample number could be text reads only a number.
+    labRecord: view && { ...view, sequenceNo: plainNumber(labRecord!.sequenceNo) },
   });
 });

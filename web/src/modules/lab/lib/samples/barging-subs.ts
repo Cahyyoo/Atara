@@ -77,8 +77,8 @@ export function numberBargingKeys(keys: readonly string[]): string[] {
     if (!key.trimEnd().endsWith(")")) return null;
     const { base, code } = normalizeSampleKey(key);
     const match = GROUP_CODE.exec(code ?? "");
-    // The non-production code stands second, or third after a rock type.
-    if (!match || !base.split("/").slice(1, 3).includes(BARGING_CODE)) return null;
+    // The non-production code stands third, or sooner without a place or rock type.
+    if (!match || !base.split("/").slice(0, 3).includes(BARGING_CODE)) return null;
     return { slot: `${base}|${match[1]}`, group: match[1], number: match[2] ? Number(match[2]) : null };
   });
 

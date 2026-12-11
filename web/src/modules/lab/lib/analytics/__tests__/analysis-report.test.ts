@@ -72,7 +72,7 @@ describe("arrangeReport", () => {
   });
 
   it("puts samples without an identity in batches of their own", () => {
-    const base = { placeId: "p", rockTypeId: "r", nonProdId: null, sirId: "s", pitId: "t", bargingNo: "B78", sequenceNo: 779 };
+    const base = { placeId: "p", rockTypeId: "r", nonProdId: null, sirId: "s", pitId: "t", bargingNo: "B78", sequenceNo: "779" };
     expect(batchKey({ id: "x", ...base })).toBe(batchKey({ id: "y", ...base, bargingNo: " b78 " }));
     expect(batchKey({ id: "x", ...base, sequenceNo: null })).toBe("single:x");
   });

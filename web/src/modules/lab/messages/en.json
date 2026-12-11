@@ -213,7 +213,7 @@
       "sampleNo": "Quality No.",
       "sackCount": "Sacks",
       "preview": "Sample ID that will be stored",
-      "incomplete": "Fill in Place to compose a Sample ID.",
+      "incomplete": "Fill in at least one of Place, Ore Class, Non-Production Code, Sir or Pit.",
       "followsParent": "A sub-sample has its sample's identity. Change it on the sample."
     },
     "sampleIdent": "Sample ID",

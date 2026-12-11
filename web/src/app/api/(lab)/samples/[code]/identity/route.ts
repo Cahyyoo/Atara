@@ -15,6 +15,14 @@ import { createSubs, normalizeSubCode, syncBargingSubs, syncSubs } from "@/modul
 import { assignLabCodes } from "@/modules/lab/lib/samples/lab-code-assign";
 import { invalidateAnalytics } from "@/modules/lab/lib/analytics/analytics-cache";
 import { enqueueOdooSync } from "@/modules/lab/lib/odoo/odoo-queue";
+import { plainNumber } from "@/modules/lab/lib/samples/sample-ident";
+import type { LabRecordDTO } from "@/modules/lab/types";
+
+/**
+ * A phone from before the sample number could be text reads only a number
+ * there: "919" as text would show as empty, and be wiped by its next save.
+ */
+const forPhone = (record: LabRecordDTO) => ({ ...record, sequenceNo: plainNumber(record.sequenceNo) });
 
 /**
  * The identity as it stands, for the form that fills it in. Always whole: the
@@ -37,7 +45,7 @@ export const GET = route<{ code: string }>({ capability: "editSampleIdentity" },
     sampleIdent: sample.labRecord.sampleIdent,
     // The sub-samples it already has, ticked on the form.
     subs: sample.labRecord.subs.map((sub) => sub.subCode),
-    labRecord: toLabRecordDTO(sample.labRecord),
+    labRecord: forPhone(toLabRecordDTO(sample.labRecord)),
   });
 });
 
@@ -118,7 +126,7 @@ export const PATCH = route<{ code: string }>(
       sampleIdent: result.sampleIdent,
       changed: result.changed,
       clash: result.clash,
-      labRecord: toLabRecordDTO(result.record),
+      labRecord: forPhone(toLabRecordDTO(result.record)),
     });
   }
 );

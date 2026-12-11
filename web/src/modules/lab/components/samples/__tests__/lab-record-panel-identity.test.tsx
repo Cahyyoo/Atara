@@ -70,7 +70,7 @@ describe("LabRecordIdentity", () => {
         sirId: "sir-1",
         pitId: "pit-1",
         bargingNo: "B.489",
-        sequenceNo: 11,
+        sequenceNo: "11",
         sampleNo: 1,
         sackCount: 18,
       })

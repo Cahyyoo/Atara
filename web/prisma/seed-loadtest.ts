@@ -166,7 +166,7 @@ async function main() {
       sir: sirs.length ? rng.pick(sirs).code : null,
       pit: pits.length ? rng.pick(pits).code : null,
       bargingNo: `B${barging}`,
-      sequenceNo: index,
+      sequenceNo: String(index),
       sampleNo,
       sackCount,
     });
@@ -178,7 +178,7 @@ async function main() {
       sequence: shiftSeq,
       placeId: place.id,
       bargingNo: `B${barging}`,
-      sequenceNo: index,
+      sequenceNo: String(index),
       sampleNo,
       sackCount,
       sampleIdent: ident,

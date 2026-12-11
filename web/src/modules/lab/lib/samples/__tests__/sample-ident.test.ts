@@ -7,6 +7,7 @@ import {
   sampleIdentForms,
   searchIdentForms,
   legacyKeyReadings,
+  plainNumber,
   type SampleIdentParts,
 } from "@/modules/lab/lib/samples/sample-ident";
 
@@ -89,11 +90,28 @@ describe("composeSampleIdent", () => {
     }
   });
 
-  // The place is the one part that is not optional, so this is the only way to
-  // end up with no id while something is filled in.
-  it("composes nothing without a place, however much else is known", () => {
-    expect(composeSampleIdent({ ...COMPLETE, place: null })).toBeNull();
-    expect(composeSampleIdent({ ...COMPLETE, place: "  " })).toBeNull();
+  it("does without a place, so long as one of the other four is known", () => {
+    expect(composeSampleIdent({ ...COMPLETE, place: null })).toBe("LIM 3/A4/42/919.3/12");
+    const rest = { place: "  ", sequenceNo: 919 };
+    expect(composeSampleIdent({ ...rest, rockType: "lim" })).toBe("LIM/919");
+    expect(composeSampleIdent({ ...rest, nonProd: "BG" })).toBe("BG/919");
+    expect(composeSampleIdent({ ...rest, sir: "3" })).toBe("3/919");
+    expect(composeSampleIdent({ ...rest, pit: "A4" })).toBe("A4/919");
+    expect(composeSampleIdent({ pit: "A4" })).toBe("A4");
+  });
+
+  it("composes nothing without any of the five, however much else is known", () => {
+    expect(composeSampleIdent({ bargingNo: "42", sequenceNo: 919, sampleNo: 3, sackCount: 12 })).toBeNull();
+    expect(composeSampleIdent({ ...COMPLETE, place: null, rockType: " ", sir: "", pit: null })).toBeNull();
+  });
+
+  it("takes a sample number written as text, without what separates parts", () => {
+    expect(composeSampleIdent({ ...COMPLETE, sequenceNo: "919" })).toBe("MOL LIM 3/A4/42/919.3/12");
+    expect(composeSampleIdent({ ...COMPLETE, sequenceNo: "a12-b" })).toBe("MOL LIM 3/A4/42/A12-B.3/12");
+    expect(composeSampleIdent({ ...COMPLETE, sequenceNo: " a 1/2 (x) ", sampleNo: null })).toBe("MOL LIM 3/A4/42/A12X/12");
+    for (const blank of ["", "  ", "/", "()"]) {
+      expect(composeSampleIdent({ ...COMPLETE, sequenceNo: blank }), blank).toBe("MOL LIM 3/A4/42/3/12");
+    }
   });
 
   it("composes nothing at all from an empty identity", () => {
@@ -266,6 +284,7 @@ describe("a composed id is always one of its key's forms", () => {
     sackCount: 12,
   };
   const OPTIONAL = [
+    "place",
     "rockType",
     "nonProd",
     "sir",
@@ -275,19 +294,29 @@ describe("a composed id is always one of its key's forms", () => {
     "sampleNo",
     "sackCount",
   ] as const;
+  /** Without any of these there is no id to check. */
+  const NAMING = ["place", "rockType", "nonProd", "sir", "pit"] as const;
 
   it("holds for every combination of parts that can be left out", () => {
-    // Every subset of the eight optional parts: 256 identities, the place
-    // always kept because without it there is no id to check.
+    // Every subset of the nine parts that leaves an id at all.
     for (let mask = 0; mask < 1 << OPTIONAL.length; mask += 1) {
       const parts: SampleIdentParts = { ...PARTS };
       for (const [index, field] of OPTIONAL.entries()) {
         if (mask & (1 << index)) parts[field] = null;
       }
+      if (NAMING.every((field) => parts[field] === null)) continue;
 
       const ident = composeSampleIdent(parts);
       expect(ident, JSON.stringify(parts)).not.toBeNull();
       expect(sampleIdentForms(normalizeSampleKey(ident!).base), ident!).toContain(ident);
     }
+  });
+});
+
+describe("plainNumber", () => {
+  it("is the number where the text is one, and the text where it is not", () => {
+    expect(["919", "0"].map(plainNumber)).toEqual([919, 0]);
+    for (const text of ["A12", "007", "919.3", "-1", "", "12345678901"]) expect(plainNumber(text)).toBe(text);
+    expect(plainNumber(null)).toBeNull();
   });
 });

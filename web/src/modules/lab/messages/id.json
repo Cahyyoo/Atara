@@ -213,7 +213,7 @@
       "sampleNo": "No Quality",
       "sackCount": "Jumlah Karung",
       "preview": "Sample ID yang akan tersimpan",
-      "incomplete": "Isi Tempat untuk menyusun Sample ID.",
+      "incomplete": "Isi minimal satu: Tempat, Ore Class, Kode Non-Produksi, Sir, atau Lokasi Pit.",
       "followsParent": "Sub sampel mengikuti identitas sampel induknya. Ubah di sampel induk."
     },
     "sampleIdent": "Sample ID",

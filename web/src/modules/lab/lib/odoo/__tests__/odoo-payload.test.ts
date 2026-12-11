@@ -22,7 +22,7 @@ function record(overrides: Partial<OdooRecordSource> = {}): OdooRecordSource {
     subCode: null,
     sampleIdent: "MOL-BRG01-001",
     bargingNo: "BRG01",
-    sequenceNo: 3,
+    sequenceNo: "3",
     sampleNo: 1,
     sackCount: 12,
     measurementMethod: null,
@@ -69,6 +69,12 @@ describe("a lab record for Odoo", () => {
       atara_updated_at: "2026-11-25 09:00:00",
       active: true,
     });
+  });
+
+  it("sends the sample number as a number, and none where the lab wrote text", () => {
+    expect(toOdooRow(record({ sequenceNo: "919" })).sequence_no).toBe(919);
+    expect(toOdooRow(record({ sequenceNo: "A12" })).sequence_no).toBeNull();
+    expect(toOdooRow(record({ sequenceNo: null })).sequence_no).toBeNull();
   });
 
   it("gives a sub-sample its parent's sample and a link to the parent", () => {

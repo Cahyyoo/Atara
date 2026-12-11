@@ -60,9 +60,8 @@ class SampleIdentityScreen extends ConsumerStatefulWidget {
 
 enum _LoadState { loading, error, loaded }
 
-/// The four typed parts, with the bound each is checked against.
+/// The typed parts that are numbers, with the bound each is checked against.
 enum _NumberField {
-  sequenceNo(999999),
   sampleNo(999999),
   sackCount(99999);
 
@@ -81,6 +80,9 @@ class _SampleIdentityScreenState extends ConsumerState<SampleIdentityScreen> {
 
   final Map<MasterKind, String?> _picked = {};
   final _barging = TextEditingController();
+
+  /// "No Sample": text, though mostly a number.
+  final _sequence = TextEditingController();
   final Map<_NumberField, TextEditingController> _numbers = {
     for (final field in _NumberField.values) field: TextEditingController(),
   };
@@ -108,6 +110,7 @@ class _SampleIdentityScreenState extends ConsumerState<SampleIdentityScreen> {
   void initState() {
     super.initState();
     _barging.addListener(_changed);
+    _sequence.addListener(_changed);
     for (final controller in _numbers.values) {
       controller.addListener(_changed);
     }
@@ -118,6 +121,7 @@ class _SampleIdentityScreenState extends ConsumerState<SampleIdentityScreen> {
   void dispose() {
     _debounce?.cancel();
     _barging.dispose();
+    _sequence.dispose();
     for (final controller in _numbers.values) {
       controller.dispose();
     }
@@ -152,8 +156,7 @@ class _SampleIdentityScreenState extends ConsumerState<SampleIdentityScreen> {
         ..[MasterKind.sir] = identity.sirId
         ..[MasterKind.pit] = identity.pitId;
       _barging.text = identity.bargingNo ?? '';
-      _numbers[_NumberField.sequenceNo]!.text =
-          identity.sequenceNo?.toString() ?? '';
+      _sequence.text = identity.sequenceNo ?? '';
       _numbers[_NumberField.sampleNo]!.text =
           identity.sampleNo?.toString() ?? '';
       _numbers[_NumberField.sackCount]!.text =
@@ -202,6 +205,7 @@ class _SampleIdentityScreenState extends ConsumerState<SampleIdentityScreen> {
   SampleIdentity? get _current {
     if (!_isValid || _initial == null) return null;
     final barging = _barging.text.trim();
+    final sequence = _sequence.text.trim();
     return SampleIdentity(
       labRecordId: _initial!.labRecordId,
       labCode: _initial!.labCode,
@@ -211,7 +215,7 @@ class _SampleIdentityScreenState extends ConsumerState<SampleIdentityScreen> {
       sirId: _picked[MasterKind.sir],
       pitId: _picked[MasterKind.pit],
       bargingNo: barging.isEmpty ? null : barging,
-      sequenceNo: _numberOf(_NumberField.sequenceNo),
+      sequenceNo: sequence.isEmpty ? null : sequence,
       sampleNo: _numberOf(_NumberField.sampleNo),
       sackCount: _numberOf(_NumberField.sackCount),
     );
@@ -406,7 +410,7 @@ class _SampleIdentityScreenState extends ConsumerState<SampleIdentityScreen> {
             sir: code(MasterKind.sir),
             pit: code(MasterKind.pit),
             bargingNo: _barging.text,
-            sequenceNo: _numberOf(_NumberField.sequenceNo),
+            sequenceNo: _sequence.text,
             sampleNo: _numberOf(_NumberField.sampleNo),
             sackCount: _numberOf(_NumberField.sackCount),
           )
@@ -422,8 +426,11 @@ class _SampleIdentityScreenState extends ConsumerState<SampleIdentityScreen> {
     };
 
     final clash = _check?.clashSampleCode;
+    // A sample identified back when an id needed a place may have the parts of
+    // one and no id yet: saving it as it is is what gives it one.
+    final hasChanges = _isDirty || (_initialIdent == null && preview != null);
     final canSave =
-        _isDirty && _isValid && !_isChecking && clash == null && !_isSaving;
+        hasChanges && _isValid && !_isChecking && clash == null && !_isSaving;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(
@@ -479,8 +486,9 @@ class _SampleIdentityScreenState extends ConsumerState<SampleIdentityScreen> {
             ),
             _FieldRow(
               label: l10n.identitySequenceNo,
-              controller: _numbers[_NumberField.sequenceNo]!,
-              hasError: _numberOf(_NumberField.sequenceNo) == _invalid,
+              controller: _sequence,
+              hasError: false,
+              keyboardType: TextInputType.text,
             ),
             _FieldRow(
               label: l10n.identitySampleNo,
@@ -523,7 +531,7 @@ class _SampleIdentityScreenState extends ConsumerState<SampleIdentityScreen> {
               padding: const EdgeInsets.all(AppSpacing.lg),
               child: preview == null
                   ? Text(
-                      l10n.sampleIdNeedsPlace,
+                      l10n.sampleIdNeedsPart,
                       style: AppText.subhead.copyWith(
                         color: palette.secondaryLabel,
                       ),
@@ -553,7 +561,7 @@ class _SampleIdentityScreenState extends ConsumerState<SampleIdentityScreen> {
             tone: palette.neutral,
             title: l10n.sampleIdChecking,
           )
-        else if (!_isDirty)
+        else if (!hasChanges)
           ToneBanner(
             dense: true,
             icon: CupertinoIcons.info_circle,

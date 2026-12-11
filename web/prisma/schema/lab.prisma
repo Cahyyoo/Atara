@@ -198,7 +198,8 @@ model LabRecord {
   sir      MasterOption? @relation("LabRecordSir", fields: [sirId], references: [id])
 
   bargingNo  String? @map("barging_no")
-  sequenceNo Int?    @map("sequence_no")
+  /// Text, though mostly a number: some samples go by "A12" or "919-B".
+  sequenceNo String? @map("sequence_no") @db.VarChar(32)
   sampleNo   Int?    @map("sample_no")
   sackCount  Int?    @map("sack_count")
 

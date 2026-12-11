@@ -94,7 +94,7 @@ describe.skipIf(!reachable)("the moisture-content weighing and the analysis form
           sequence: (Date.now() % 100_000) * 100 + sampleNo,
           placeId,
           bargingNo: tag,
-          sequenceNo: 779,
+          sequenceNo: "779",
           sampleNo,
           sampleIdent: ident,
           sio2: 33.02,

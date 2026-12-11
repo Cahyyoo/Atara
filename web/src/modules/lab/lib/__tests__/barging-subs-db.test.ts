@@ -83,7 +83,7 @@ describe.skipIf(!reachable)("sub-samples made with the identity", () => {
     placeId,
     nonProdId,
     bargingNo: tag,
-    sequenceNo: sample.no,
+    sequenceNo: String(sample.no),
   });
   /** A barging sample with its nine subs. */
   async function barging() {
@@ -185,11 +185,12 @@ describe.skipIf(!reachable)("sub-samples made with the identity", () => {
       expect(await codesOf(sample.id)).toEqual(NINE);
     });
 
-    it("wait for a Sample ID", async () => {
+    it("are made without a place, which a Sample ID does not need", async () => {
       const sample = await barcode();
-      await identity(sample.code, { nonProdId: bargingId });
-      expect(await codesOf(sample.id)).toEqual([]);
-      await identity(sample.code, parts(sample));
+      await identity(sample.code, { ...parts(sample), placeId: null });
+      const title = await prisma.labRecord.findUniqueOrThrow({ where: { id: sample.id } });
+      expect(title.sampleIdent).toMatch(/^BG\//);
+      expect(title.labCode).not.toBeNull();
       expect(await codesOf(sample.id)).toEqual(NINE);
     });
 

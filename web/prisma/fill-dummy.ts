@@ -121,7 +121,7 @@ async function main() {
         sirId: rng.pick(sirs).id,
         pitId: rng.pick(pits).id,
         bargingNo: `${(barging += rng.int(1, 9))}`,
-        sequenceNo: rng.int(100, 9999),
+        sequenceNo: String(rng.int(100, 9999)),
       };
       batch.forEach((record, index) => {
         const parts = {

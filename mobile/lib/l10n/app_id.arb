@@ -394,7 +394,7 @@
   "fillSampleId": "Isi Sample ID",
   "editSampleId": "Ubah Sample ID",
   "sampleIdPreviewTitle": "Sample ID yang akan tersimpan",
-  "sampleIdNeedsPlace": "Isi Tempat untuk menyusun Sample ID.",
+  "sampleIdNeedsPart": "Isi minimal satu: Tempat, Ore Class, Kode Non-Produksi, Sir, atau Lokasi Pit.",
   "sampleIdWas": "Sebelumnya: {ident}",
   "@sampleIdWas": {
     "placeholders": {

@@ -103,6 +103,12 @@ describe.skipIf(!reachable)("filling in a sample's identity by barcode", () => {
     expect(audit?.changes).toMatchObject({ sampleIdent: { from: null, to: `MOL/${tag}/7` } });
   });
 
+  it("takes a sample number written as text", async () => {
+    const response = await patch(`${tag}-2`, { placeId, bargingNo: tag, sequenceNo: "a12" });
+    expect(response.status).toBe(200);
+    expect((await response.json()).data.labRecord).toMatchObject({ sampleIdent: `MOL/${tag}/A12`, sequenceNo: "a12" });
+  });
+
   it("names the sample that already holds an id, on a dry run and on a save", async () => {
     const identity = { placeId, bargingNo: tag, sequenceNo: 7 };
     const dry = await patch(`${tag}-2`, { ...identity, dryRun: true });
