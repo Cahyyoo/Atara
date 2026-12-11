@@ -18,8 +18,9 @@ export const ACTIVE_SAMPLE_RELATION = {
 
 /**
  * The same rule for a record that may be a sub-sample: a sub has no sample of
- * its own and lives exactly as long as its parent's does. Kept under `AND` so
- * it can sit beside another `OR` on the same where.
+ * its own and lives exactly as long as its parent's does, and a control
+ * reading has none at all. Kept under `AND` so it can sit beside another `OR`
+ * on the same where.
  */
 export const ACTIVE_LAB_RECORD = {
   AND: [
@@ -27,6 +28,7 @@ export const ACTIVE_LAB_RECORD = {
       OR: [
         { sample: { is: ACTIVE_SAMPLE } },
         { parentId: { not: null }, parent: { is: { sample: { is: ACTIVE_SAMPLE } } } },
+        { controlIdent: { not: null } },
       ],
     },
   ],

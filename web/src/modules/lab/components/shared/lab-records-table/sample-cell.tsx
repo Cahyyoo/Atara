@@ -148,12 +148,17 @@ export function SampleCell({
           remember later.
         */}
         <span className="flex flex-wrap items-center gap-x-1.5">
-          <Link
-            href={samplePath(record.sample.sampleCode)}
-            className="font-medium text-primary [overflow-wrap:anywhere] hover:underline"
-          >
-            {record.sample.sampleCode}
-          </Link>
+          {record.controlIdent ? (
+            // A reference sample has no page to open.
+            <span className="font-medium [overflow-wrap:anywhere]">{record.controlIdent}</span>
+          ) : (
+            <Link
+              href={samplePath(record.sample.sampleCode)}
+              className="font-medium text-primary [overflow-wrap:anywhere] hover:underline"
+            >
+              {record.sample.sampleCode}
+            </Link>
+          )}
           {(record.subs?.length ?? 0) > 0 ? (
             <span className="rounded-full bg-muted px-1.5 text-[11px] leading-4 text-muted-foreground">
               {t("subs.count", { count: record.subs!.length })}
@@ -164,7 +169,11 @@ export function SampleCell({
             onClick={() => onHistory(record)}
           />
         </span>
-        <Codes record={record} />
+        {record.controlIdent ? (
+          <span className="text-xs text-muted-foreground">{t("control")}</span>
+        ) : (
+          <Codes record={record} />
+        )}
       </div>
       </div>
       )}

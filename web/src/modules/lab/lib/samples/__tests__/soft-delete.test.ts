@@ -54,7 +54,12 @@ describe("the raw analytics window", () => {
 
 describe("buildLabRecordWhere", () => {
   it("hides deleted samples from the ordinary list", () => {
-    expect(buildLabRecordWhere({})).toEqual({ parentId: null, sample: { is: { deletedAt: null } } });
+    // A control reading has no sample to be deleted.
+    expect(buildLabRecordWhere({})).toEqual({
+      parentId: null,
+      OR: [{ sample: { is: { deletedAt: null } } }, { controlIdent: { not: null } }],
+    });
+    expect(buildLabRecordWhere({ controls: false })).toEqual({ parentId: null, sample: { is: { deletedAt: null } } });
   });
 
   // One or the other, never mixed: a list holding both would need a column to
@@ -74,7 +79,7 @@ describe("buildLabRecordWhere", () => {
   it("keeps the deleted filter while searching by code", () => {
     const where = buildLabRecordWhere({ search: "SMPL-2026" });
 
-    expect(where.sample).toEqual({ is: { deletedAt: null } });
+    expect(where.OR).toContainEqual({ sample: { is: { deletedAt: null } } });
     const search = (where.AND as { OR?: unknown[] }[])[0].OR;
     expect(search).toContainEqual({ sample: { is: { sampleCode: { contains: "SMPL-2026" } } } });
   });
@@ -82,7 +87,7 @@ describe("buildLabRecordWhere", () => {
   it("still applies the other filters alongside it", () => {
     const where = buildLabRecordWhere({ placeId: "place-1", shiftDate: "2026-09-20" });
 
-    expect(where.sample).toEqual({ is: { deletedAt: null } });
+    expect(where.OR).toContainEqual({ sample: { is: { deletedAt: null } } });
     expect(where.placeId).toBe("place-1");
     expect(where.shiftDate).toBeInstanceOf(Date);
   });

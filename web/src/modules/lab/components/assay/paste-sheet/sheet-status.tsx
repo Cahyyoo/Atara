@@ -42,7 +42,8 @@ export function StatusMark({
     return pending ? <span aria-hidden className="skeleton-sheen inline-block size-3.5 rounded-full bg-muted" /> : null;
   }
   const { icon: Icon, className } = MARKS[verdict.status];
-  const label = verdict.message ? `${t(verdict.status)}: ${verdict.message}` : t(verdict.status);
+  const name = t(verdict.control && verdict.status === "create" ? "control" : verdict.status);
+  const label = verdict.message ? `${name}: ${verdict.message}` : name;
   return <Icon role="img" aria-label={label} title={label} className={cn("size-4 shrink-0", className)} />;
 }
 
@@ -75,16 +76,18 @@ export function DuplicateMark({ lines, samples }: { lines?: number[]; samples?: 
 /** What the sheet would do, counted, above it. */
 export function SheetSummary({ summary }: { summary: ImportPreviewDTO["summary"] }) {
   const t = useTranslations("assay.paste");
+  const newSubs = summary.create - (summary.control ?? 0);
   const chips: { key: string; text: string; tone: string }[] = [
     { key: "update", text: t("toUpdate", { count: summary.update }), tone: "text-emerald-700 dark:text-emerald-300" },
-    { key: "create", text: t("toCreate", { count: summary.create }), tone: "text-primary" },
+    { key: "create", text: t("toCreate", { count: newSubs }), tone: "text-primary" },
+    { key: "control", text: t("toControl", { count: summary.control ?? 0 }), tone: "text-primary" },
     { key: "overwrite", text: t("toOverwrite", { count: summary.overwrite }), tone: "text-amber-700 dark:text-amber-300" },
     { key: "duplicate", text: t("toDuplicate", { count: summary.duplicate }), tone: "text-amber-700 dark:text-amber-300" },
     { key: "unchanged", text: t("unchanged", { count: summary.unchanged }), tone: "text-muted-foreground" },
     { key: "unknown", text: t("unknown", { count: summary.unknown }), tone: "text-amber-700 dark:text-amber-300" },
     { key: "invalid", text: t("invalid", { count: summary.invalid }), tone: "text-destructive" },
   ];
-  const counts: Record<string, number> = { ...summary };
+  const counts: Record<string, number> = { ...summary, create: newSubs };
   return (
     <ul className="flex flex-wrap gap-1.5" aria-live="polite">
       <li className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium">{t("rowsRead", { count: summary.total })}</li>

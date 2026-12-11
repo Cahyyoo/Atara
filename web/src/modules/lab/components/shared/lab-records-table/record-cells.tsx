@@ -39,7 +39,8 @@ export function RecordCells({
     if (key === "status") {
       // A sub-sample is a fraction of its sample, with no barcode or scans of
       // its own: it has no status to show, and borrowing its sample's misleads.
-      if (record.parentId) {
+      // Nor has a control reading, which is of no sample at all.
+      if (record.parentId || record.controlIdent) {
         return (
           <TableCell key={key} className="text-muted-foreground/60">
             —

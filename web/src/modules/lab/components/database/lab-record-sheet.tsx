@@ -57,15 +57,17 @@ export function LabRecordSheet({
           <>
             <DialogHeader className="sticky top-0 z-10 gap-1 border-b bg-popover px-5 pt-5 pb-4">
               <DialogTitle className="font-mono text-base">{record.sample.sampleCode}</DialogTitle>
-              <DialogDescription className="font-mono text-xs">{record.labCode ?? tSamples("labCodePending")}</DialogDescription>
-              <div className="flex flex-wrap items-center gap-2 pt-1">
-                <StatusBadge status={record.sample.status} />
-                <span className="text-xs text-muted-foreground">
-                  {record.sample.currentStage
-                    ? stageLabel(tStages, record.sample.currentStage.key, record.sample.currentStage.name)
-                    : tSamples("notStarted")}
-                </span>
-              </div>
+              <DialogDescription className="font-mono text-xs">{record.controlIdent ? t("control") : (record.labCode ?? tSamples("labCodePending"))}</DialogDescription>
+              {record.controlIdent ? null : (
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  <StatusBadge status={record.sample.status} />
+                  <span className="text-xs text-muted-foreground">
+                    {record.sample.currentStage
+                      ? stageLabel(tStages, record.sample.currentStage.key, record.sample.currentStage.name)
+                      : tSamples("notStarted")}
+                  </span>
+                </div>
+              )}
             </DialogHeader>
 
             <div className="flex flex-col gap-5 px-5 py-4">
@@ -151,13 +153,15 @@ export function LabRecordSheet({
                   {tCommon("edit")}
                 </Button>
               ) : null}
-              <Link
-                href={samplePath(record.sample.sampleCode)}
-                className={cn(buttonVariants({ variant: "outline" }), "flex-1 gap-2")}
-              >
-                <IoOpenOutline className="size-4" />
-                {t("sheet.openSample")}
-              </Link>
+              {record.controlIdent ? null : (
+                <Link
+                  href={samplePath(record.sample.sampleCode)}
+                  className={cn(buttonVariants({ variant: "outline" }), "flex-1 gap-2")}
+                >
+                  <IoOpenOutline className="size-4" />
+                  {t("sheet.openSample")}
+                </Link>
+              )}
             </div>
           </>
         ) : null}

@@ -87,7 +87,8 @@ async function exportLabRecords(request: NextRequest) {
       sort: searchParams.get("sort") ?? undefined,
       order: searchParams.get("order") ?? undefined,
     });
-    const where = buildLabRecordWhere(query);
+    // The form reports the mine's samples; a control reading is not one.
+    const where = buildLabRecordWhere({ ...query, controls: false });
 
     // The limit is on rows, and with subs a parent can bring several.
     const total =

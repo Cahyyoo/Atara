@@ -214,6 +214,7 @@
       "sackCount": "Sacks",
       "preview": "Sample ID that will be stored",
       "incomplete": "Fill in at least one of Place, Ore Class, Non-Production Code, Sir or Pit.",
+      "control": "An XRF control reading has no sample identity.",
       "followsParent": "A sub-sample has its sample's identity. Change it on the sample."
     },
     "sampleIdent": "Sample ID",
@@ -326,6 +327,7 @@
       "firstMatchingSelected": "The first {count} of {total} records that match are selected.",
       "clear": "Clear selection"
     },
+    "control": "XRF control",
     "identCta": {
       "title": "{count, plural, one {# barcode has} other {# barcodes have}} no Sample ID yet.",
       "hint": "Fill in their place, pit and the rest in one go.",
@@ -334,10 +336,10 @@
     },
     "subs": {
       "label": "Sub-sample ({code})",
-      "remove": "Remove {count, plural, one {sub-sample} other {# sub-samples}}",
+      "remove": "Remove {count, plural, one {sub-sample / control reading} other {# sub-samples / control readings}}",
       "removeShort": "Remove",
-      "removeConfirmTitle": "Remove {count, plural, one {this sub-sample} other {these # sub-samples}}?",
-      "removeConfirmBody": "A sub-sample and its results are deleted for good. Its sample stays, and keeps a note of the removal in its history.",
+      "removeConfirmTitle": "Remove {count, plural, one {this sub-sample / control reading} other {these # sub-samples / control readings}}?",
+      "removeConfirmBody": "Sub-samples, control readings and their results are deleted for good. The sample of a sub-sample stays, and keeps a note of the removal in its history.",
       "exportOption": "Include sub-samples",
       "filter": {
         "label": "Samples",
@@ -468,7 +470,8 @@
         "unchanged": "Unchanged",
         "unknown": "Not found — skipped",
         "invalid": "Not valid",
-        "create": "New sub-sample"
+        "create": "New sub-sample",
+        "control": "New XRF control reading"
       },
       "previewTruncated": "Showing {shown} of {total} rows.",
       "ready": "{count} row(s) ready to save",
@@ -489,6 +492,7 @@
       },
       "downloadTemplate": "Download a blank template",
       "toCreate": "{count, plural, one {# new sub-sample} other {# new sub-samples}}",
+      "toControl": "{count, plural, one {# XRF control reading} other {# XRF control readings}}",
       "toOverwrite": "{count, plural, one {# row replaces} other {# rows replace}} earlier results",
       "subOf": "Sub-sample ({code})",
       "overwrites": "{count, plural, one {replaces # earlier result} other {replaces # earlier results}}",

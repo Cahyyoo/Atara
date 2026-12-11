@@ -165,7 +165,7 @@ export function LabRecordsTable({
           total={total}
           pageCount={records.length}
           onBulkIdentity={() =>
-            dialogs.openBulkIdentity(selection.selectionInTableOrder.filter((record) => !record.parentId))
+            dialogs.openBulkIdentity(selection.selectionInTableOrder.filter((record) => !record.parentId && !record.controlIdent))
           }
           onClear={clearSelection}
           onConfirm={removal.setConfirming}

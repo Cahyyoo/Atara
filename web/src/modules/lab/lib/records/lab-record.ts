@@ -20,6 +20,7 @@ export function toLabRecordDTO(record: LabRecord): LabRecordDTO {
     sequence: record.sequence,
     parentId: record.parentId,
     subCode: record.subCode,
+    controlIdent: record.controlIdent,
     ni: toNumber(record.ni),
     fe: toNumber(record.fe),
     co: toNumber(record.co),
@@ -92,14 +93,15 @@ export function buildLabRecordWhere(query: {
   deleted?: boolean;
   /** Only samples whose current stage is this far along, or further. */
   minStageOrder?: number;
+  /** False leaves the control readings out: they are no sample of the mine's. */
+  controls?: boolean;
 }): Prisma.LabRecordWhereInput {
   // One or the other, never both at once: a list mixing live and deleted
   // rows would need a column to tell them apart and a rule for every
   // action offered on them.
   // Pages hold the parent records; each brings its sub-samples along, so a
   // filter that a sub matches still finds the parent it is listed under.
-  const where: Prisma.LabRecordWhereInput = {
-    parentId: null,
+  const sample: Prisma.LabRecordWhereInput = {
     sample: {
       is: {
         deletedAt: query.deleted ? { not: null } : null,
@@ -108,6 +110,15 @@ export function buildLabRecordWhere(query: {
           : {}),
       },
     },
+    ...(query.ident ? { sampleIdent: query.ident === "missing" ? null : { not: null } } : {}),
+  };
+  // Control readings are listed among the samples, though they have no barcode
+  // to be deleted, stage to be at, or identity to be filled in.
+  const where: Prisma.LabRecordWhereInput = {
+    parentId: null,
+    ...(query.controls === false || query.deleted || query.ident === "missing"
+      ? sample
+      : { OR: [sample, { controlIdent: { not: null } }] }),
   };
   const and: Prisma.LabRecordWhereInput[] = [];
 
@@ -126,6 +137,7 @@ export function buildLabRecordWhere(query: {
       OR: [
         ...own,
         { sample: { is: { sampleCode: { contains: query.search } } } },
+        { controlIdent: { contains: query.search } },
         { subs: { some: { OR: own } } },
       ],
     });
@@ -152,9 +164,6 @@ export function buildLabRecordWhere(query: {
     // A barging title never has an Ni of its own: it waits while a sub does.
     const own = query.results === "missing" ? { ni, subs: { none: BARGING_SUB } } : { ni };
     and.push({ OR: [own, { subs: { some: { ni } } }] });
-  }
-  if (query.ident) {
-    where.sampleIdent = query.ident === "missing" ? null : { not: null };
   }
   if (and.length > 0) where.AND = and;
 
@@ -197,6 +206,16 @@ export function toLabRecordSampleSummary(sample: IncludedSample, leadTimeHours?:
  * table links to one.
  */
 export function toLabRecordListItem(record: IncludedRecord, leadTimes?: ReadonlyMap<string, number | null>) {
+  if (record.controlIdent) {
+    // It has no sample; the tables name a row by one, so its own name stands in.
+    const sample: ReturnType<typeof toLabRecordSampleSummary> = {
+      id: record.id,
+      sampleCode: record.controlIdent,
+      status: "PENDING",
+      currentStage: null,
+    };
+    return { ...toLabRecordDTO(record), sample, subs: [] };
+  }
   const sample = toLabRecordSampleSummary(
     record.sample!,
     leadTimes ? (leadTimes.get(record.sample!.id) ?? null) : undefined

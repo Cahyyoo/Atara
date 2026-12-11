@@ -34,7 +34,11 @@ describe("where it is enforced", () => {
 
   it("filters lab records by whether they have a Sample ID", () => {
     expect(buildLabRecordWhere({ ident: "missing" }).sampleIdent).toBeNull();
-    expect(buildLabRecordWhere({ ident: "has" }).sampleIdent).toEqual({ not: null });
+    // Beside the control readings, which have a name of their own instead.
+    expect(buildLabRecordWhere({ ident: "has" }).OR).toEqual([
+      expect.objectContaining({ sampleIdent: { not: null } }),
+      { controlIdent: { not: null } },
+    ]);
     expect(buildLabRecordWhere({}).sampleIdent).toBeUndefined();
   });
 });

@@ -57,6 +57,8 @@ export async function findAssayDuplicates<Id>(
     const found = await db.labRecord.findMany({
       where: {
         ...ACTIVE_LAB_RECORD,
+        // A reference sample is meant to read the same every time.
+        controlIdent: null,
         ...(written.length ? { id: { notIn: written } } : {}),
         OR: batch.map(([, merged]) => assayWhere(merged as Record<string, number | null>)),
       },

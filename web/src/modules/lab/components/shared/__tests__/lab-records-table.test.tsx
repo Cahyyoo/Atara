@@ -64,6 +64,8 @@ let firstSubs: unknown[] = [];
 let subDeleteCalls: unknown[] = [];
 /** How many records the filters "match"; the first page always shows RECORDS. */
 let listTotal = 2;
+/** A row listed after RECORDS, for the tests that need one. */
+let extraRows: unknown[] = [];
 let listCalls: string[] = [];
 
 /**
@@ -99,7 +101,10 @@ function stubFetch() {
           data: {
             records: all
               ? matching(Math.min(listTotal, 200))
-              : RECORDS.map((record) => (record.id === "r1" ? { ...record, subs: firstSubs } : record)),
+              : [
+                  ...RECORDS.map((record) => (record.id === "r1" ? { ...record, subs: firstSubs } : record)),
+                  ...extraRows,
+                ],
             pagination: { page: 1, pageSize: 25, total: listTotal, totalPages: Math.ceil(listTotal / 25) },
             counts: { missing: 1, present: 1 },
           },
@@ -141,6 +146,7 @@ beforeEach(() => {
   firstSubs = [];
   subDeleteCalls = [];
   listTotal = 2;
+  extraRows = [];
   listCalls = [];
   window.localStorage.clear();
   resetPersistedColumns();
@@ -478,7 +484,7 @@ describe("picking samples to enter results for (assay mode)", () => {
     expect(within(rows[2]).getByText("NKL-2026-00002")).toBeTruthy();
 
     await user.click(within(rows[1]).getByRole("checkbox", { name: "SPR.QLAB.20260918.001 (-20)" }));
-    await user.click(screen.getByRole("button", { name: "Remove sub-sample" }));
+    await user.click(screen.getByRole("button", { name: /^Remove sub-sample/ }));
     await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: en.database.subs.removeShort }));
 
     await waitFor(() => expect(subDeleteCalls).toEqual([{ ids: ["r1-sub"] }]));
@@ -548,6 +554,40 @@ describe("picking samples to enter results for (assay mode)", () => {
     expect(within(parent).getByText(en.samples.notStarted)).toBeTruthy();
     expect(within(sub).queryByText(pending)).toBeNull();
     expect(within(sub).queryByText(en.samples.notStarted)).toBeNull();
+  });
+
+  it("lists a control reading by its own name, with a dash for a status and no sample to open", async () => {
+    const user = userEvent.setup();
+    extraRows = [
+      {
+        ...RECORDS[0],
+        id: "c1",
+        sampleId: null,
+        labCode: null,
+        sampleIdent: null,
+        controlIdent: "O184",
+        wp: null,
+        sample: { id: "c1", sampleCode: "O184", status: "PENDING", currentStage: null },
+        subs: [],
+      },
+    ];
+    show(true);
+    await row();
+
+    const reading = screen.getByText("O184").closest("tr") as HTMLElement;
+    expect(within(reading).getByText(en.database.control)).toBeTruthy();
+    expect(within(reading).getByText("1.86")).toBeTruthy();
+    expect(within(reading).queryByText(en.samples.status.PENDING)).toBeNull();
+    expect(within(reading).queryByText(en.samples.notStarted)).toBeNull();
+    expect(within(reading).queryByText(en.database.sampleIdMissing)).toBeNull();
+    expect(within(reading).queryByRole("link")).toBeNull();
+
+    // Removed as a sub-sample is, never as a sample.
+    await user.click(within(reading).getByRole("checkbox"));
+    await user.click(screen.getByRole("button", { name: /^Remove sub-sample/ }));
+    await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: en.database.subs.removeShort }));
+    await waitFor(() => expect(subDeleteCalls).toEqual([{ ids: ["c1"] }]));
+    expect(deleteCalls).toEqual([]);
   });
 
   it("folds the sub-samples away again with the same arrow", async () => {

@@ -1,5 +1,6 @@
 import "server-only";
 
+import type { LabRecord } from "@prisma/client";
 import { prisma } from "@/core/lib/prisma";
 import { ASSAY_FIELDS } from "@/modules/lab/lib/records/assay";
 import { plainNumber } from "@/modules/lab/lib/samples/sample-ident";
@@ -8,8 +9,8 @@ import type { SheetRow } from "@/core/lib/sheets/xlsx";
 
 /**
  * The lab's part of the backup: every sample with its lab record (deleted
- * ones included, and marked) and its sub-samples, every stage scan, every
- * change to a result, the master lists and the stages.
+ * ones included, and marked) and its sub-samples, every reading that checks
+ * the XRF, every stage scan, every change to a result, the master lists and the stages.
  */
 export const backupSection: BackupSection = {
   counts: async () => {
@@ -25,6 +26,36 @@ export const backupSection: BackupSection = {
   sheets: () => {
     const optionCode = new Map<string, string>();
     const codeOf = (id: string | null) => (id ? (optionCode.get(id) ?? id) : null);
+    /** What a sample's row and a control reading's say alike: the lab record itself. */
+    const recordCells = (
+      record: (LabRecord & { updatedBy: { name: string } | null }) | null
+    ): SheetRow => ({
+      labCode: record?.labCode ?? null,
+      shiftDate: record ? record.shiftDate.toISOString().slice(0, 10) : null,
+      place: codeOf(record?.placeId ?? null),
+      rockType: codeOf(record?.rockTypeId ?? null),
+      nonProd: codeOf(record?.nonProdId ?? null),
+      sir: codeOf(record?.sirId ?? null),
+      pit: codeOf(record?.pitId ?? null),
+      bargingNo: record?.bargingNo ?? null,
+      sequenceNo: plainNumber(record?.sequenceNo ?? null),
+      sampleNo: record?.sampleNo ?? null,
+      sackCount: record?.sackCount ?? null,
+      sampleIdent: record?.sampleIdent ?? null,
+      ...Object.fromEntries(
+        ASSAY_FIELDS.map((field) => [field.key, num(record?.[field.key])])
+      ),
+      measurementMethod: record?.measurementMethod ?? null,
+      solutionId: record?.solutionId ?? null,
+      measurementFinished: when(record?.measurementFinished),
+      xrayInstrument: record?.xrayInstrument ?? null,
+      wp: num(record?.wp),
+      w0: num(record?.w0),
+      wd: num(record?.wd),
+      remarks: record?.remarks ?? null,
+      updatedBy: record?.updatedBy?.name ?? null,
+      updatedAt: when(record?.updatedAt),
+    });
 
     return [
       {
@@ -97,33 +128,20 @@ export const backupSection: BackupSection = {
                 createdBy: sample.createdBy.name,
                 deletedAt: when(sample.deletedAt),
                 deletedBy: sample.deletedBy?.name ?? null,
-                labCode: record?.labCode ?? null,
-                shiftDate: record ? record.shiftDate.toISOString().slice(0, 10) : null,
-                place: codeOf(record?.placeId ?? null),
-                rockType: codeOf(record?.rockTypeId ?? null),
-                nonProd: codeOf(record?.nonProdId ?? null),
-                sir: codeOf(record?.sirId ?? null),
-                pit: codeOf(record?.pitId ?? null),
-                bargingNo: record?.bargingNo ?? null,
-                sequenceNo: plainNumber(record?.sequenceNo ?? null),
-                sampleNo: record?.sampleNo ?? null,
-                sackCount: record?.sackCount ?? null,
-                sampleIdent: record?.sampleIdent ?? null,
-                ...Object.fromEntries(
-                  ASSAY_FIELDS.map((field) => [field.key, num(record?.[field.key])])
-                ),
-                measurementMethod: record?.measurementMethod ?? null,
-                solutionId: record?.solutionId ?? null,
-                measurementFinished: when(record?.measurementFinished),
-                xrayInstrument: record?.xrayInstrument ?? null,
-                wp: num(record?.wp),
-                w0: num(record?.w0),
-                wd: num(record?.wd),
-                remarks: record?.remarks ?? null,
-                updatedBy: record?.updatedBy?.name ?? null,
-                updatedAt: when(record?.updatedAt),
+                ...recordCells(record),
               };
             }
+          }
+          // Then the control readings, which are of no sample: named where its barcode would be.
+          const readings = pagedById((cursor) =>
+            prisma.labRecord.findMany({
+              ...idCursorArgs(cursor),
+              where: { controlIdent: { not: null } },
+              include: { updatedBy: { select: { name: true } } },
+            })
+          );
+          for await (const reading of readings) {
+            yield { sampleCode: reading.controlIdent, ...recordCells(reading) };
           }
         },
       },

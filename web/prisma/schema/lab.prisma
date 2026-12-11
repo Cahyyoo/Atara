@@ -162,6 +162,11 @@ model LabRecord {
   /// What sets the sub apart, as written between the brackets: "-20".
   subCode  String?     @map("sub_code") @db.VarChar(32)
 
+  /// A reading of a reference sample ("O184") that checks the XRF still reads
+  /// true (control-reading.ts): no sample, lab code or Sample ID -- only this
+  /// name and the time it was measured, which together name the reading.
+  controlIdent String? @map("control_ident") @db.VarChar(32)
+
   ni    Decimal? @db.Decimal(14, 10)
   fe    Decimal? @db.Decimal(14, 10)
   co    Decimal? @db.Decimal(14, 10)
@@ -234,6 +239,7 @@ model LabRecord {
   /// One run of numbers per shift day; SPR codes no longer split by place.
   @@unique([shiftDate, sequence])
   @@unique([parentId, subCode])
+  @@unique([controlIdent, measurementFinished])
   @@index([shiftDate])
   @@index([parentId])
   /// The paste's look-alike check (assay-duplicates.ts) reads by these first.

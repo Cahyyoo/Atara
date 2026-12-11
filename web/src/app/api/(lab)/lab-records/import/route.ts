@@ -23,6 +23,7 @@ import {
 } from "@/modules/lab/lib/records/barging-rules";
 import { enqueueOdooSync } from "@/modules/lab/lib/odoo/odoo-queue";
 import { advanceToAnalysis, touchesAssay } from "@/modules/lab/lib/stages/stage-auto";
+import { ensureControlReading, loadControlReadings, type ControlReading } from "@/modules/lab/lib/records/control-readings-server";
 
 type Values = Record<string, number | string | Date | null>;
 type DiffInput = Parameters<typeof diffLabRecord>[0];
@@ -102,6 +103,9 @@ export const POST = route({ capability: "enterResults" }, async ({ request, sess
   const keys = [...new Set(sampleKeys.filter(Boolean))];
   const resolved = new Map((keys.length ? await resolvePastedKeys(keys) : []).map((entry) => [entry.key, entry]));
 
+  // What names no sample but may be a reference sample, read to check the XRF.
+  const readings = await loadControlReadings(read.sheet, sampleKeys, (key) => resolved.get(key)?.status === "unknown");
+
   // Barging titles take no results; their sub-samples take none like another's.
   const bargingId = await bargingOptionId();
   const titles = await bargingTitleIds(
@@ -118,6 +122,8 @@ export const POST = route({ capability: "enterResults" }, async ({ request, sess
   const toApply: {
     recordId: string | null;
     sub: { parentId: string; code: string } | null;
+    /** A control reading not stored yet. */
+    control?: ControlReading;
     values: Values;
     changes: Record<string, LabRecordChange>;
     overwrites: boolean;
@@ -144,19 +150,23 @@ export const POST = route({ capability: "enterResults" }, async ({ request, sess
       });
       return;
     }
-    if (!match || match.status === "unknown") {
-      preview.push({
-        line,
-        labCode: key,
-        status: "unknown",
-        changes: {},
-        message: `No sample with this ${noun}.`,
-        field: "sampleIdent",
-      });
+    // A reference sample's name alone does not say which reading this is:
+    // without the time it was measured it is a name like any other.
+    const reading = readings.at(index);
+    const unknown: ImportPreviewRow = {
+      line,
+      labCode: key,
+      status: "unknown",
+      changes: {},
+      message: `No sample with this ${noun}.`,
+      field: "sampleIdent",
+    };
+    if (!match || (match.status === "unknown" && !reading)) {
+      preview.push(unknown);
       return;
     }
-    const target = match.status === "found" ? match.record : match.parent;
-    const sampleCode = target.sample.sampleCode;
+    const target = match.status === "found" ? match.record : match.status === "newSub" ? match.parent : null;
+    const sampleCode = target?.sample.sampleCode;
 
     if (match.status === "found" && titles.has(match.record.id)) {
       preview.push({ line, labCode: key, sampleCode, status: "invalid", changes: {}, message: TITLE_REFUSAL, field: "sampleIdent" });
@@ -200,6 +210,15 @@ export const POST = route({ capability: "enterResults" }, async ({ request, sess
       return;
     }
     const values = parsed.data as Values;
+
+    if (match.status === "unknown") {
+      const plan = readings.plan(reading!, values);
+      // Not among `writes`: a reference sample is meant to read the same
+      // every time, so its results are never held against another's.
+      preview.push(plan ? { line, labCode: key, control: true, ...plan.row } : unknown);
+      if (plan?.entry) toApply.push({ sub: null, values, ...plan.entry });
+      return;
+    }
 
     if (match.status === "newSub") {
       // Nothing is there yet, so everything filled in is a change.
@@ -255,6 +274,7 @@ export const POST = route({ capability: "enterResults" }, async ({ request, sess
     update: preview.filter((row) => row.status === "update").length,
     create: preview.filter((row) => row.status === "create").length,
     unchanged: preview.filter((row) => row.status === "unchanged").length,
+    control: preview.filter((row) => row.status === "create" && row.control).length,
     unknown: preview.filter((row) => row.status === "unknown").length,
     invalid: preview.filter((row) => row.status === "invalid").length,
     overwrite: preview.filter((row) => (row.overwrites?.length ?? 0) > 0).length,
@@ -303,8 +323,10 @@ export const POST = route({ capability: "enterResults" }, async ({ request, sess
         for (const entry of toApply) {
           const id = entry.sub
             ? (await ensureSub(tx, entry.sub.parentId, entry.sub.code, session.userId)).id
-            : entry.recordId!;
-          const now = entry.sub ? (await lockLabRecords(tx, [id], freshSelect)).get(id) : fresh.get(id);
+            : entry.control
+              ? await ensureControlReading(tx, entry.control, session.userId)
+              : entry.recordId!;
+          const now = entry.sub || entry.control ? (await lockLabRecords(tx, [id], freshSelect)).get(id) : fresh.get(id);
           let { changes, overwrites } = entry;
           if (now) {
             const record = now as unknown as DiffInput & Record<string, unknown>;

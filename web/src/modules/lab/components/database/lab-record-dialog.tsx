@@ -144,8 +144,8 @@ function LabRecordForm({ record, canAddOption, onClose, onSaved }: LabRecordForm
       // A blank input clears the column instead of being stored as zero.
       const payload: Record<string, number | string | null> = {
         remarks: remarks.trim() || null,
-        // A sub-sample's identity is its parent's and changes there.
-        ...(record?.parentId ? {} : identityPayload(identity)),
+        // A sub-sample's identity is its parent's and changes there; a control reading has none.
+        ...(record?.parentId || record?.controlIdent ? {} : identityPayload(identity)),
       };
       for (const field of INSTRUMENT_FIELDS) {
         const raw = instrument[field.key].trim();
@@ -212,8 +212,10 @@ function LabRecordForm({ record, canAddOption, onClose, onSaved }: LabRecordForm
                 block that already says which barcode they are. */}
             <div className="flex flex-col gap-3 rounded-lg border p-3">
               <p className="text-sm font-medium">{tIdentity("title")}</p>
-              {record?.parentId ? (
-                <p className="text-sm text-muted-foreground">{tIdentity("followsParent")}</p>
+              {record?.parentId || record?.controlIdent ? (
+                <p className="text-sm text-muted-foreground">
+                  {tIdentity(record.controlIdent ? "control" : "followsParent")}
+                </p>
               ) : (
                 <SampleIdentityFields
                   values={identity}

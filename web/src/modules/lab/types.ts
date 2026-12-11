@@ -41,6 +41,8 @@ export interface LabRecordDTO {
   parentId: string | null;
   /** On a sub-sample, what sets it apart: "-20". */
   subCode: string | null;
+  /** On a reading that checks the XRF, the reference sample it is of: "O184". */
+  controlIdent: string | null;
   ni: number | null;
   fe: number | null;
   co: number | null;
@@ -133,7 +135,7 @@ export interface RecordHistoryEntry {
 }
 
 export interface LabRecordListItemDTO extends LabRecordDTO {
-  /** A sub-sample shows its parent's: the same container. */
+  /** A sub-sample shows its parent's: the same container. A control reading has none: a stand-in with its name. */
   sample: {
     id: string;
     sampleCode: string;
@@ -202,6 +204,8 @@ export interface ImportPreviewRow {
   changes: Record<string, { from: number | string | null; to: number | string | null }>;
   /** On a new sub-sample, its code: "-20". */
   subCode?: string;
+  /** A reading of a reference sample, checking the XRF: it has no sample to match. */
+  control?: boolean;
   /** Results already there that this row would replace. */
   overwrites?: { field: string; from: number | string; to: number | string | null }[];
   message?: string;
@@ -227,6 +231,8 @@ export interface ImportPreviewDTO {
     unchanged: number;
     unknown: number;
     invalid: number;
+    /** Of `create`, the rows that are control readings rather than new sub-samples. */
+    control?: number;
     /** Rows that would replace results already there. */
     overwrite: number;
     /** Rows whose results read exactly like another row's or another sample's. */

@@ -69,6 +69,7 @@ describe("the sheet's count", () => {
       total: 4,
       update: 1,
       create: 0,
+      control: 0,
       unchanged: 1,
       unknown: 1,
       invalid: 1,
@@ -83,6 +84,13 @@ describe("the sheet's count", () => {
       .set("A-1	1.5", { labCode: "A-1", status: "update", changes: {}, duplicateOf: ["B-1"], noDuplicate: true })
       .set("A-4	2", { labCode: "A-4", status: "update", changes: {}, duplicateOf: ["B-1"] });
     expect(progressOf(rows, KEYS, alike).summary).toMatchObject({ duplicate: 2, blocked: 1 });
+  });
+
+  it("counts new control readings apart from new sub-samples", () => {
+    const readings = new Map(cache)
+      .set("A-2	x", { labCode: "A-2", status: "create", changes: {} })
+      .set("A-4	2", { labCode: "A-4", status: "create", changes: {}, control: true });
+    expect(progressOf(rows, KEYS, readings).summary).toMatchObject({ create: 2, control: 1 });
   });
 
   it("forgets verdicts for text no longer on the sheet", () => {
@@ -125,6 +133,13 @@ describe("rows with the same results", () => {
     // Not found, so nothing of it is written.
     expect(duplicates.has(rows[3])).toBe(false);
     expect(duplicates.has(rows[4])).toBe(false);
+  });
+
+  it("are no fault in a control reading, which is meant to read the same every time", () => {
+    const readings = new Map(cache)
+      .set(lineOf(rows[0], KEYS), { labCode: "A-1", status: "create", changes: {}, control: true })
+      .set(lineOf(rows[1], KEYS), { labCode: "A-2", status: "create", changes: {}, control: true });
+    expect(sheetDuplicates(rows, KEYS, readings).size).toBe(0);
   });
 
   it("are counted, and so is a row that reads like a stored sample", () => {

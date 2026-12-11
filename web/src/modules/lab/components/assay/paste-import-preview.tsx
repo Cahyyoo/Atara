@@ -35,6 +35,7 @@ export function PasteImportPreview({ summary, rows, problemsOnly, onProblemsOnly
     unknown: t("status.unknown"),
     invalid: t("status.invalid"),
   };
+  const newSubs = (summary.create ?? 0) - (summary.control ?? 0);
   const problems = summary.invalid + summary.unknown + (summary.duplicate ?? 0);
   const duplicates = duplicateGroups(
     rows.flatMap((row) =>
@@ -52,9 +53,14 @@ export function PasteImportPreview({ summary, rows, problemsOnly, onProblemsOnly
         <span className="rounded-md bg-primary/10 px-2.5 py-1 font-medium text-primary">
           {t("toUpdate", { count: summary.update })}
         </span>
-        {(summary.create ?? 0) > 0 ? (
+        {newSubs > 0 ? (
           <span className="rounded-md bg-primary/10 px-2.5 py-1 font-medium text-primary">
-            {t("toCreate", { count: summary.create })}
+            {t("toCreate", { count: newSubs })}
+          </span>
+        ) : null}
+        {(summary.control ?? 0) > 0 ? (
+          <span className="rounded-md bg-primary/10 px-2.5 py-1 font-medium text-primary">
+            {t("toControl", { count: summary.control ?? 0 })}
           </span>
         ) : null}
         {(summary.overwrite ?? 0) > 0 ? (
@@ -129,7 +135,7 @@ export function PasteImportPreview({ summary, rows, problemsOnly, onProblemsOnly
                     row.status === "unknown" && "text-amber-700 dark:text-amber-400"
                   )}
                 >
-                  {statusLabel[row.status]}
+                  {row.control && row.status === "create" ? t("status.control") : statusLabel[row.status]}
                   {row.duplicateLines || row.duplicateOf ? (
                     <span className="ml-2 rounded-full bg-amber-400/90 px-1.5 text-[10px] leading-4 font-semibold text-amber-950">
                       {t("duplicateBadge")}

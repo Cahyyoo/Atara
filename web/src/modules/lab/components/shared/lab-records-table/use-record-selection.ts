@@ -75,9 +75,15 @@ export function useRecordSelection({
   }
 
   const selectedRecords = useMemo(() => [...selected.values()], [selected]);
-  /** A sub-sample has no barcode of its own: what applies to a sample does not apply to it. */
-  const selectedSamples = useMemo(() => selectedRecords.filter((record) => !record.parentId), [selectedRecords]);
-  const selectedSubs = useMemo(() => selectedRecords.filter((record) => record.parentId), [selectedRecords]);
+  /** A sub-sample has no barcode of its own, nor has a control reading: what applies to a sample does not apply to them. */
+  const selectedSamples = useMemo(
+    () => selectedRecords.filter((record) => !record.parentId && !record.controlIdent),
+    [selectedRecords]
+  );
+  const selectedSubs = useMemo(
+    () => selectedRecords.filter((record) => record.parentId || record.controlIdent),
+    [selectedRecords]
+  );
 
   const [isSelectingMatching, setIsSelectingMatching] = useState(false);
   const allMatchingSelected = total > 0 && selected.size >= Math.min(total, MATCH_LIMIT) && allShownSelected;

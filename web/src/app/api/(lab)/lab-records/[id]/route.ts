@@ -46,6 +46,10 @@ export const PATCH = route<{ id: string }>({ capability: "editDatabase" }, async
   const problem = weighingProblem(weight("wp"), weight("w0"), weight("wd"));
   if (problem) throw new ApiError(problem, 422);
 
+  // A control reading is of a reference sample: there is nothing to identify.
+  if (existing.controlIdent && IDENTITY_FIELDS.some((field) => data[field] !== undefined)) {
+    throw new ApiError("A control reading has no sample identity.", 422);
+  }
   // A sub-sample's identity is its parent's, kept in step from there.
   if (existing.parentId && IDENTITY_FIELDS.some((field) => data[field] !== undefined)) {
     throw new ApiError("A sub-sample's identity follows its parent; change it on the parent sample.", 422);
@@ -56,7 +60,7 @@ export const PATCH = route<{ id: string }>({ capability: "editDatabase" }, async
     // stored, so a corrected pit would otherwise leave the old one in it.
     // Not on a sub-sample, whose id is its parent's with its code: composed
     // from the parts alone it would be the parent's own, and clash with it.
-    const sampleIdent = existing.parentId ? undefined : await resolveSampleIdent(tx, existing, data);
+    const sampleIdent = existing.parentId || existing.controlIdent ? undefined : await resolveSampleIdent(tx, existing, data);
     // Named rather than left to the unique index, whose refusal would say
     // only that something already exists. Identities are now filled in
     // here, after the barcodes are made, so this is where clashes surface.

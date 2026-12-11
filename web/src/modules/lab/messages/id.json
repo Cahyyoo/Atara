@@ -214,6 +214,7 @@
       "sackCount": "Jumlah Karung",
       "preview": "Sample ID yang akan tersimpan",
       "incomplete": "Isi minimal satu: Tempat, Ore Class, Kode Non-Produksi, Sir, atau Lokasi Pit.",
+      "control": "Data uji XRF tidak punya identitas sampel.",
       "followsParent": "Sub sampel mengikuti identitas sampel induknya. Ubah di sampel induk."
     },
     "sampleIdent": "Sample ID",
@@ -326,6 +327,7 @@
       "firstMatchingSelected": "{count} pertama dari {total} record yang cocok dipilih.",
       "clear": "Hapus pilihan"
     },
+    "control": "Data uji XRF",
     "identCta": {
       "title": "{count} barcode belum punya Sample ID.",
       "hint": "Isi lokasi, pit, dan lainnya sekaligus.",
@@ -334,10 +336,10 @@
     },
     "subs": {
       "label": "Sub sampel ({code})",
-      "remove": "Hapus sub ({count})",
+      "remove": "Hapus sub / data uji ({count})",
       "removeShort": "Hapus",
-      "removeConfirmTitle": "Hapus {count} sub sampel?",
-      "removeConfirmBody": "Sub sampel dan hasilnya dihapus permanen. Sampel induknya tetap ada dan mencatat penghapusan ini di riwayatnya.",
+      "removeConfirmTitle": "Hapus {count} sub sampel / data uji XRF?",
+      "removeConfirmBody": "Sub sampel, data uji XRF, dan hasilnya dihapus permanen. Sampel induk sebuah sub tetap ada dan mencatat penghapusan ini di riwayatnya.",
       "exportOption": "Sertakan sub sampel",
       "filter": {
         "label": "Sampel",
@@ -468,7 +470,8 @@
         "unchanged": "Tidak berubah",
         "unknown": "Tidak ditemukan — dilewati",
         "invalid": "Tidak valid",
-        "create": "Sub baru"
+        "create": "Sub baru",
+        "control": "Data uji XRF baru"
       },
       "previewTruncated": "Menampilkan {shown} dari {total} baris.",
       "ready": "{count} baris siap disimpan",
@@ -489,6 +492,7 @@
       },
       "downloadTemplate": "Unduh template kosong",
       "toCreate": "{count} sub sampel baru",
+      "toControl": "{count} data uji XRF",
       "toOverwrite": "{count} baris menimpa hasil sebelumnya",
       "subOf": "Sub sampel ({code})",
       "overwrites": "menimpa {count} hasil sebelumnya",

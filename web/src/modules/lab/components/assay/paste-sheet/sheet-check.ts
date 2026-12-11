@@ -80,8 +80,10 @@ export function sheetDuplicates(
   const assayColumns = keys.filter((key) => (ASSAY_KEYS as string[]).includes(key));
   const keyed: { id: number; key: string | null }[] = [];
   rows.forEach((row, index) => {
-    const status = cache.get(lineOf(row, keys))?.status;
-    if (status !== "update" && status !== "create") return;
+    const verdict = cache.get(lineOf(row, keys));
+    if (verdict?.status !== "update" && verdict?.status !== "create") return;
+    // A reference sample is meant to read the same every time.
+    if (verdict.control) return;
     const values = Object.fromEntries(assayColumns.map((key) => [key, parseNumber((row[key] ?? "").trim())]));
     keyed.push({ id: index + 1, key: assayKey(values) });
   });
@@ -105,7 +107,7 @@ export function progressOf(
   cache: ReadonlyMap<string, Verdict>,
   duplicates: ReadonlyMap<SheetRow, number[]> = new Map()
 ): SheetProgress {
-  const summary = { total: 0, update: 0, create: 0, unchanged: 0, unknown: 0, invalid: 0, overwrite: 0, duplicate: 0, blocked: 0 };
+  const summary = { total: 0, update: 0, create: 0, control: 0, unchanged: 0, unknown: 0, invalid: 0, overwrite: 0, duplicate: 0, blocked: 0 };
   let filled = 0;
   let checked = 0;
   for (const row of rows) {
@@ -117,6 +119,7 @@ export function progressOf(
     checked++;
     summary.total++;
     summary[verdict.status]++;
+    if (verdict.status === "create" && verdict.control) summary.control++;
     if ((verdict.overwrites?.length ?? 0) > 0) summary.overwrite++;
     if (duplicates.has(row) || (verdict.duplicateOf?.length ?? 0) > 0) {
       summary.duplicate++;
