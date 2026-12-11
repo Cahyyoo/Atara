@@ -13,6 +13,7 @@ import {
 import { toast } from "@/core/components/ui/toast";
 import { LabRecordsTable, type LabRecordsAccess } from "@/modules/lab/components/shared/lab-records-table";
 import { ENTRY_MAX_ROWS, entryRows } from "@/modules/lab/components/assay/entry-rows";
+import { REPORT_STAGE_KEY } from "@/modules/lab/lib/stages/stages";
 import type { LabRecordListItemDTO } from "@/modules/lab/types";
 
 const ASSAY_ACCESS: LabRecordsAccess = { canEdit: false, canExport: false, canViewDeleted: false };
@@ -87,7 +88,11 @@ export function ResultsPage() {
           setIsPasting(true);
         }}
         onEnterResults={(ticked) => {
-          const rows = entryRows(ticked);
+          const chosen = entryRows(ticked);
+          // A reported sample's results are final: its rows are not opened.
+          const rows = chosen.filter((row) => row.sample.currentStage?.key !== REPORT_STAGE_KEY);
+          if (rows.length < chosen.length) toast(t("selection.reported", { count: chosen.length - rows.length }));
+          if (rows.length === 0) return;
           if (rows.length > ENTRY_MAX_ROWS) toast(t("selection.tooMany", { max: ENTRY_MAX_ROWS, count: rows.length }));
           else setEditing(rows);
         }}

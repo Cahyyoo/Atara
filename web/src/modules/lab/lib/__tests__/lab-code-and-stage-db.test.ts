@@ -213,10 +213,10 @@ describe.skipIf(!reachable)("lab code, stage and duplicate results", () => {
       expect(log).toMatchObject({ preparatorId: analystId, notes: RESULTS_STAGE_NOTE, isCorrection: false });
     });
 
-    it("leaves a sample already in REPORT where it is", async () => {
+    it("refuses results for a sample already in REPORT, and leaves it there", async () => {
       const sample = await identified("REPORT");
       const { status } = await saveResults({ records: [{ id: sample.labRecord!.id, ni: 1.3456, fe: 24.5678 }] });
-      expect(status).toBe(200);
+      expect(status).toBe(409);
       const now = await prisma.sample.findUniqueOrThrow({ where: { id: sample.id }, include: { currentStage: true } });
       expect(now.currentStage?.key).toBe("REPORT");
       expect(await prisma.sampleLog.count({ where: { sampleId: sample.id } })).toBe(0);

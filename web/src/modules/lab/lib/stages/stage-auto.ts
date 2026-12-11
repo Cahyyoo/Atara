@@ -2,14 +2,12 @@ import "server-only";
 
 import type { Prisma } from "@prisma/client";
 import { loadStages } from "@/modules/lab/lib/stages/stages-cache";
+import { REPORT_STAGE_KEY } from "@/modules/lab/lib/stages/stages";
 import { ASSAY_KEYS } from "@/modules/lab/lib/records/assay-duplicates";
 import { enqueueOdooSyncForSamples } from "@/modules/lab/lib/odoo/odoo-queue";
 
 /** The stage a sample is in once its results are entered. */
 export const RESULTS_STAGE_KEY = "ANALYSIS";
-
-/** The last stage, where the analyst takes a sample once its results are done. */
-const REPORT_STAGE_KEY = "REPORT";
 
 /** The log line an automatic move leaves, where a scan would leave the preparator's note. */
 export const RESULTS_STAGE_NOTE = "Otomatis: hasil assay disimpan";

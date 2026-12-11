@@ -13,7 +13,7 @@ import {
 import { ACTIVE_SAMPLE } from "@/modules/lab/lib/samples/soft-delete";
 import { createSubs, normalizeSubCode, syncBargingSubs, syncSubs } from "@/modules/lab/lib/records/sub-records";
 import { assignLabCodes } from "@/modules/lab/lib/samples/lab-code-assign";
-import { invalidateAnalytics } from "@/modules/lab/lib/analytics/analytics-cache";
+import { labDataChanged } from "@/modules/lab/lib/live/lab-data";
 import { enqueueOdooSync } from "@/modules/lab/lib/odoo/odoo-queue";
 import { plainNumber } from "@/modules/lab/lib/samples/sample-ident";
 import type { LabRecordDTO } from "@/modules/lab/types";
@@ -121,7 +121,7 @@ export const PATCH = route<{ code: string }>(
     });
 
     // The preparator's change shows on the dashboard straight away.
-    if (result.changed && !dryRun) invalidateAnalytics();
+    if (result.changed && !dryRun) labDataChanged();
     return jsonSuccess({
       sampleIdent: result.sampleIdent,
       changed: result.changed,

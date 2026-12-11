@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "@/core/components/ui/toast";
 import { useVisibleInterval } from "@/core/hooks/use-visible-interval";
+import { useLiveData } from "@/modules/lab/hooks/use-live-data";
 import { downloadFromApi } from "@/core/lib/http/download";
 import { withBasePath } from "@/core/lib/http/base-path";
 import type { AnalyticsResult } from "@/modules/lab/lib/analytics/analytics-types";
@@ -24,6 +25,8 @@ const RANGE_DEBOUNCE_MS = 300;
  * computation shared with everybody else looking at the same window.
  */
 export const AUTO_REFRESH_MS = 60_000;
+/** And sooner than that when the data has changed: as often as the server works them out again. */
+const ANALYTICS_RELOAD_MS = 15_000;
 
 /**
  * The dashboard's window and filters, the analytics answering them, and the
@@ -150,6 +153,7 @@ export function useDashboardAnalytics(initialAnalytics: AnalyticsResult) {
     }
   }
   useVisibleInterval(() => void refreshNow(), AUTO_REFRESH_MS);
+  useLiveData(() => void refreshNow(), { minMs: ANALYTICS_RELOAD_MS });
   useEffect(() => () => background.current?.abort(), []);
 
   const [isDownloading, setIsDownloading] = useState(false);

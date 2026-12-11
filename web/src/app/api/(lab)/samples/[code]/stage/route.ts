@@ -6,7 +6,7 @@ import { correctStageSchema } from "@/modules/lab/validation/samples";
 import { evaluateStageTransition } from "@/modules/lab/lib/stages/stage-transition";
 import { readJsonBody } from "@/core/lib/http/api-request";
 import { applyStageMove } from "@/modules/lab/lib/stages/stage-move";
-import { invalidateAnalytics } from "@/modules/lab/lib/analytics/analytics-cache";
+import { labDataChanged } from "@/modules/lab/lib/live/lab-data";
 
 /**
  * An administrator putting a sample on the stage it should be on, from its
@@ -58,6 +58,6 @@ export const POST = route<{ code: string }>({ capability: "correctStage" }, asyn
   });
 
   // The administrator is about to look for the change on the dashboard.
-  invalidateAnalytics();
+  labDataChanged();
   return jsonSuccess(updated);
 });

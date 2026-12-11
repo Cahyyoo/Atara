@@ -1,7 +1,7 @@
 import "server-only";
 
 import { prisma } from "@/core/lib/prisma";
-import { TtlCache } from "@/core/lib/ttl-cache";
+import { LabCache, labDataChanged } from "@/modules/lab/lib/live/lab-data";
 
 /**
  * The lab admin's switches, with the value each holds when nobody has set it.
@@ -26,7 +26,7 @@ export const DEFAULT_LAB_SETTINGS: LabSettings = {
  * Fifteen seconds, like the floor board: every scan asks, and a change made on
  * the website reaching the phones within a few scans is soon enough.
  */
-const cache = new TtlCache<LabSettings>(15_000, 1);
+const cache = new LabCache<LabSettings>(15_000, 1);
 
 async function readSettings(): Promise<LabSettings> {
   const rows = await prisma.labSetting.findMany();
@@ -56,6 +56,6 @@ export async function setLabSettings(update: Partial<LabSettings>, userId: strin
         })
       )
   );
-  cache.invalidate();
+  labDataChanged();
   return getLabSettings();
 }

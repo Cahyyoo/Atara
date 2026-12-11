@@ -218,6 +218,8 @@ export interface ImportPreviewRow {
   duplicateLines?: number[];
   /** Stored samples (Sample ID, or lab code) whose results read exactly the same. */
   duplicateOf?: string[];
+  /** Invalid because its sample is in REPORT: its results can no longer be changed. */
+  locked?: boolean;
   /** A barging sub-sample: results like another's are refused, not just warned about. */
   noDuplicate?: boolean;
 }

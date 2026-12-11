@@ -120,7 +120,12 @@ export function usePasteSheet(onApplied: (count: number) => void) {
         else
           setSaveFailure({
             rows,
-            message: body.code === "barging-duplicate" ? tPaste("blockedBody") : body.error,
+            message:
+              body.code === "barging-duplicate"
+                ? tPaste("blockedBody")
+                : body.code === "reported"
+                  ? tPaste("reportedRefusal")
+                  : body.error,
           });
         return;
       }

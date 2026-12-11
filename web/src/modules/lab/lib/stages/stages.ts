@@ -18,6 +18,9 @@ export type StageKey = (typeof STAGE_KEYS)[number];
  */
 export const PREPARATOR_LAST_STAGE: StageKey = "DRY_PREP";
 
+/** The last stage: once a sample is there, its results are final (report-lock.ts). */
+export const REPORT_STAGE_KEY: StageKey = "REPORT";
+
 function isStageKey(value: string | null | undefined): value is StageKey {
   return typeof value === "string" && (STAGE_KEYS as readonly string[]).includes(value);
 }

@@ -8,6 +8,7 @@ import { resolvePastedKeys } from "@/modules/lab/lib/records/sub-records";
 import { moistureContent, weighingProblem } from "@/modules/lab/lib/records/mc";
 import { WEIGHT_KEYS, type WeightKey } from "@/modules/lab/lib/records/weights-paste";
 import type { WeightsPreviewRow } from "@/modules/lab/types";
+import { labDataChanged } from "@/modules/lab/lib/live/lab-data";
 import { enqueueOdooSync } from "@/modules/lab/lib/odoo/odoo-queue";
 
 /**
@@ -93,6 +94,7 @@ export const POST = route({ capability: "editDatabase" }, async ({ request, sess
       }
       await enqueueOdooSync(tx, updates.map((row) => row.record!.id));
     });
+    labDataChanged();
   }
 
   const count = (status: WeightsPreviewRow["status"]) => preview.filter((row) => row.status === status).length;

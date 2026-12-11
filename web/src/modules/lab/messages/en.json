@@ -211,7 +211,8 @@
       "title": "Edit Sample Parameters",
       "remarks": "Remarks",
       "remarksPlaceholder": "Optional notes about this sample.",
-      "save": "Save Parameters"
+      "save": "Save Parameters",
+      "locked": "This sample is in Report, so its results are locked."
     },
     "identity": {
       "title": "Sample Identity",
@@ -480,7 +481,8 @@
         "unknown": "Not found — skipped",
         "invalid": "Not valid",
         "create": "New sub-sample",
-        "control": "New XRF control reading"
+        "control": "New XRF control reading",
+        "locked": "Already in Report, results locked"
       },
       "previewTruncated": "Showing {shown} of {total} rows.",
       "ready": "{count} row(s) ready to save",
@@ -521,6 +523,7 @@
       "duplicateDialogTitle": "Save rows with identical results?",
       "blockedTitle": "BG sub-samples cannot share results",
       "blockedBody": "A BG sub-sample's results cannot be exactly the same as another row's or sample's. Correct them before saving.",
+      "reportedRefusal": "One of these samples is already in Report, so its results can no longer be changed. To correct it, ask the lab admin to move it back to Analysis.",
       "blockedClose": "Correct them",
       "fixBlocked": "{count, plural, one {# BG sub-sample has} other {# BG sub-samples have}} the same results as another. Correct them before saving.",
       "saveAnyway": "Save anyway",
@@ -529,7 +532,8 @@
     "selection": {
       "back": "Back to the list",
       "editing": "Entering results for {count} selected sample(s)",
-      "tooMany": "At most {max} rows at a time. What is ticked comes to {count} (a BG sample holds 9 sub-samples); tick fewer."
+      "tooMany": "At most {max} rows at a time. What is ticked comes to {count} (a BG sample holds 9 sub-samples); tick fewer.",
+      "reported": "{count} row(s) already in Report; their results are locked."
     },
     "preview": {
       "label": "Sample being filled in",

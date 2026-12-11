@@ -15,6 +15,7 @@ import {
   DialogTitle,
 } from "@/core/components/ui/dialog";
 import { ASSAY_FIELDS, INSTRUMENT_FIELDS, type AssayField, type InstrumentField } from "@/modules/lab/lib/records/assay";
+import { REPORT_STAGE_KEY } from "@/modules/lab/lib/stages/stages";
 import { parseWitaInput, toWitaInputValue } from "@/core/lib/wita-time";
 import { moistureContent, weighingProblem } from "@/modules/lab/lib/records/mc";
 import { useMasterOptions } from "@/modules/lab/hooks/use-master-options";
@@ -99,6 +100,8 @@ function LabRecordForm({ record, canAddOption, onClose, onSaved }: LabRecordForm
   const tDatabase = useTranslations("database");
   const tCommon = useTranslations("common");
   const options = useMasterOptions();
+  // A reported sample's results are final; its identity, remarks and weighing are not.
+  const locked = record.sample.currentStage?.key === REPORT_STAGE_KEY;
   const [values, setValues] = useState<AssayInputs>(() => toInputs(record));
   const [identity, setIdentity] = useState<IdentityValues>(() => ({
     ...emptyIdentity(),
@@ -147,7 +150,7 @@ function LabRecordForm({ record, canAddOption, onClose, onSaved }: LabRecordForm
         // A sub-sample's identity is its parent's and changes there; a control reading has none.
         ...(record?.parentId || record?.controlIdent ? {} : identityPayload(identity)),
       };
-      for (const field of INSTRUMENT_FIELDS) {
+      for (const field of locked ? [] : INSTRUMENT_FIELDS) {
         const raw = instrument[field.key].trim();
         // Blank means "not recorded", which has to clear the column rather
         // than store "" or, for the date, the Epoch.
@@ -158,7 +161,7 @@ function LabRecordForm({ record, canAddOption, onClose, onSaved }: LabRecordForm
               ? (parseWitaInput(raw)?.toISOString() ?? null)
               : raw;
       }
-      for (const field of ASSAY_FIELDS) {
+      for (const field of locked ? [] : ASSAY_FIELDS) {
         const raw = values[field.key].trim();
         payload[field.key] = raw === "" ? null : Number(raw);
       }
@@ -248,6 +251,7 @@ function LabRecordForm({ record, canAddOption, onClose, onSaved }: LabRecordForm
                   id={`assay-${field.key}`}
                   type={field.kind === "datetime" ? "datetime-local" : "text"}
                   placeholder="—"
+                  disabled={locked}
                   value={instrument[field.key]}
                   onChange={(event) =>
                     setInstrument((previous) => ({
@@ -295,6 +299,7 @@ function LabRecordForm({ record, canAddOption, onClose, onSaved }: LabRecordForm
           </div>
 
           <div className="grid h-fit grid-cols-2 gap-3">
+            {locked ? <p className="col-span-2 rounded-md bg-muted px-3 py-2 text-sm">{t("locked")}</p> : null}
             {ASSAY_FIELDS.map((field) => (
               <div key={field.key} className="flex flex-col gap-1.5">
                 <Label htmlFor={`assay-${field.key}`}>{field.label}</Label>
@@ -305,6 +310,7 @@ function LabRecordForm({ record, canAddOption, onClose, onSaved }: LabRecordForm
                   min={0}
                   max={field.max}
                   placeholder="—"
+                  disabled={locked}
                   value={values[field.key]}
                   onChange={(event) =>
                     setValues((previous) => ({ ...previous, [field.key]: event.target.value }))

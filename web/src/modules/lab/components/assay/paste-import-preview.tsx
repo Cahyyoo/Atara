@@ -135,7 +135,11 @@ export function PasteImportPreview({ summary, rows, problemsOnly, onProblemsOnly
                     row.status === "unknown" && "text-amber-700 dark:text-amber-400"
                   )}
                 >
-                  {row.control && row.status === "create" ? t("status.control") : statusLabel[row.status]}
+                  {row.locked
+                    ? t("status.locked")
+                    : row.control && row.status === "create"
+                      ? t("status.control")
+                      : statusLabel[row.status]}
                   {row.duplicateLines || row.duplicateOf ? (
                     <span className="ml-2 rounded-full bg-amber-400/90 px-1.5 text-[10px] leading-4 font-semibold text-amber-950">
                       {t("duplicateBadge")}

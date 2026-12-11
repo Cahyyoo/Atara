@@ -4,7 +4,7 @@ import { route } from "@/core/lib/http/api-route";
 import { readJsonBody } from "@/core/lib/http/api-request";
 import { reportSamplesSchema } from "@/modules/lab/validation/samples";
 import { advanceToReport } from "@/modules/lab/lib/stages/stage-auto";
-import { invalidateAnalytics } from "@/modules/lab/lib/analytics/analytics-cache";
+import { labDataChanged } from "@/modules/lab/lib/live/lab-data";
 
 /**
  * The analyst moving samples on from ANALISA to REPORT, one or many at once.
@@ -17,6 +17,6 @@ export const POST = route({ capability: "reportSamples" }, async ({ request, ses
   // Up to 200 samples, each claimed by a write of its own.
   const moved = await prisma.$transaction((tx) => advanceToReport(tx, ids, session.userId), { timeout: 30_000 });
 
-  if (moved.length > 0) invalidateAnalytics();
+  if (moved.length > 0) labDataChanged();
   return jsonSuccess({ moved: moved.length, skipped: ids.length - moved.length });
 });

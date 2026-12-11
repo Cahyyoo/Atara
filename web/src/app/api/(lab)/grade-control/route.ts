@@ -5,6 +5,7 @@ import { analyticsQuerySchema } from "@/modules/lab/validation/reports";
 import { resolveAnalyticsRange } from "@/modules/lab/lib/analytics/analytics-range";
 import { buildGradeControl } from "@/modules/lab/lib/analytics/grade-control";
 import { GRADE_FIELDS, GRADE_GROUP_KEYS, parseGradeGroups } from "@/modules/lab/lib/analytics/grade-groups";
+import { LabCache } from "@/modules/lab/lib/live/lab-data";
 import { formatWitaDateTime } from "@/core/lib/wita-time";
 import { workbookResponse } from "@/core/lib/sheets/xlsx-workbook";
 
@@ -20,6 +21,8 @@ const gradeQuerySchema = analyticsQuerySchema.extend({
     ),
   format: z.enum(["json", "xlsx"]).default("json"),
 });
+
+const grades = new LabCache<Awaited<ReturnType<typeof buildGradeControl>>>(30_000, 32);
 
 const GROUP_LABELS: Record<string, string> = {
   pit: "Pit",
@@ -50,7 +53,11 @@ export const GET = route({ capability: "readLabRecords" }, async ({ request }) =
     Object.fromEntries(searchParams)
   );
   const range = resolveAnalyticsRange(from, to);
-  const result = await buildGradeControl(range.from, range.to, parseGradeGroups(groupBy), identity);
+  // By the minute, like the dashboard's window: one that ends now is a new one at every request.
+  const key = JSON.stringify([range.from, Math.floor(range.to.getTime() / 60_000), groupBy, identity]);
+  const result = await grades.get(key, () =>
+    buildGradeControl(range.from, range.to, parseGradeGroups(groupBy), identity)
+  );
 
   if (format === "json") {
     return jsonSuccess(result);

@@ -33,6 +33,7 @@ import type { ApiResult, PaginationDTO } from "@/core/types";
 import type { SampleListItemDTO, StageDTO } from "@/modules/lab/types";
 import { stageLabel } from "@/modules/lab/lib/stages/stages";
 import { IoSearchOutline } from "react-icons/io5";
+import { LIVE_HEAVY_RELOAD_MS, useLiveQuery } from "@/modules/lab/hooks/use-live-data";
 import { InlineNotice } from "@/core/components/ui/inline-notice";
 import { withBasePath } from "@/core/lib/http/base-path";
 import { samplePath } from "@/modules/lab/lib/samples/sample-ident";
@@ -155,6 +156,12 @@ export function SamplesTable({ canExport }: SamplesTableProps) {
 
     return () => controller.abort();
   }, [queryKey, loadError]);
+
+  useLiveQuery<{ samples: SampleListItemDTO[]; pagination: PaginationDTO }>(
+    `/api/samples?${queryKey}`,
+    (fresh) => setResult({ key: queryKey, ...fresh }),
+    { minMs: search ? LIVE_HEAVY_RELOAD_MS : undefined }
+  );
 
   async function handleExport(format: "xlsx" | "csv", columns: string[]) {
     setError(null);

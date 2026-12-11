@@ -38,7 +38,7 @@ function stubFetch() {
     if (String(url).startsWith("/api/master-options")) {
       return { ok: true, json: async () => ({ success: true, data: { options: OPTIONS } }) };
     }
-    asked.push(String(url));
+    if (!String(url).endsWith("/api/lab-changes")) asked.push(String(url));
     return { ok: true, json: async () => ({ success: true, data: ANALYTICS }) };
   });
 }

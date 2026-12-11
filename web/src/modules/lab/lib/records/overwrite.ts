@@ -22,6 +22,11 @@ export const RESULT_KEYS: readonly string[] = [
   "xrayInstrument",
 ];
 
+/** Whether a set of changes (field name → anything) touches a result. */
+export function touchesResults(changes: Record<string, unknown>): boolean {
+  return RESULT_KEYS.some((key) => key in changes);
+}
+
 export interface Overwrite {
   field: string;
   from: number | string;

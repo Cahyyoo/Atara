@@ -1,4 +1,4 @@
-import { invalidateAnalytics } from "@/modules/lab/lib/analytics/analytics-cache";
+import { labDataChanged } from "@/modules/lab/lib/live/lab-data";
 import { prisma } from "@/core/lib/prisma";
 import { jsonSuccess, ApiError } from "@/core/lib/http/api-response";
 import { route } from "@/core/lib/http/api-route";
@@ -50,6 +50,6 @@ export const POST = route({ capability: "editDatabase" }, async ({ request, sess
   });
 
   // The author of this change is about to look for it on the dashboard.
-  invalidateAnalytics();
+  labDataChanged();
   return jsonSuccess({ changed: changed.count, submitted: ids.length });
 });

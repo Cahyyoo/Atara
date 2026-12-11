@@ -241,6 +241,8 @@ model LabRecord {
   @@unique([parentId, subCode])
   @@unique([controlIdent, measurementFinished])
   @@index([shiftDate])
+  /// The order the Sample Database and Enter Results lists open in.
+  @@index([measurementFinished, shiftDate, sequence])
   @@index([parentId])
   /// The paste's look-alike check (assay-duplicates.ts) reads by these first.
   @@index([ni, fe, sio2, mgo])

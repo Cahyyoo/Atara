@@ -24,6 +24,8 @@ function useImportRequest() {
           return t("errors.noFields");
         case "barging-duplicate":
           return t("blockedBody");
+        case "reported":
+          return t("reportedRefusal");
         default:
           return fallback;
       }

@@ -8,6 +8,7 @@ import { SAMPLE_IDENT_REQUIRED, evaluateStageTransition } from "@/modules/lab/li
 import { readJsonBody, BODY_LIMIT } from "@/core/lib/http/api-request";
 import { applyStageMove } from "@/modules/lab/lib/stages/stage-move";
 import { PREPARATOR_LAST_STAGE } from "@/modules/lab/lib/stages/stages";
+import { labDataChanged } from "@/modules/lab/lib/live/lab-data";
 import { hidesSampleIdent, visibleIdent } from "@/modules/lab/lib/settings/ident-visibility";
 
 export async function POST(request: NextRequest) {
@@ -65,6 +66,7 @@ export async function POST(request: NextRequest) {
       userId: session.userId,
       notes: decision.isCorrection ? body.reason! : (body.notes ?? null),
     });
+    labDataChanged();
 
     const hide = await hidesSampleIdent(session);
     return jsonSuccess({

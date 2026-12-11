@@ -1,11 +1,10 @@
 import { prisma } from "@/core/lib/prisma";
-import { invalidateMasterOptions } from "@/modules/lab/lib/master/master-options-cache";
 import { jsonSuccess, ApiError } from "@/core/lib/http/api-response";
 import { route } from "@/core/lib/http/api-route";
 import { deleteMasterOptionSchema, updateMasterOptionSchema } from "@/modules/lab/validation/master";
 import { masterOptionCount, toMasterOptionDTO, usageOf } from "@/modules/lab/lib/master/master-option";
 import { readJsonBody } from "@/core/lib/http/api-request";
-import { invalidateAnalytics } from "@/modules/lab/lib/analytics/analytics-cache";
+import { labDataChanged } from "@/modules/lab/lib/live/lab-data";
 import { applyReplacement, planReplacement, summarizePlan } from "@/modules/lab/lib/master/master-option-delete";
 
 /**
@@ -61,7 +60,7 @@ export const PATCH = route<{ id: string }>({ capability: "manageMasterData" }, a
     },
   });
 
-  invalidateMasterOptions();
+  labDataChanged();
   return jsonSuccess(toMasterOptionDTO(option));
 });
 
@@ -97,7 +96,7 @@ export const DELETE = route<{ id: string }>({ capability: "manageMasterData" }, 
       return jsonSuccess({ affected: 0, examples: [], clashes: [] });
     }
     await prisma.masterOption.delete({ where: { id } });
-    invalidateMasterOptions();
+    labDataChanged();
     return jsonSuccess({ deleted: option.code, moved: 0, replacement: null });
   }
 
@@ -140,9 +139,6 @@ export const DELETE = route<{ id: string }>({ capability: "manageMasterData" }, 
     { timeout: 30_000 }
   );
 
-  if (!body.dryRun) {
-    invalidateMasterOptions();
-    invalidateAnalytics();
-  }
+  if (!body.dryRun) labDataChanged();
   return jsonSuccess(result);
 });

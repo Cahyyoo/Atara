@@ -1,11 +1,11 @@
 import { prisma } from "@/core/lib/prisma";
 import { jsonSuccess } from "@/core/lib/http/api-response";
 import { route } from "@/core/lib/http/api-route";
-import { TtlCache } from "@/core/lib/ttl-cache";
+import { LabCache } from "@/modules/lab/lib/live/lab-data";
 
 const SUMMARY_TTL_MS = 15_000;
-const activityTotals = new TtlCache<number>(SUMMARY_TTL_MS, 64);
-const activitySummaries = new TtlCache<{ preparatorId: string; stageId: string; _count: { _all: number } }[]>(
+const activityTotals = new LabCache<number>(SUMMARY_TTL_MS, 64);
+const activitySummaries = new LabCache<{ preparatorId: string; stageId: string; _count: { _all: number } }[]>(
   SUMMARY_TTL_MS,
   64
 );

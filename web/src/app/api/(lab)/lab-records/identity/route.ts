@@ -3,7 +3,7 @@ import { route } from "@/core/lib/http/api-route";
 import { bulkIdentitySchema } from "@/modules/lab/validation/samples";
 import { readJsonBody } from "@/core/lib/http/api-request";
 import { applyBulkIdentity } from "@/modules/lab/lib/records/bulk-identity";
-import { invalidateAnalytics } from "@/modules/lab/lib/analytics/analytics-cache";
+import { labDataChanged } from "@/modules/lab/lib/live/lab-data";
 
 /**
  * The Database role filling in the identity of several records at once, after
@@ -15,6 +15,6 @@ export const PATCH = route({ capability: "editDatabase" }, async ({ request, ses
   const body = bulkIdentitySchema.parse(await readJsonBody(request));
 
   const result = await applyBulkIdentity({ ...body, userId: session.userId });
-  if (!body.dryRun && result.updated > 0) invalidateAnalytics();
+  if (!body.dryRun && result.updated > 0) labDataChanged();
   return jsonSuccess(result);
 });

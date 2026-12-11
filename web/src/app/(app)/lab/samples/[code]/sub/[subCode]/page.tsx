@@ -2,6 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Card, CardContent, CardHeader, CardTitle } from "@/core/components/ui/card";
+import { LivePage } from "@/modules/lab/components/shared/live-page";
+import { labDataVersion } from "@/modules/lab/lib/live/lab-data";
 import { BackLink } from "@/modules/lab/components/samples/back-link";
 import { LabRecordPanel } from "@/modules/lab/components/samples/lab-record-panel";
 import { toLabRecordDTO } from "@/modules/lab/lib/records/lab-record";
@@ -25,6 +27,7 @@ export default async function SubSampleDetailPage({
   params: Promise<{ code: string; subCode: string }>;
 }) {
   const { code, subCode } = await params;
+  const version = labDataVersion();
   const session = await requireCapabilityPage("viewDashboard");
   const t = await getTranslations("samples.sub");
   const format = await getFormatter();
@@ -47,6 +50,7 @@ export default async function SubSampleDetailPage({
 
   return (
     <div className="flex flex-col gap-6">
+      <LivePage version={version} />
       <div>
         {/* Back to the list it was opened from, or up to its sample. */}
         <div className="flex flex-wrap items-center gap-x-5">

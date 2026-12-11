@@ -1,6 +1,6 @@
 import "server-only";
 
-import { TtlCache } from "@/core/lib/ttl-cache";
+import { LabCache } from "@/modules/lab/lib/live/lab-data";
 import { witaWallClock } from "@/core/lib/wita-time";
 import { buildGradeControl } from "@/modules/lab/lib/analytics/grade-control";
 import { NO_CODE } from "@/modules/lab/lib/analytics/grade-groups";
@@ -8,7 +8,7 @@ import type { YtdProduction, YtdRow } from "@/modules/lab/lib/analytics/ytd-type
 
 /** A year's aggregate moves slowly; the wall monitor asks every minute. */
 const YTD_TTL_MS = 5 * 60_000;
-const ytdCache = new TtlCache<YtdProduction>(YTD_TTL_MS, 4);
+const ytdCache = new LabCache<YtdProduction>(YTD_TTL_MS, 4);
 
 /** The year on the lab's clock: WITA, eight hours ahead of UTC. */
 function witaYear(now: Date): number {

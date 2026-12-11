@@ -1,12 +1,13 @@
 import { z } from "zod";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/core/lib/prisma";
-import { invalidateAnalytics } from "@/modules/lab/lib/analytics/analytics-cache";
+import { labDataChanged } from "@/modules/lab/lib/live/lab-data";
 import { jsonSuccess, ApiError } from "@/core/lib/http/api-response";
 import { route } from "@/core/lib/http/api-route";
 import { can } from "@/core/lib/auth/permissions";
 import { readJsonBody } from "@/core/lib/http/api-request";
 import { ACTIVE_LAB_RECORD } from "@/modules/lab/lib/samples/soft-delete";
+import { refuseReported } from "@/modules/lab/lib/records/report-lock";
 import { enqueueOdooDelete } from "@/modules/lab/lib/odoo/odoo-queue";
 
 const deleteSubsSchema = z.object({
@@ -40,6 +41,8 @@ export const DELETE = route({}, async ({ request, session }) => {
   }
 
   await prisma.$transaction(async (tx) => {
+    // A reported sample's results are final, its sub-samples' with them.
+    await refuseReported(subs.map((sub) => sub.id), tx);
     await tx.labRecordAudit.createMany({
       data: subs.filter((sub) => sub.parentId !== null).map((sub) => ({
         labRecordId: sub.parentId!,
@@ -53,6 +56,6 @@ export const DELETE = route({}, async ({ request, session }) => {
     await tx.labRecord.deleteMany({ where: { id: { in: subs.map((sub) => sub.id) } } });
   });
 
-  invalidateAnalytics();
+  labDataChanged();
   return jsonSuccess({ removed: subs.length });
 });

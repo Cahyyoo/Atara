@@ -14,6 +14,8 @@ import type { LabRecordDTO, LabRecordListItemDTO } from "@/modules/lab/types";
 import { withBasePath } from "@/core/lib/http/base-path";
 import { DEFAULT_PAGE_SIZE, DEFAULT_SORT } from "@/modules/lab/components/shared/lab-records-table/columns";
 
+type ResultCounts = { missing: number; present: number };
+
 /**
  * The rows on screen: the filters, sort and page read from the URL, and the
  * request that answers them.
@@ -129,6 +131,13 @@ export function useLabRecordsQuery(isAssay: boolean, loadError: string) {
     return () => controller.abort();
   }, [resultKey, queryKey, loadError]);
 
+  /** The same rows again, in place, when somebody else has changed the data (use-live-data.ts). */
+  function applyFresh(fresh: { records: LabRecordListItemDTO[]; pagination: PaginationDTO; counts?: ResultCounts }) {
+    setResult((previous) =>
+      previous?.key === resultKey ? { ...previous, ...fresh, counts: fresh.counts ?? previous.counts } : previous
+    );
+  }
+
   function handleSaved(updated: LabRecordDTO) {
     setResult((previous) =>
       previous
@@ -174,5 +183,7 @@ export function useLabRecordsQuery(isAssay: boolean, loadError: string) {
     total,
     handleSaved,
     reload,
+    liveUrl: `/api/lab-records?${queryKey}${wantsCounts ? "" : "&counts=true"}`,
+    applyFresh,
   };
 }

@@ -1,9 +1,9 @@
 import { buildAnalytics } from "@/modules/lab/lib/analytics/analytics";
 import { type AnalyticsFilter, type AnalyticsResult } from "@/modules/lab/lib/analytics/analytics-types";
-import { TtlCache } from "@/core/lib/ttl-cache";
+import { LabCache } from "@/modules/lab/lib/live/lab-data";
 
 /**
- * The dashboard's numbers, computed at most once per half minute per window.
+ * The dashboard's numbers, computed at most once per quarter minute per window.
  *
  * Every session lands on the dashboard after signing in -- the root page sends
  * it there -- and every landing used to run the full set of fourteen aggregate
@@ -11,22 +11,21 @@ import { TtlCache } from "@/core/lib/ttl-cache";
  * connections than that. At shift change that is a thousand renders in ten
  * minutes, ~150 CPU-seconds of MySQL, and a pool that is empty before the
  * first answer returns. Now it is at most twenty computations in those ten
- * minutes, and the other 980 renders read a result that is under thirty
- * seconds old.
+ * minutes, and the other 980 renders read a result already there.
  *
- * What that costs: after a scan, the dashboard can be up to thirty seconds
- * behind. That is a dashboard. Admin actions whose author expects to see the
- * effect at once -- generating or deleting samples, editing results --
- * invalidate explicitly; scans do not, because they arrive dozens a minute
- * and would defeat the cache entirely.
+ * Every other cache over lab data is dropped at each change (lab-data.ts);
+ * these numbers are, but no more than once in ANALYTICS_EVERY_MS: scans
+ * arrive dozens a minute and would otherwise defeat the cache entirely.
  *
  * Shared by the page's server render and by /api/analytics, so the two never
  * compute the same window twice.
  */
 
 export const ANALYTICS_TTL_MS = 30_000;
+/** How often a change may have them worked out again. */
+export const ANALYTICS_EVERY_MS = 15_000;
 
-const cache = new TtlCache<AnalyticsResult>(ANALYTICS_TTL_MS, 64);
+const cache = new LabCache<AnalyticsResult>(ANALYTICS_TTL_MS, 64, ANALYTICS_EVERY_MS);
 
 /**
  * `to` is rounded to the minute, and `from` is whatever the range resolver
@@ -96,14 +95,7 @@ export function cachedAnalytics(
   ]);
 }
 
-/**
- * After a change whose author is looking at the dashboard for its effect.
- *
- * The next view recomputes; if that takes longer than STALE_WAIT_MS, the
- * previous numbers are shown once more while it finishes. Without that, an
- * analyst saving results every few seconds sent every dashboard viewer back
- * to a full wait each time.
- */
+/** Test seam. */
 export function invalidateAnalytics(): void {
   cache.invalidate();
 }

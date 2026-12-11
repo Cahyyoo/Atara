@@ -42,7 +42,7 @@ export function StatusMark({
     return pending ? <span aria-hidden className="skeleton-sheen inline-block size-3.5 rounded-full bg-muted" /> : null;
   }
   const { icon: Icon, className } = MARKS[verdict.status];
-  const name = t(verdict.control && verdict.status === "create" ? "control" : verdict.status);
+  const name = t(verdict.locked ? "locked" : verdict.control && verdict.status === "create" ? "control" : verdict.status);
   const label = verdict.message ? `${name}: ${verdict.message}` : name;
   return <Icon role="img" aria-label={label} title={label} className={cn("size-4 shrink-0", className)} />;
 }

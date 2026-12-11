@@ -211,7 +211,8 @@
       "title": "Ubah Parameter Sampel",
       "remarks": "Keterangan",
       "remarksPlaceholder": "Catatan opsional tentang sampel ini.",
-      "save": "Simpan Parameter"
+      "save": "Simpan Parameter",
+      "locked": "Sampel ini sudah Report, jadi hasil ujinya dikunci."
     },
     "identity": {
       "title": "Identitas Sampel",
@@ -480,7 +481,8 @@
         "unknown": "Tidak ditemukan — dilewati",
         "invalid": "Tidak valid",
         "create": "Sub baru",
-        "control": "Data uji XRF baru"
+        "control": "Data uji XRF baru",
+        "locked": "Sudah Report, hasil dikunci"
       },
       "previewTruncated": "Menampilkan {shown} dari {total} baris.",
       "ready": "{count} baris siap disimpan",
@@ -521,6 +523,7 @@
       "duplicateDialogTitle": "Simpan baris dengan hasil identik?",
       "blockedTitle": "Hasil sub sampel BG tidak boleh sama",
       "blockedBody": "Hasil sub sampel BG tidak boleh sama persis dengan baris atau sampel lain. Perbaiki dulu hasilnya, baru bisa disimpan.",
+      "reportedRefusal": "Ada sampel yang sudah Report, jadi hasilnya tidak bisa diubah lagi. Bila perlu dikoreksi, minta admin lab mengembalikan tahapnya ke Analisa.",
       "blockedClose": "Perbaiki dulu",
       "fixBlocked": "{count} sub sampel BG hasilnya sama dengan yang lain. Perbaiki dulu sebelum menyimpan.",
       "saveAnyway": "Tetap simpan",
@@ -529,7 +532,8 @@
     "selection": {
       "back": "Kembali ke daftar",
       "editing": "Mengisi hasil untuk {count} sampel terpilih",
-      "tooMany": "Maksimal {max} baris sekali isi. Yang dicentang jadi {count} baris (satu sampel BG berisi 9 sub); kurangi dulu."
+      "tooMany": "Maksimal {max} baris sekali isi. Yang dicentang jadi {count} baris (satu sampel BG berisi 9 sub); kurangi dulu.",
+      "reported": "{count} baris sudah Report, hasilnya dikunci."
     },
     "preview": {
       "label": "Sampel yang sedang diisi",

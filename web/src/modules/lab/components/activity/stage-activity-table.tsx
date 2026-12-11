@@ -20,6 +20,7 @@ import type { ApiResult } from "@/core/types";
 import type { StageDTO } from "@/modules/lab/types";
 import { withBasePath } from "@/core/lib/http/base-path";
 import { samplePath } from "@/modules/lab/lib/samples/sample-ident";
+import { LIVE_HEAVY_RELOAD_MS, useLiveQuery } from "@/modules/lab/hooks/use-live-data";
 import { SearchInput } from "@/core/components/form/search-input";
 import { FilterChips } from "@/core/components/table/filter-chips";
 import type { ActivityResponse } from "@/modules/lab/components/activity/stage-activity-types";
@@ -111,6 +112,12 @@ export function StageActivityTable({ stages }: { stages: StageOption[] }) {
 
     return () => controller.abort();
   }, [queryKey, loadError]);
+
+  useLiveQuery<ActivityResponse>(
+    `/api/stage-activity?${queryKey}`,
+    (data) => setResult({ key: queryKey, data }),
+    { minMs: LIVE_HEAVY_RELOAD_MS }
+  );
 
   async function handleExport(exportFormat: "xlsx" | "csv") {
     setError(null);

@@ -8,6 +8,7 @@ import { Input } from "@/core/components/ui/input";
 import { Label } from "@/core/components/ui/label";
 import { InlineNotice } from "@/core/components/ui/inline-notice";
 import { HistoryEntries } from "@/modules/lab/components/shared/history-entries";
+import { LIVE_HEAVY_RELOAD_MS, useLiveQuery } from "@/modules/lab/hooks/use-live-data";
 import { useTableParams } from "@/core/hooks/use-table-params";
 import { cn } from "@/core/lib/utils";
 import type { ApiResult, PaginationDTO } from "@/core/types";
@@ -75,6 +76,12 @@ export function ResultsHistory() {
     })();
     return () => controller.abort();
   }, [query, tCommon]);
+
+  useLiveQuery<{ entries: RecordHistoryEntry[]; pagination: PaginationDTO }>(
+    `/api/lab-records/history?${query}`,
+    (fresh) => setLoaded({ key: query, ...fresh, error: null }),
+    { minMs: search ? LIVE_HEAVY_RELOAD_MS : undefined }
+  );
 
   const isLoading = loaded.key !== query;
   const pagination = loaded.pagination;

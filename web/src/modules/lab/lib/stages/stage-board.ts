@@ -5,7 +5,7 @@ import { prisma } from "@/core/lib/prisma";
 import { loadStages } from "@/modules/lab/lib/stages/stages-cache";
 import { ACTIVE_SAMPLE } from "@/modules/lab/lib/samples/soft-delete";
 import { DEFAULT_SLA_HOURS } from "@/modules/lab/lib/stages/sla";
-import { TtlCache } from "@/core/lib/ttl-cache";
+import { LabCache } from "@/modules/lab/lib/live/lab-data";
 
 const HOUR_MS = 60 * 60 * 1000;
 
@@ -145,7 +145,7 @@ export async function buildStageBoard(now: Date = new Date()): Promise<StageBoar
  * the wall monitor shows; long enough that several monitors share one
  * computation.
  */
-const cache = new TtlCache<StageBoard>(15_000, 1);
+const cache = new LabCache<StageBoard>(15_000, 1);
 
 export function loadStageBoard(): Promise<StageBoard> {
   return cache.get("board", () => buildStageBoard());

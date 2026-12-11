@@ -1,4 +1,4 @@
-import { invalidateAnalytics } from "@/modules/lab/lib/analytics/analytics-cache";
+import { labDataChanged } from "@/modules/lab/lib/live/lab-data";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/core/lib/prisma";
 import { jsonSuccess, ApiError } from "@/core/lib/http/api-response";
@@ -9,19 +9,20 @@ import { MAX_IMPORT_ROWS, readImportCell, readImportSheet } from "@/modules/lab/
 import type { ImportPreviewRow } from "@/modules/lab/types";
 import { readJsonBody, BODY_LIMIT } from "@/core/lib/http/api-request";
 import { ensureSub, resolvePastedKeys } from "@/modules/lab/lib/records/sub-records";
-import { findOverwrites } from "@/modules/lab/lib/records/overwrite";
+import { findOverwrites, touchesResults } from "@/modules/lab/lib/records/overwrite";
+import { markDuplicates, refuseDuplicates } from "@/modules/lab/lib/records/import-duplicates";
+import { refuseReported } from "@/modules/lab/lib/records/report-lock";
 import { lockLabRecords } from "@/modules/lab/lib/records/record-lock";
-import { findAssayDuplicates, mergedAssay } from "@/modules/lab/lib/records/assay-duplicates-server";
+import { mergedAssay } from "@/modules/lab/lib/records/assay-duplicates-server";
 import { isBargingCodeOutOfRange, numberBargingKeys } from "@/modules/lab/lib/samples/barging-subs";
 import {
   BARGING_CODE_REFUSAL,
-  BARGING_DUPLICATE_CODE,
-  BARGING_DUPLICATE_REFUSAL,
   TITLE_REFUSAL,
   bargingOptionId,
   bargingTitleIds,
 } from "@/modules/lab/lib/records/barging-rules";
 import { enqueueOdooSync } from "@/modules/lab/lib/odoo/odoo-queue";
+import { REPORT_STAGE_KEY } from "@/modules/lab/lib/stages/stages";
 import { advanceToAnalysis, touchesAssay } from "@/modules/lab/lib/stages/stage-auto";
 import { ensureControlReading, loadControlReadings, type ControlReading } from "@/modules/lab/lib/records/control-readings-server";
 
@@ -31,45 +32,13 @@ type DiffInput = Parameters<typeof diffLabRecord>[0];
 const freshSelect = { ...labRecordValueSelect, id: true, labCode: true } satisfies Prisma.LabRecordSelect;
 
 /**
- * Marks the rows about to be written whose results read exactly like another
- * row's in this import, or another sample's already stored. A warning, not a
- * refusal: the summary counts them, and applying asks for `duplicates` -- but
- * for a barging sub-sample's (`noDuplicate`), which nothing allows.
- */
-async function markDuplicates(
-  preview: ImportPreviewRow[],
-  writes: { row: ImportPreviewRow; recordId: string | null; merged: Record<string, unknown> }[]
-) {
-  const found = await findAssayDuplicates(writes.map(({ row, recordId, merged }) => ({ id: row, recordId, merged })));
-  for (const [row, { lines, samples }] of found) {
-    if (lines) row.duplicateLines = lines.map((other) => other.line);
-    if (samples) row.duplicateOf = samples;
-  }
-  return preview.filter((row) => row.duplicateLines || row.duplicateOf).length;
-}
-
-/** As with replacing results: saving look-alikes is a decision the request states. */
-function refuseDuplicates(preview: ImportPreviewRow[], count: number, blocked: number, allowed: boolean) {
-  if (count === 0 || (allowed && blocked === 0)) return;
-  throw new ApiError(
-    blocked > 0
-      ? BARGING_DUPLICATE_REFUSAL
-      : `${count} row(s) have results that read exactly like another row's or another sample's.`,
-    409,
-    blocked > 0 ? BARGING_DUPLICATE_CODE : "duplicate",
-    {
-      duplicates: preview
-        .filter((row) => row.duplicateLines || row.duplicateOf)
-        .map((row) => ({ line: row.line, labCode: row.labCode, lines: row.duplicateLines, samples: row.duplicateOf })),
-    }
-  );
-}
-
-/**
  * What follows the rows an import wrote, in its transaction: they go to Odoo,
  * and the samples given results are in analysis now.
  */
 async function afterWrite(tx: Prisma.TransactionClient, audits: Prisma.LabRecordAuditCreateManyInput[], userId: string) {
+  // A sample taken to REPORT since the preview cancels the save.
+  const changing = audits.filter((audit) => touchesResults(audit.changes as Record<string, unknown>));
+  await refuseReported(changing.map((audit) => audit.labRecordId), tx);
   await enqueueOdooSync(tx, audits.map((audit) => audit.labRecordId));
   const resulted = audits.filter((audit) => touchesAssay(audit.changes as Record<string, unknown>));
   await advanceToAnalysis(tx, resulted.map((audit) => audit.labRecordId), userId);
@@ -167,6 +136,9 @@ export const POST = route({ capability: "enterResults" }, async ({ request, sess
     }
     const target = match.status === "found" ? match.record : match.status === "newSub" ? match.parent : null;
     const sampleCode = target?.sample.sampleCode;
+    // Reported already: its results, and its sub-samples', stay as they are.
+    const reported = target?.sample.currentStage?.key === REPORT_STAGE_KEY;
+    const locked: ImportPreviewRow = { line, labCode: key, sampleCode, status: "invalid", changes: {}, locked: true, field: "sampleIdent" };
 
     if (match.status === "found" && titles.has(match.record.id)) {
       preview.push({ line, labCode: key, sampleCode, status: "invalid", changes: {}, message: TITLE_REFUSAL, field: "sampleIdent" });
@@ -225,6 +197,10 @@ export const POST = route({ capability: "enterResults" }, async ({ request, sess
       const changes = Object.fromEntries(
         Object.entries(diffLabRecord({} as DiffInput, values)).filter(([, change]) => change.to !== null)
       );
+      if (reported && touchesResults(changes)) {
+        preview.push(locked);
+        return;
+      }
       const created: ImportPreviewRow = {
         line,
         labCode: key,
@@ -250,6 +226,10 @@ export const POST = route({ capability: "enterResults" }, async ({ request, sess
     const changes = diffLabRecord(record, values);
     if (Object.keys(changes).length === 0) {
       preview.push({ line, labCode: key, sampleCode, status: "unchanged", changes: {} });
+      return;
+    }
+    if (reported && touchesResults(changes)) {
+      preview.push(locked);
       return;
     }
 
@@ -362,6 +342,6 @@ export const POST = route({ capability: "enterResults" }, async ({ request, sess
   }
 
   // The author of this change is about to look for it on the dashboard.
-  invalidateAnalytics();
+  labDataChanged();
   return jsonSuccess({ rows: preview, summary, applied: true });
 });

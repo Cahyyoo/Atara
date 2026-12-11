@@ -16,6 +16,7 @@ import { useRecordSelection } from "@/modules/lab/components/shared/lab-records-
 import { useRecordRemoval } from "@/modules/lab/components/shared/lab-records-table/use-record-removal";
 import { useRecordDialogs } from "@/modules/lab/components/shared/lab-records-table/use-record-dialogs";
 import { useFormatShiftDate } from "@/modules/lab/components/shared/lab-records-table/use-format-shift-date";
+import { LIVE_HEAVY_RELOAD_MS, useLiveQuery } from "@/modules/lab/hooks/use-live-data";
 import { ColumnPicker } from "@/modules/lab/components/shared/lab-records-table/column-picker";
 import { RecordsToolbar } from "@/modules/lab/components/shared/lab-records-table/records-toolbar";
 import { IdentCta } from "@/modules/lab/components/shared/lab-records-table/ident-cta";
@@ -90,6 +91,10 @@ export function LabRecordsTable({
     loadError,
     clearSelection,
     reload,
+  });
+  useLiveQuery(query.liveUrl, query.applyFresh, {
+    hold: selected.size > 0,
+    minMs: filters.search ? LIVE_HEAVY_RELOAD_MS : undefined,
   });
   // Whether the identity dialog is one click away: ticked rows, or the CTA.
   const bulkLikely =

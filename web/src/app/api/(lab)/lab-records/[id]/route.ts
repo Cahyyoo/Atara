@@ -1,4 +1,4 @@
-import { invalidateAnalytics } from "@/modules/lab/lib/analytics/analytics-cache";
+import { labDataChanged } from "@/modules/lab/lib/live/lab-data";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/core/lib/prisma";
 import { jsonSuccess, ApiError } from "@/core/lib/http/api-response";
@@ -15,6 +15,8 @@ import {
 import { ACTIVE_LAB_RECORD } from "@/modules/lab/lib/samples/soft-delete";
 import { readJsonBody } from "@/core/lib/http/api-request";
 import { syncBargingSubs, syncSubs } from "@/modules/lab/lib/records/sub-records";
+import { touchesResults } from "@/modules/lab/lib/records/overwrite";
+import { refuseReported } from "@/modules/lab/lib/records/report-lock";
 import { findAssayDuplicates, mergedAssay } from "@/modules/lab/lib/records/assay-duplicates-server";
 import {
   BARGING_DUPLICATE_CODE,
@@ -73,6 +75,9 @@ export const PATCH = route<{ id: string }>({ capability: "editDatabase" }, async
     const changes = diffLabRecord(existing, payload);
     const hasChanges = Object.keys(changes).length > 0;
 
+    // A reported sample's results are final.
+    if (touchesResults(changes)) await refuseReported([id], tx);
+
     if (touchesAssay(changes)) {
       // A barging sample is a title: its results go on its sub-samples, and
       // those read like nobody else's.
@@ -115,6 +120,6 @@ export const PATCH = route<{ id: string }>({ capability: "editDatabase" }, async
   });
 
   // The author of this change is about to look for it on the dashboard.
-  invalidateAnalytics();
+  labDataChanged();
   return jsonSuccess(toLabRecordDTO(record));
 });

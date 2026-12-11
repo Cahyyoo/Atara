@@ -4,6 +4,8 @@ import { prisma } from "@/core/lib/prisma";
 import { Card, CardContent, CardHeader, CardTitle } from "@/core/components/ui/card";
 import { StatusBadge } from "@/modules/lab/components/samples/status-badge";
 import { SampleTimeline } from "@/modules/lab/components/samples/sample-timeline";
+import { LivePage } from "@/modules/lab/components/shared/live-page";
+import { labDataVersion } from "@/modules/lab/lib/live/lab-data";
 import { BackLink } from "@/modules/lab/components/samples/back-link";
 import { LabRecordPanel } from "@/modules/lab/components/samples/lab-record-panel";
 import { PrintLabelButton } from "@/modules/lab/components/samples/print-label-button";
@@ -34,6 +36,7 @@ export default async function SampleDetailPage({
   params: Promise<{ code: string }>;
 }) {
   const { code } = await params;
+  const version = labDataVersion();
   const session = await requireCapabilityPage("viewDashboard");
   const t = await getTranslations("samples.detail");
   const tSub = await getTranslations("samples.sub");
@@ -144,6 +147,7 @@ export default async function SampleDetailPage({
 
   return (
     <div className="flex flex-col gap-6">
+      <LivePage version={version} />
       <div>
         <BackLink />
         <div data-tour="sample-header" className="flex flex-wrap items-center justify-between gap-3">

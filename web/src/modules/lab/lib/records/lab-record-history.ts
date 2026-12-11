@@ -5,7 +5,7 @@ import { prisma } from "@/core/lib/prisma";
 import { ACTIVE_LAB_RECORD } from "@/modules/lab/lib/samples/soft-delete";
 import { RESULT_KEYS } from "@/modules/lab/lib/records/overwrite";
 import { parseDayInput } from "@/core/lib/wita-time";
-import { TtlCache } from "@/core/lib/ttl-cache";
+import { LabCache } from "@/modules/lab/lib/live/lab-data";
 import type { RecordHistoryEntry } from "@/modules/lab/types";
 
 /**
@@ -120,7 +120,7 @@ export interface HistoryQuery {
 }
 
 /** History totals by filter, for the page count under the list. */
-const historyTotals = new TtlCache<{ total: bigint }[]>(15_000, 64);
+const historyTotals = new LabCache<{ total: bigint }[]>(15_000, 64);
 
 /** The lab's day starts at 00:00 WITA, eight hours ahead of UTC. */
 const WITA_OFFSET_MS = 8 * 60 * 60 * 1000;

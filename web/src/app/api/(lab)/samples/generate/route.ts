@@ -1,4 +1,4 @@
-import { invalidateAnalytics } from "@/modules/lab/lib/analytics/analytics-cache";
+import { labDataChanged } from "@/modules/lab/lib/live/lab-data";
 import { jsonSuccess } from "@/core/lib/http/api-response";
 import { route } from "@/core/lib/http/api-route";
 import { generateSamplesSchema } from "@/modules/lab/validation/samples";
@@ -14,6 +14,6 @@ export const POST = route({ capability: "generateSamples" }, async ({ request, s
   });
 
   // The author of this change is about to look for it on the dashboard.
-  invalidateAnalytics();
+  labDataChanged();
   return jsonSuccess(samples, 201);
 });

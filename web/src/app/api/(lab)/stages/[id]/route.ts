@@ -1,5 +1,5 @@
 import { prisma } from "@/core/lib/prisma";
-import { invalidateStages } from "@/modules/lab/lib/stages/stages-cache";
+import { labDataChanged } from "@/modules/lab/lib/live/lab-data";
 import { jsonSuccess, ApiError } from "@/core/lib/http/api-response";
 import { route } from "@/core/lib/http/api-route";
 import { updateStageSchema } from "@/modules/lab/validation/samples";
@@ -21,6 +21,6 @@ export const PATCH = route<{ id: string }>({ capability: "manageDashboard" }, as
     },
   });
 
-  invalidateStages();
+  labDataChanged();
   return jsonSuccess(updated);
 });

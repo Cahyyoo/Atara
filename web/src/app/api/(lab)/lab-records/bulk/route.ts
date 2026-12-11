@@ -1,4 +1,4 @@
-import { invalidateAnalytics } from "@/modules/lab/lib/analytics/analytics-cache";
+import { labDataChanged } from "@/modules/lab/lib/live/lab-data";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/core/lib/prisma";
 import { jsonSuccess, ApiError } from "@/core/lib/http/api-response";
@@ -10,7 +10,8 @@ import { IDENTITY_FIELDS, resolveSampleIdent } from "@/modules/lab/lib/samples/s
 import { ACTIVE_LAB_RECORD, ACTIVE_SAMPLE_RELATION } from "@/modules/lab/lib/samples/soft-delete";
 import { readJsonBody, BODY_LIMIT } from "@/core/lib/http/api-request";
 import { ensureSub, normalizeSubCode, syncBargingSubs, syncSubs } from "@/modules/lab/lib/records/sub-records";
-import { findOverwrites, type Overwrite } from "@/modules/lab/lib/records/overwrite";
+import { findOverwrites, touchesResults, type Overwrite } from "@/modules/lab/lib/records/overwrite";
+import { refuseReported } from "@/modules/lab/lib/records/report-lock";
 import { lockLabRecords } from "@/modules/lab/lib/records/record-lock";
 import { enqueueOdooSync } from "@/modules/lab/lib/odoo/odoo-queue";
 import { findAssayDuplicates, mergedAssay } from "@/modules/lab/lib/records/assay-duplicates-server";
@@ -202,6 +203,20 @@ export const PATCH = route({ capability: "enterResults" }, async ({ request, ses
     }
     return new Set(overwrites.map((entry) => entry.id));
   };
+  // The diff decides what is worth writing.
+  const changesOf = (entries: Planned[]) =>
+    entries.flatMap((entry) => {
+      if (!entry.record) return [];
+      const changes = diffLabRecord(entry.record, entry.values as Parameters<typeof diffLabRecord>[1]);
+      return Object.keys(changes).length === 0 ? [] : [{ id: entry.record.id, values: entry.values, changes }];
+    });
+
+  // A reported sample's results are final. Asked twice as well, for the same reason.
+  const resulted = (entries: ReturnType<typeof changesOf>) =>
+    entries.filter((entry) => touchesResults(entry.changes)).map((entry) => entry.id);
+  const subParents = planned.flatMap((entry) => (entry.sub && touchesResults(entry.values) ? [entry.sub.parentId] : []));
+  await refuseReported([...resulted(changesOf(planned)), ...subParents]);
+
   let replacing = refuseOverwrites(planned);
   await refuseDuplicates(planned, body.duplicates);
   const reasonFor = (id: string) =>
@@ -217,13 +232,6 @@ export const PATCH = route({ capability: "enterResults" }, async ({ request, ses
     if (sampleIdent !== undefined) entry.values = { ...entry.values, sampleIdent };
   }
 
-  // The diff decides what is worth writing.
-  const changesOf = (entries: Planned[]) =>
-    entries.flatMap((entry) => {
-      if (!entry.record) return [];
-      const changes = diffLabRecord(entry.record, entry.values as Parameters<typeof diffLabRecord>[1]);
-      return Object.keys(changes).length === 0 ? [] : [{ id: entry.record.id, values: entry.values, changes }];
-    });
   let changed = changesOf(planned);
   const toCreate = planned.filter((entry) => entry.sub !== null);
 
@@ -243,6 +251,7 @@ export const PATCH = route({ capability: "enterResults" }, async ({ request, ses
         );
         replacing = refuseOverwrites(current);
         changed = changesOf(current);
+        await refuseReported([...resulted(changed), ...subParents], tx);
 
         const changedSubs: string[] = [];
         for (const entry of toCreate) {
@@ -316,6 +325,6 @@ export const PATCH = route({ capability: "enterResults" }, async ({ request, ses
   }
 
   // The author of this change is about to look for it on the dashboard.
-  invalidateAnalytics();
+  labDataChanged();
   return jsonSuccess({ updated: changed.length + toCreate.length, created, submitted: body.records.length });
 });

@@ -7,7 +7,8 @@ import { route } from "@/core/lib/http/api-route";
 import { can } from "@/core/lib/auth/permissions";
 import { createMasterOptionSchema, listMasterOptionsQuerySchema } from "@/modules/lab/validation/master";
 import { masterOptionCount, toMasterOptionDTO } from "@/modules/lab/lib/master/master-option";
-import { invalidateMasterOptions, loadMasterOptions } from "@/modules/lab/lib/master/master-options-cache";
+import { labDataChanged } from "@/modules/lab/lib/live/lab-data";
+import { loadMasterOptions } from "@/modules/lab/lib/master/master-options-cache";
 import { readJsonBody } from "@/core/lib/http/api-request";
 
 /** A brand new option cannot be referenced yet, so its counts are all zero. */
@@ -41,7 +42,7 @@ export async function GET(request: NextRequest) {
     if (!query.withUsage) {
       const options = await loadMasterOptions(query);
       const response = jsonSuccess({ options: options.map(toMasterOptionDTO) });
-      response.headers.set("Cache-Control", "private, max-age=300");
+      response.headers.set("Cache-Control", "private, no-cache");
       return response;
     }
 
@@ -91,6 +92,6 @@ export const POST = route({ capability: "addMasterOption" }, async ({ request, s
     },
   });
 
-  invalidateMasterOptions();
+  labDataChanged();
   return jsonSuccess(toMasterOptionDTO({ ...option, _count: EMPTY_COUNT }), 201);
 });

@@ -1,6 +1,6 @@
 import type { MasterOption, Prisma } from "@prisma/client";
 import { prisma } from "@/core/lib/prisma";
-import { TtlCache } from "@/core/lib/ttl-cache";
+import { LabCache } from "@/modules/lab/lib/live/lab-data";
 
 /**
  * The master-option lists every dropdown reads, held for half a minute.
@@ -12,13 +12,12 @@ import { TtlCache } from "@/core/lib/ttl-cache";
  * Master Data screen displays. The counts are now asked for by name
  * (`withUsage`) and never cached; the plain lists live here.
  *
- * Keyed on the two filters the route accepts. Writes invalidate everything:
- * the table is tiny and an admin edit is rare, so precision would buy nothing.
+ * Keyed on the two filters the route accepts.
  */
 
 export const MASTER_OPTIONS_TTL_MS = 30_000;
 
-const cache = new TtlCache<MasterOption[]>(MASTER_OPTIONS_TTL_MS, 16);
+const cache = new LabCache<MasterOption[]>(MASTER_OPTIONS_TTL_MS, 16);
 
 export function loadMasterOptions(
   filter: { kind?: MasterOption["kind"]; activeOnly?: boolean },
@@ -38,8 +37,4 @@ export function loadMasterOptions(
       }),
     now
   );
-}
-
-export function invalidateMasterOptions(): void {
-  cache.invalidate();
 }
