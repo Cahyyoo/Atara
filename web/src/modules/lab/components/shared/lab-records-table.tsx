@@ -234,11 +234,16 @@ export function LabRecordsTable({
       {isAssay && selectedRecords.length > 0 ? (
         <AssayActionsBar
           selectedRecords={selectedRecords}
+          selectedSamples={selectedSamples}
           subCount={selectedSubs.length}
           isRemoving={removal.isRemoving}
           onClear={clearSelection}
           onRemoveSubs={() => removal.setConfirming("subs")}
           onEnterResults={onEnterResults}
+          onMoved={() => {
+            clearSelection();
+            reload();
+          }}
         />
       ) : null}
 

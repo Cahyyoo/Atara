@@ -87,12 +87,15 @@ class _SampleIdentityScreenState extends ConsumerState<SampleIdentityScreen> {
     for (final field in _NumberField.values) field: TextEditingController(),
   };
 
-  /// The sub-samples it already has: shown ticked, and not to be unticked
-  /// here. Deleting one, with the results it may hold, is done on the website.
+  /// The sub-samples it already has. Deleting one, with the results it may
+  /// hold, is done on the website.
   List<String> _existingSubs = const [];
 
-  /// The codes ticked now, to be made when the identity is saved.
-  final Set<String> _newSubs = {};
+  /// "Sub Control": every sub-sample on the lab admin's list, or none of them.
+  bool _subControl = false;
+
+  /// The sub-samples typed for this sample alone, never added to the list.
+  final Set<String> _ownSubs = {};
 
   /// The server's answer for the identity as it stood when last checked.
   IdentityCheck? _check;
@@ -149,6 +152,8 @@ class _SampleIdentityScreenState extends ConsumerState<SampleIdentityScreen> {
       _initial = identity;
       _initialIdent = snapshot.sampleIdent;
       _existingSubs = snapshot.subs;
+      // The lab admin may have changed the lists since they were fetched.
+      ref.invalidate(masterOptionsProvider);
       _picked
         ..[MasterKind.place] = identity.placeId
         ..[MasterKind.rockType] = identity.rockTypeId
@@ -220,6 +225,26 @@ class _SampleIdentityScreenState extends ConsumerState<SampleIdentityScreen> {
       sackCount: _numberOf(_NumberField.sackCount),
     );
   }
+
+  List<MasterOption> get _options =>
+      ref.read(masterOptionsProvider).valueOrNull ?? const [];
+
+  /// The sub-sample list, as the lab admin keeps it.
+  List<String> get _listedSubs => [
+    for (final option in optionsOfKind(_options, MasterKind.sub))
+      if (option.isActive) option.code,
+  ];
+
+  /// A barging sample is given its nine sub-samples by the server, so it has
+  /// no Sub Control of its own.
+  bool get _isBarging =>
+      codeOf(_options, _picked[MasterKind.nonProd]) == bargingCode;
+
+  /// The codes to be made when the identity is saved.
+  Set<String> get _newSubs => {
+    if (_subControl && !_isBarging) ..._listedSubs,
+    ..._ownSubs,
+  }..removeAll(_existingSubs);
 
   bool get _isDirty {
     if (_newSubs.isNotEmpty) return true;
@@ -293,34 +318,25 @@ class _SampleIdentityScreenState extends ConsumerState<SampleIdentityScreen> {
     _changed();
   }
 
-  void _toggleSub(String code) {
+  void _toggleSubControl() {
     setState(() {
       _saveError = null;
-      if (!_newSubs.remove(code)) _newSubs.add(code);
+      _subControl = !_subControl;
     });
   }
 
-  /// A code that is not on the list yet: typed into the same picker every
-  /// other list is added to from, then ticked.
-  Future<void> _addSub(String title) async {
-    final pick = await showMasterOptionPicker(
-      context,
-      kind: MasterKind.sub,
-      title: title,
-      selectedId: null,
+  /// A sub-sample that is not on the list, for this sample alone.
+  Future<void> _addOwnSub() async {
+    final code = await showCupertinoDialog<String>(
+      context: context,
+      barrierDismissible: true,
+      builder: (context) => const _OwnSubDialog(),
     );
-    if (pick == null || !mounted) return;
-    try {
-      // Asked for again, as the code may have been added a moment ago.
-      final all = await ref.read(masterOptionsProvider.future);
-      final code = codeOf(all, pick.optionId);
-      if (!mounted || code == null || _existingSubs.contains(code)) return;
-      setState(() => _newSubs.add(code));
-    } catch (_) {
-      if (!mounted) return;
-      final l10n = AppLocalizations.of(context)!;
-      setState(() => _saveError = l10n.identityCodesUnavailable);
-    }
+    if (code == null || code.isEmpty || !mounted) return;
+    setState(() {
+      _saveError = null;
+      _ownSubs.add(code);
+    });
   }
 
   Future<void> _save() async {
@@ -416,14 +432,8 @@ class _SampleIdentityScreenState extends ConsumerState<SampleIdentityScreen> {
           )
         : null;
 
-    // The shared list, then whatever this sample has or was just given that
-    // is not on it.
-    final subs = <String>{
-      for (final option in optionsOfKind(all, MasterKind.sub))
-        if (option.isActive) option.code,
-      ..._existingSubs,
-      ..._newSubs,
-    };
+    final listedSubs = _listedSubs;
+    final allThere = listedSubs.every(_existingSubs.contains);
 
     final clash = _check?.clashSampleCode;
     // A sample identified back when an id needed a place may have the parts of
@@ -503,12 +513,36 @@ class _SampleIdentityScreenState extends ConsumerState<SampleIdentityScreen> {
           ],
         ),
         InsetSection(
-          header: l10n.subSamplesTitle,
-          footer: code(MasterKind.nonProd) == bargingCode
-              ? l10n.subSamplesBarging
-              : l10n.subSamplesHelp,
+          footer: l10n.subSamplesHelp,
           children: [
-            for (final sub in subs) _subRow(l10n, sub),
+            if (!_isBarging && listedSubs.isNotEmpty)
+              Semantics(
+                checked: allThere || _subControl,
+                enabled: !allThere,
+                child: InsetRow(
+                  title: l10n.subControl,
+                  subtitle: listedSubs.join(', '),
+                  subtitleMaxLines: 6,
+                  leading: Icon(
+                    allThere || _subControl
+                        ? CupertinoIcons.checkmark_square_fill
+                        : CupertinoIcons.square,
+                    size: 22,
+                    color: _subControl && !allThere
+                        ? palette.accent
+                        : palette.tertiaryLabel,
+                  ),
+                  onTap: allThere ? null : _toggleSubControl,
+                ),
+              ),
+            if (_existingSubs.isNotEmpty)
+              InsetRow(
+                title: l10n.subSamplesThere,
+                subtitle: _existingSubs.join(', '),
+                subtitleMaxLines: 6,
+              ),
+            for (final code in _ownSubs.difference(_existingSubs.toSet()))
+              _ownSubRow(l10n, code),
             InsetRow(
               title: l10n.subSamplesAdd,
               titleStyle: AppText.body.copyWith(color: palette.accent),
@@ -517,7 +551,7 @@ class _SampleIdentityScreenState extends ConsumerState<SampleIdentityScreen> {
                 size: 22,
                 color: palette.accent,
               ),
-              onTap: () => _addSub(l10n.subSamplesAdd),
+              onTap: _addOwnSub,
             ),
           ],
         ),
@@ -594,31 +628,26 @@ class _SampleIdentityScreenState extends ConsumerState<SampleIdentityScreen> {
     );
   }
 
-  Widget _subRow(AppLocalizations l10n, String code) {
+  Widget _ownSubRow(AppLocalizations l10n, String code) {
     final palette = context.palette;
-    final isThere = _existingSubs.contains(code);
-    final isTicked = isThere || _newSubs.contains(code);
-    return Semantics(
-      checked: isTicked,
-      enabled: !isThere,
-      child: InsetRow(
-        title: code,
-        titleStyle: AppText.body.copyWith(
-          color: isThere ? palette.secondaryLabel : palette.label,
-          fontFamily: AppText.monoFamily,
+    return InsetRow(
+      title: code,
+      titleStyle: AppText.body.copyWith(
+        color: palette.label,
+        fontFamily: AppText.monoFamily,
+      ),
+      trailing: Semantics(
+        button: true,
+        label: l10n.subSamplesRemove(code),
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => setState(() => _ownSubs.remove(code)),
+          child: Icon(
+            CupertinoIcons.xmark_circle_fill,
+            size: 22,
+            color: palette.tertiaryLabel,
+          ),
         ),
-        leading: Icon(
-          isTicked ? CupertinoIcons.checkmark_square_fill : CupertinoIcons.square,
-          size: 22,
-          color: isThere || !isTicked ? palette.tertiaryLabel : palette.accent,
-        ),
-        trailing: isThere
-            ? Text(
-                l10n.subSamplesThere,
-                style: AppText.footnote.copyWith(color: palette.secondaryLabel),
-              )
-            : null,
-        onTap: isThere ? null : () => _toggleSub(code),
       ),
     );
   }
@@ -629,6 +658,70 @@ class _SampleIdentityScreenState extends ConsumerState<SampleIdentityScreen> {
       if (_numberOf(field) == _invalid) return l10n.numberOutOfRange(field.max);
     }
     return null;
+  }
+}
+
+/// Asks for the code of a sub-sample that is not on the list. Pops it written
+/// as the server writes one, or null when the preparator backs out.
+class _OwnSubDialog extends StatefulWidget {
+  const _OwnSubDialog();
+
+  @override
+  State<_OwnSubDialog> createState() => _OwnSubDialogState();
+}
+
+class _OwnSubDialogState extends State<_OwnSubDialog> {
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() => Navigator.of(context).pop(
+    _controller.text.trim().toUpperCase().replaceAll(RegExp(r'\s+'), ' '),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final palette = context.palette;
+    return CupertinoAlertDialog(
+      title: Text(l10n.subSamplesAdd),
+      content: Padding(
+        padding: const EdgeInsets.only(top: AppSpacing.md),
+        child: CupertinoTextField(
+          controller: _controller,
+          autofocus: true,
+          autocorrect: false,
+          enableSuggestions: false,
+          textCapitalization: TextCapitalization.characters,
+          textInputAction: TextInputAction.done,
+          maxLength: 32,
+          // A sub-sample is written in brackets after its sample's id, so
+          // its code holds none.
+          inputFormatters: [FilteringTextInputFormatter.deny(RegExp('[()]'))],
+          onSubmitted: (_) => _submit(),
+          placeholder: l10n.subSamplesAddHint,
+          style: AppText.body.copyWith(
+            color: palette.label,
+            fontFamily: AppText.monoFamily,
+          ),
+        ),
+      ),
+      actions: [
+        CupertinoDialogAction(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l10n.cancel),
+        ),
+        CupertinoDialogAction(
+          isDefaultAction: true,
+          onPressed: _submit,
+          child: Text(l10n.subSamplesAddConfirm),
+        ),
+      ],
+    );
   }
 }
 

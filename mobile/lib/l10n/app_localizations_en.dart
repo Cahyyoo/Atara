@@ -873,21 +873,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sampleIdUnchanged => 'Nothing changed yet.';
 
   @override
-  String get subSamplesTitle => 'Sub-samples';
+  String get subControl => 'Sub Control';
 
   @override
-  String get subSamplesHelp =>
-      'Tick the sub-samples to make for this sample. One that already exists can only be deleted on the website.';
+  String get subSamplesHelp => 'Other sub-samples are for this sample only.';
 
   @override
-  String get subSamplesBarging =>
-      'BG sample: once saved, 9 sub-samples are made by themselves (DEFAULT-1..3, ORI-1..3, MC-1..3), so there is no need to tick them here.';
+  String get subSamplesAdd => 'Add another sub-sample';
 
   @override
-  String get subSamplesAdd => 'Add a code';
+  String get subSamplesAddHint => 'Sub-sample code';
 
   @override
-  String get subSamplesThere => 'already there';
+  String get subSamplesAddConfirm => 'Add';
+
+  @override
+  String subSamplesRemove(Object code) {
+    return 'Remove $code';
+  }
+
+  @override
+  String get subSamplesThere => 'Already there';
 
   @override
   String get sampleIdSave => 'Save Sample ID';

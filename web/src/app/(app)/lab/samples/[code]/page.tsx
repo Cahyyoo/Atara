@@ -8,6 +8,7 @@ import { BackLink } from "@/modules/lab/components/samples/back-link";
 import { LabRecordPanel } from "@/modules/lab/components/samples/lab-record-panel";
 import { PrintLabelButton } from "@/modules/lab/components/samples/print-label-button";
 import { CorrectStageButton } from "@/modules/lab/components/samples/correct-stage-dialog";
+import { MoveToReportButton } from "@/modules/lab/components/samples/move-to-report-button";
 import { loadStages } from "@/modules/lab/lib/stages/stages-cache";
 import { toLabRecordDTO } from "@/modules/lab/lib/records/lab-record";
 import { requireCapabilityPage } from "@/core/lib/http/page-auth";
@@ -43,6 +44,8 @@ export default async function SampleDetailPage({
   const canPrint = session ? can(session, "printLabels") : false;
   const canSeeHistory = session ? can(session, "viewRecordHistory") : false;
   const canCorrect = session ? can(session, "correctStage") : false;
+
+  const canReport = session ? can(session, "reportSamples") : false;
 
   const sample = await prisma.sample.findUnique({
     where: { sampleCode: decodeURIComponent(code) },
@@ -159,6 +162,9 @@ export default async function SampleDetailPage({
                 currentStageId={sample.currentStageId}
                 stages={stages.map(({ id, key, name }) => ({ id, key, name }))}
               />
+            ) : null}
+            {canReport && sample.deletedAt === null && sample.currentStage?.key === "ANALYSIS" ? (
+              <MoveToReportButton sampleIds={[sample.id]} />
             ) : null}
             {canPrint ? <PrintLabelButton sample={labelSample} /> : null}
             <StatusBadge status={sample.status} />

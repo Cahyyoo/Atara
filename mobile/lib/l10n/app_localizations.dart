@@ -1604,34 +1604,46 @@ abstract class AppLocalizations {
   /// **'Belum ada yang diubah.'**
   String get sampleIdUnchanged;
 
-  /// No description provided for @subSamplesTitle.
+  /// No description provided for @subControl.
   ///
   /// In id, this message translates to:
-  /// **'Sub Sampel'**
-  String get subSamplesTitle;
+  /// **'Sub Control'**
+  String get subControl;
 
   /// No description provided for @subSamplesHelp.
   ///
   /// In id, this message translates to:
-  /// **'Centang sub sampel yang dibuat untuk sampel ini. Sub yang sudah ada hanya bisa dihapus lewat web.'**
+  /// **'Sub sampel lain hanya berlaku untuk sampel ini.'**
   String get subSamplesHelp;
-
-  /// No description provided for @subSamplesBarging.
-  ///
-  /// In id, this message translates to:
-  /// **'Sampel BG: setelah disimpan, 9 sub sampel dibuat otomatis (DEFAULT-1..3, ORI-1..3, MC-1..3), jadi tidak perlu dicentang di sini.'**
-  String get subSamplesBarging;
 
   /// No description provided for @subSamplesAdd.
   ///
   /// In id, this message translates to:
-  /// **'Tambah kode'**
+  /// **'Tambah sub sampel lain'**
   String get subSamplesAdd;
+
+  /// No description provided for @subSamplesAddHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Kode sub sampel'**
+  String get subSamplesAddHint;
+
+  /// No description provided for @subSamplesAddConfirm.
+  ///
+  /// In id, this message translates to:
+  /// **'Tambah'**
+  String get subSamplesAddConfirm;
+
+  /// No description provided for @subSamplesRemove.
+  ///
+  /// In id, this message translates to:
+  /// **'Hapus {code}'**
+  String subSamplesRemove(Object code);
 
   /// No description provided for @subSamplesThere.
   ///
   /// In id, this message translates to:
-  /// **'sudah ada'**
+  /// **'Sudah ada'**
   String get subSamplesThere;
 
   /// No description provided for @sampleIdSave.

@@ -10,6 +10,7 @@ import { RESULTS_STAGE_KEY, RESULTS_STAGE_NOTE } from "@/modules/lab/lib/stages/
  *  - a barcode is made without a lab code; the code comes with the Sample ID,
  *    numbered in the day it is filled in, and stays once given;
  *  - saving results moves the sample to ANALISA, never back from REPORT;
+ *  - the analyst takes samples on from ANALISA to REPORT, and from nowhere else;
  *  - typed results identical to a stored sample's are a warning the save has
  *    to have heard.
  */
@@ -23,6 +24,7 @@ vi.mock("@/core/lib/http/api-auth", () => ({
 const { PATCH: editIdentity } = await import("@/app/api/(lab)/samples/[code]/identity/route");
 const { PATCH: bulk } = await import("@/app/api/(lab)/lab-records/bulk/route");
 const { createSamplesWithLabCodes } = await import("@/modules/lab/lib/samples/sample-creation");
+const { POST: report } = await import("@/app/api/(lab)/samples/report/route");
 const { GET: listRecords } = await import("@/app/api/(lab)/lab-records/route");
 
 function json(url: string, method: string, body: unknown) {
@@ -226,6 +228,56 @@ describe.skipIf(!reachable)("lab code, stage and duplicate results", () => {
       expect(status).toBe(200);
       const now = await prisma.sample.findUniqueOrThrow({ where: { id: sample.id }, include: { currentStage: true } });
       expect(now.currentStage?.key).toBe("WET_PREP");
+    });
+  });
+
+  describe("moving samples on to REPORT", () => {
+    beforeAll(() => {
+      session.userId = analystId;
+      session.role = "ANALISIS";
+    });
+
+    const move = async (ids: string[]) => {
+      const response = await report(json("/api/samples/report", "POST", { ids }), { params: Promise.resolve({}) });
+      return { status: response.status, body: await response.json() };
+    };
+    const stageOf = async (id: string) => {
+      const row = await prisma.sample.findUniqueOrThrow({ where: { id }, include: { currentStage: true } });
+      return { key: row.currentStage?.key ?? null, status: row.status };
+    };
+
+    it("moves one sample, completed and logged under the analyst", async () => {
+      const sample = await identified("ANALYSIS");
+      const { status, body } = await move([sample.id]);
+      expect(status).toBe(200);
+      expect(body.data).toEqual({ moved: 1, skipped: 0 });
+      expect(await stageOf(sample.id)).toEqual({ key: "REPORT", status: "COMPLETED" });
+      const log = await prisma.sampleLog.findFirst({ where: { sampleId: sample.id }, include: { stage: true } });
+      expect(log).toMatchObject({ preparatorId: analystId, isCorrection: false, notes: null, stage: { key: "REPORT" } });
+    });
+
+    it("moves many, leaving those on another stage or deleted where they are", async () => {
+      const [a, b, dry, done, gone] = [
+        await identified("ANALYSIS"),
+        await identified("ANALYSIS"),
+        await identified("DRY_PREP"),
+        await identified("REPORT"),
+        await identified("ANALYSIS"),
+      ];
+      await prisma.sample.update({ where: { id: gone.id }, data: { deletedAt: new Date() } });
+
+      const { body } = await move([a, b, dry, done, gone].map((sample) => sample.id));
+      expect(body.data).toEqual({ moved: 2, skipped: 3 });
+      expect((await stageOf(a.id)).key).toBe("REPORT");
+      expect((await stageOf(b.id)).key).toBe("REPORT");
+      expect((await stageOf(dry.id)).key).toBe("DRY_PREP");
+      expect((await stageOf(gone.id)).key).toBe("ANALYSIS");
+      expect(await prisma.sampleLog.count({ where: { sampleId: { in: [dry.id, done.id, gone.id] } } })).toBe(0);
+    });
+
+    it("refuses an empty list, and more than 200", async () => {
+      expect((await move([])).status).toBe(422);
+      expect((await move(Array.from({ length: 201 }, (_, n) => `${tag}-${n}`))).status).toBe(422);
     });
   });
 

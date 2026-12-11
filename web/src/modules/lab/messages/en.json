@@ -92,6 +92,15 @@
       "lastEditedBy": "Last edited by {name} on {date}",
       "historyTitle": "Assay Change History"
     },
+    "report": {
+      "button": "Move to Report",
+      "title": "Move {count} sample(s) to Report?",
+      "body": "They are marked completed, under your name. Only the lab admin can move them back.",
+      "skipped": "{count} other ticked sample(s) are not in Analysis and are skipped.",
+      "none": "No ticked sample is in Analysis",
+      "confirm": "Yes, move",
+      "done": "{count} sample(s) moved to Report."
+    },
     "correct": {
       "button": "Correct stage",
       "title": "Correct the stage of {code}",

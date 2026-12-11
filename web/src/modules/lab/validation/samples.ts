@@ -149,6 +149,11 @@ export const correctStageSchema = z.object({
   reason: z.string().trim().min(5, "Please explain the correction.").max(1000),
 });
 
+/** An analyst moving samples on to REPORT, one or many at a time. */
+export const reportSamplesSchema = z.object({
+  ids: z.array(z.string().trim().min(1)).min(1, "Select at least one sample.").max(200, "Maximum 200 samples at a time."),
+});
+
 export const SAMPLE_SORT_FIELDS = [
   "sampleCode",
   "status",

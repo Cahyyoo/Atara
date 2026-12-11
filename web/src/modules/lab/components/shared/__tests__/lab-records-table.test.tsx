@@ -16,6 +16,7 @@ let query = new URLSearchParams();
 vi.mock("next/navigation", () => ({
   usePathname: () => "/database",
   useSearchParams: () => query,
+  useRouter: () => ({ refresh: vi.fn() }),
 }));
 
 const RECORDS = [
@@ -62,6 +63,7 @@ let deleteCalls: unknown[] = [];
 /** Sub-samples the first record carries, for the tests that need them. */
 let firstSubs: unknown[] = [];
 let subDeleteCalls: unknown[] = [];
+let reportCalls: unknown[] = [];
 /** How many records the filters "match"; the first page always shows RECORDS. */
 let listTotal = 2;
 /** A row listed after RECORDS, for the tests that need one. */
@@ -86,6 +88,10 @@ function stubFetch() {
     if (String(url).startsWith("/api/lab-records/subs")) {
       subDeleteCalls.push(JSON.parse(String(init?.body)));
       return { ok: true, json: async () => ({ success: true, data: { removed: 1 } }) };
+    }
+    if (String(url).startsWith("/api/samples/report")) {
+      reportCalls.push(JSON.parse(String(init?.body)));
+      return { ok: true, json: async () => ({ success: true, data: { moved: 1, skipped: 0 } }) };
     }
     if (String(url).startsWith("/api/samples/delete")) {
       deleteCalls.push(JSON.parse(String(init?.body)));
@@ -294,10 +300,10 @@ describe("the instrument's own columns", () => {
     expect(await screen.findByText("2026-09-11 12:28")).toBeTruthy();
   });
 
-  it("asks for the rows by Measurement Finished, oldest first, by default", async () => {
+  it("asks for the rows by Measurement Finished, newest first, by default", async () => {
     show();
     await row();
-    expect(listCalls.some((url) => url.includes("sort=measurementFinished") && url.includes("order=asc"))).toBe(true);
+    expect(listCalls.some((url) => url.includes("sort=measurementFinished") && url.includes("order=desc"))).toBe(true);
   });
 
   it("lists every stage: only the entry page narrows to samples handed over", async () => {
@@ -489,6 +495,36 @@ describe("picking samples to enter results for (assay mode)", () => {
 
     await waitFor(() => expect(subDeleteCalls).toEqual([{ ids: ["r1-sub"] }]));
     expect(deleteCalls).toEqual([]);
+  });
+
+  it("moves the ticked samples in Analysis on to Report, skipping the rest, once confirmed", async () => {
+    reportCalls = [];
+    const inAnalysis = { id: "st4", key: "ANALYSIS", name: "ANALISA", sequenceOrder: 4, description: null };
+    extraRows = [
+      { ...RECORDS[1], id: "r3", sample: { ...RECORDS[1].sample, id: "s3", sampleCode: "NKL-2026-00003", currentStage: inAnalysis } },
+      // A reading of a reference sample: not a sample, whatever it stands in as.
+      { ...RECORDS[1], id: "c1", controlIdent: "O184", sample: { ...RECORDS[1].sample, id: "c1", sampleCode: "O184", currentStage: inAnalysis } },
+    ];
+    vi.stubGlobal("fetch", stubFetch());
+    const user = userEvent.setup({ delay: null });
+    showAssay();
+    await row();
+
+    const button = () => screen.getByRole("button", { name: en.samples.report.button }) as HTMLButtonElement;
+    await user.click(screen.getByRole("checkbox", { name: "NKL-2026-00002" }));
+    expect(button().disabled).toBe(true);
+
+    await user.click(screen.getByRole("checkbox", { name: "NKL-2026-00003" }));
+    await user.click(button());
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("Move 1 sample(s) to Report?")).toBeTruthy();
+    expect(within(dialog).getByText(/1 other ticked sample\(s\)/)).toBeTruthy();
+    expect(reportCalls).toEqual([]);
+
+    await user.click(within(dialog).getByRole("button", { name: en.samples.report.confirm }));
+    await waitFor(() => expect(reportCalls).toEqual([{ ids: ["s3"] }]));
+    // Done: nothing ticked any more, and the list read again.
+    await waitFor(() => expect(screen.queryByText(/row\(s\) selected/)).toBeNull());
   });
 
   it("opens the subs without ticking the row when the arrow's icon is what was clicked", async () => {

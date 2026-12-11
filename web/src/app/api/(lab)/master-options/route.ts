@@ -4,6 +4,7 @@ import { prisma } from "@/core/lib/prisma";
 import { jsonSuccess, handleApiError, ApiError } from "@/core/lib/http/api-response";
 import { requireCapability } from "@/core/lib/http/api-auth";
 import { route } from "@/core/lib/http/api-route";
+import { can } from "@/core/lib/auth/permissions";
 import { createMasterOptionSchema, listMasterOptionsQuerySchema } from "@/modules/lab/validation/master";
 import { masterOptionCount, toMasterOptionDTO } from "@/modules/lab/lib/master/master-option";
 import { invalidateMasterOptions, loadMasterOptions } from "@/modules/lab/lib/master/master-options-cache";
@@ -20,7 +21,8 @@ const EMPTY_COUNT = {
 
 /**
  * Everyone picking from a dropdown needs to read these. Adding a code is open
- * to whoever fills in identities; changing or removing one is for admins.
+ * to whoever fills in identities, sub-sample codes aside; changing or
+ * removing one is for admins.
  */
 export async function GET(request: NextRequest) {
   try {
@@ -63,8 +65,13 @@ export async function GET(request: NextRequest) {
   }
 }
 
-export const POST = route({ capability: "addMasterOption" }, async ({ request }) => {
+export const POST = route({ capability: "addMasterOption" }, async ({ request, session }) => {
   const body = createMasterOptionSchema.parse(await readJsonBody(request));
+
+  // The sub-sample list is the lab admin's: it is what "Sub Control" makes.
+  if (body.kind === "SUB" && !can(session, "manageMasterData")) {
+    throw new ApiError("Only the lab admin can change the sub-sample list.", 403);
+  }
 
   const code = body.code.toUpperCase();
   const existing = await prisma.masterOption.findUnique({

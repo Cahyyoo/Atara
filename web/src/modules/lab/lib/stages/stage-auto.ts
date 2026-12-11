@@ -8,6 +8,9 @@ import { enqueueOdooSyncForSamples } from "@/modules/lab/lib/odoo/odoo-queue";
 /** The stage a sample is in once its results are entered. */
 export const RESULTS_STAGE_KEY = "ANALYSIS";
 
+/** The last stage, where the analyst takes a sample once its results are done. */
+const REPORT_STAGE_KEY = "REPORT";
+
 /** The log line an automatic move leaves, where a scan would leave the preparator's note. */
 export const RESULTS_STAGE_NOTE = "Otomatis: hasil assay disimpan";
 
@@ -56,7 +59,41 @@ export async function advanceToAnalysis(
     select: { id: true, currentStageId: true },
   });
 
-  const isLast = stages[stages.length - 1]?.id === target.id;
+  return moveSamples(tx, samples, target, userId, RESULTS_STAGE_NOTE);
+}
+
+/**
+ * The analyst's own move: these samples from ANALISA to REPORT. One on any
+ * other stage, or deleted, is left where it is.
+ *
+ * Returns the ids of the samples moved.
+ */
+export async function advanceToReport(
+  tx: Prisma.TransactionClient,
+  sampleIds: readonly string[],
+  userId: string
+): Promise<string[]> {
+  const stages = await loadStages();
+  const from = stages.find((stage) => stage.key === RESULTS_STAGE_KEY);
+  const target = stages.find((stage) => stage.key === REPORT_STAGE_KEY);
+  if (!from || !target) return [];
+
+  const samples = await tx.sample.findMany({
+    where: { id: { in: [...sampleIds] }, currentStageId: from.id, deletedAt: null },
+    select: { id: true, currentStageId: true },
+  });
+  return moveSamples(tx, samples, target, userId, null);
+}
+
+/** Puts samples on a stage, each only if it is still on the one it was read on, and logs it. */
+async function moveSamples(
+  tx: Prisma.TransactionClient,
+  samples: readonly { id: string; currentStageId: string | null }[],
+  target: { id: string },
+  userId: string,
+  notes: string | null
+): Promise<string[]> {
+  const isLast = (await loadStages()).at(-1)?.id === target.id;
   const now = new Date();
   const moved: string[] = [];
   for (const sample of samples) {
@@ -75,7 +112,7 @@ export async function advanceToAnalysis(
       stageId: target.id,
       preparatorId: userId,
       isCorrection: false,
-      notes: RESULTS_STAGE_NOTE,
+      notes,
       scannedAt: now,
     })),
   });

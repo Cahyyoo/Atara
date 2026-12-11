@@ -33,7 +33,7 @@ export function useLabRecordsQuery(isAssay: boolean, loadError: string) {
     // New barcodes without a Sample ID are kept apart: shown only when asked for.
     ident: isAssay ? "all" : (get("ident", IDENT_DEFAULT) as IdentFilterValue),
   };
-  // Both the database and the entry page open on Measurement Finished, oldest first.
+  // Both the database and the entry page open on Measurement Finished, newest first.
   const sort = get("sort", DEFAULT_SORT.sort);
   const order = get("order", DEFAULT_SORT.order);
   const page = get("page", "1");

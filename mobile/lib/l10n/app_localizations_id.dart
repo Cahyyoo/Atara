@@ -875,21 +875,28 @@ class AppLocalizationsId extends AppLocalizations {
   String get sampleIdUnchanged => 'Belum ada yang diubah.';
 
   @override
-  String get subSamplesTitle => 'Sub Sampel';
+  String get subControl => 'Sub Control';
 
   @override
   String get subSamplesHelp =>
-      'Centang sub sampel yang dibuat untuk sampel ini. Sub yang sudah ada hanya bisa dihapus lewat web.';
+      'Sub sampel lain hanya berlaku untuk sampel ini.';
 
   @override
-  String get subSamplesBarging =>
-      'Sampel BG: setelah disimpan, 9 sub sampel dibuat otomatis (DEFAULT-1..3, ORI-1..3, MC-1..3), jadi tidak perlu dicentang di sini.';
+  String get subSamplesAdd => 'Tambah sub sampel lain';
 
   @override
-  String get subSamplesAdd => 'Tambah kode';
+  String get subSamplesAddHint => 'Kode sub sampel';
 
   @override
-  String get subSamplesThere => 'sudah ada';
+  String get subSamplesAddConfirm => 'Tambah';
+
+  @override
+  String subSamplesRemove(Object code) {
+    return 'Hapus $code';
+  }
+
+  @override
+  String get subSamplesThere => 'Sudah ada';
 
   @override
   String get sampleIdSave => 'Simpan Sample ID';

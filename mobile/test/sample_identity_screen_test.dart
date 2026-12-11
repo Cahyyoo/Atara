@@ -239,83 +239,150 @@ void main() {
   });
 
   group('sub-samples', () {
-    testWidgets('makes the ticked ones, on an identity otherwise unchanged', (
-      tester,
-    ) async {
+    final ticked = find.byIcon(CupertinoIcons.checkmark_square_fill);
+    final unticked = find.byIcon(CupertinoIcons.square);
+
+    /// Types [code] into the dialog behind "Tambah sub sampel lain".
+    Future<void> addOwn(WidgetTester tester, String code) async {
+      await tester.tap(find.text('Tambah sub sampel lain'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(CupertinoTextField).last, code);
+      await tester.tap(find.text('Tambah'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('Sub Control makes every one on the list', (tester) async {
       final calls = await _pump(
         tester,
         sample: _sample(placeId: 'p1', ident: 'MOL/A4'),
       );
-      // A retired code is not offered.
-      expect(find.text('OLD'), findsNothing);
+      // One box for them all; a retired code is not among them.
+      expect(find.text('-20, REP'), findsOneWidget);
+      expect(unticked, findsOneWidget);
 
-      await tester.tap(find.text('-20'));
-      await tester.tap(find.text('REP'));
+      await tester.tap(find.text('Sub Control'));
       await tester.pump();
-      // A second tap unticks it again.
-      await tester.tap(find.text('-20'));
-      await tester.pump();
+      expect(ticked, findsOneWidget);
       expect(find.text('Belum ada yang diubah.'), findsNothing);
 
       await tester.tap(find.text('Simpan Sample ID'));
       await tester.pump();
       expect(calls.single.dryRun, isFalse);
-      expect(calls.single.subs, ['REP']);
+      expect(calls.single.subs, ['-20', 'REP']);
       await tester.pumpAndSettle(const Duration(seconds: 3));
     });
 
-    testWidgets('shows those already there ticked, and not to be unticked', (
-      tester,
-    ) async {
+    testWidgets('a second tap unticks Sub Control again', (tester) async {
       final calls = await _pump(
         tester,
         sample: _sample(placeId: 'p1', ident: 'MOL/A4'),
-        // One on the list, and one typed on the website.
-        subs: ['-20', 'X9'],
       );
-
-      expect(find.byIcon(CupertinoIcons.checkmark_square_fill), findsNWidgets(2));
-      expect(find.text('X9'), findsOneWidget);
-      expect(find.text('sudah ada'), findsNWidgets(2));
-
-      await tester.tap(find.text('-20'));
+      await tester.tap(find.text('Sub Control'));
       await tester.pump();
-      expect(find.byIcon(CupertinoIcons.checkmark_square_fill), findsNWidgets(2));
-      // Nothing to save, then.
+      await tester.tap(find.text('Sub Control'));
+      await tester.pump();
+
+      expect(unticked, findsOneWidget);
+      expect(find.text('Belum ada yang diubah.'), findsOneWidget);
       await tester.tap(find.text('Simpan Sample ID'));
       await tester.pump();
       expect(calls, isEmpty);
     });
 
-    testWidgets('ticks the code picked from "Tambah kode"', (tester) async {
+    testWidgets('makes only those missing, and names those already there', (
+      tester,
+    ) async {
       final calls = await _pump(
         tester,
         sample: _sample(placeId: 'p1', ident: 'MOL/A4'),
+        // One on the list, and one typed for this sample alone.
+        subs: ['-20', 'X9'],
       );
+      expect(find.text('Sudah ada'), findsOneWidget);
+      expect(find.text('-20, X9'), findsOneWidget);
 
-      await tester.tap(find.text('Tambah kode'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('REP').last);
-      await tester.pumpAndSettle();
-      expect(find.byIcon(CupertinoIcons.checkmark_square_fill), findsOneWidget);
-
+      await tester.tap(find.text('Sub Control'));
+      await tester.pump();
       await tester.tap(find.text('Simpan Sample ID'));
       await tester.pump();
       expect(calls.single.subs, ['REP']);
       await tester.pumpAndSettle(const Duration(seconds: 3));
     });
 
-    testWidgets('says a BG sample gets its nine by itself', (tester) async {
+    testWidgets('Sub Control stays ticked once they are all there', (
+      tester,
+    ) async {
       await _pump(
+        tester,
+        sample: _sample(placeId: 'p1', ident: 'MOL/A4'),
+        subs: ['-20', 'REP'],
+      );
+      expect(ticked, findsOneWidget);
+      await tester.tap(find.text('Sub Control'));
+      await tester.pump();
+      expect(ticked, findsOneWidget);
+      expect(find.text('Belum ada yang diubah.'), findsOneWidget);
+    });
+
+    testWidgets('adds another for this sample alone, and takes it back', (
+      tester,
+    ) async {
+      final calls = await _pump(
+        tester,
+        sample: _sample(placeId: 'p1', ident: 'MOL/A4'),
+      );
+      // Written as the server writes one, its brackets left out.
+      await addOwn(tester, ' (kasar  2) ');
+      await addOwn(tester, 'KASAR 2');
+      await addOwn(tester, 'halus');
+      expect(find.text('KASAR 2'), findsOneWidget);
+
+      await tester.tap(find.byIcon(CupertinoIcons.xmark_circle_fill).last);
+      await tester.pump();
+      expect(find.text('HALUS'), findsNothing);
+
+      await tester.tap(find.text('Simpan Sample ID'));
+      await tester.pump();
+      expect(calls.single.subs, ['KASAR 2']);
+      await tester.pumpAndSettle(const Duration(seconds: 3));
+    });
+
+    testWidgets('a BG sample has no Sub Control, only others of its own', (
+      tester,
+    ) async {
+      final calls = await _pump(
         tester,
         sample: _sample(placeId: 'p1', ident: 'MOL BG/A4', nonProdId: 'n1'),
       );
-      expect(find.textContaining('9 sub sampel dibuat otomatis'), findsOneWidget);
+      expect(find.text('Sub Control'), findsNothing);
+      expect(find.textContaining('9 sub sampel'), findsNothing);
+
+      await addOwn(tester, 'x1');
+      await tester.tap(find.text('Simpan Sample ID'));
+      await tester.pump();
+      expect(calls.single.subs, ['X1']);
+      await tester.pumpAndSettle(const Duration(seconds: 3));
     });
 
-    testWidgets('keeps that note for BG samples only', (tester) async {
-      await _pump(tester, sample: _sample(placeId: 'p1', ident: 'MOL/A4'));
-      expect(find.textContaining('9 sub sampel dibuat otomatis'), findsNothing);
+    testWidgets('drops the tick when the sample turns out to be BG', (
+      tester,
+    ) async {
+      final calls = await _pump(
+        tester,
+        sample: _sample(placeId: 'p1', ident: 'MOL/A4'),
+      );
+      await tester.tap(find.text('Sub Control'));
+      await tester.pump();
+      await tester.tap(find.text('Kode Non-Produksi'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('BG'));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 450));
+      await tester.tap(find.text('Simpan Sample ID'));
+      await tester.pump();
+      expect(calls.last.dryRun, isFalse);
+      expect(calls.last.subs, isEmpty);
+      await tester.pumpAndSettle(const Duration(seconds: 3));
     });
   });
 

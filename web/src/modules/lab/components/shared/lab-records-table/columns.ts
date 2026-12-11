@@ -39,8 +39,8 @@ export const DEFAULT_ORDER: Movable[] = [
   ...ALL_COLUMNS.filter((key) => key !== "measurementFinished"),
 ];
 
-/** The order the tables open in: measured first to measured last, the unmeasured after. */
-export const DEFAULT_SORT = { sort: "measurementFinished", order: "asc" } as const;
+/** The order the tables open in: the latest measured on top, the unmeasured after. */
+export const DEFAULT_SORT = { sort: "measurementFinished", order: "desc" } as const;
 
 /** Starting widths in pixels, until somebody drags a column wider or narrower. */
 export const DEFAULT_WIDTHS: Record<string, number> = {

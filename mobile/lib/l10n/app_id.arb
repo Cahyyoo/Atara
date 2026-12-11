@@ -413,11 +413,18 @@
     }
   },
   "sampleIdUnchanged": "Belum ada yang diubah.",
-  "subSamplesTitle": "Sub Sampel",
-  "subSamplesHelp": "Centang sub sampel yang dibuat untuk sampel ini. Sub yang sudah ada hanya bisa dihapus lewat web.",
-  "subSamplesBarging": "Sampel BG: setelah disimpan, 9 sub sampel dibuat otomatis (DEFAULT-1..3, ORI-1..3, MC-1..3), jadi tidak perlu dicentang di sini.",
-  "subSamplesAdd": "Tambah kode",
-  "subSamplesThere": "sudah ada",
+  "subControl": "Sub Control",
+  "subSamplesHelp": "Sub sampel lain hanya berlaku untuk sampel ini.",
+  "subSamplesAdd": "Tambah sub sampel lain",
+  "subSamplesAddHint": "Kode sub sampel",
+  "subSamplesAddConfirm": "Tambah",
+  "subSamplesRemove": "Hapus {code}",
+  "@subSamplesRemove": {
+    "placeholders": {
+      "code": {}
+    }
+  },
+  "subSamplesThere": "Sudah ada",
   "sampleIdSave": "Simpan Sample ID",
   "sampleIdSaved": "Sample ID tersimpan",
   "sampleIdOnlineOnly": "Sample ID disimpan langsung ke server, jadi perlu koneksi.",

@@ -92,6 +92,15 @@
       "lastEditedBy": "Terakhir diubah oleh {name} pada {date}",
       "historyTitle": "Riwayat Perubahan Hasil Uji"
     },
+    "report": {
+      "button": "Pindah ke Report",
+      "title": "Pindahkan {count} sampel ke Report?",
+      "body": "Sampel dinyatakan selesai dan dicatat atas nama Anda. Hanya admin lab yang bisa mengembalikannya.",
+      "skipped": "{count} sampel lain yang dicentang tidak sedang di tahap Analisa, jadi dilewati.",
+      "none": "Tidak ada sampel di tahap Analisa yang dicentang",
+      "confirm": "Ya, pindahkan",
+      "done": "{count} sampel dipindah ke Report."
+    },
     "correct": {
       "button": "Koreksi tahap",
       "title": "Koreksi tahap {code}",

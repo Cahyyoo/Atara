@@ -70,4 +70,6 @@ export const LAB_CAPABILITIES = {
    * phone in the lab was the thing that got it wrong.
    */
   correctStage: ["LAB_ADMIN"],
+  /** Moving samples on from ANALISA to REPORT, once their results are done. */
+  reportSamples: ["ANALISIS"],
 } as const satisfies Record<string, readonly Persona[]>;
