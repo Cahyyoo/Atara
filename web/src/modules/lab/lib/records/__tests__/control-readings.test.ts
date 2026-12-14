@@ -46,6 +46,12 @@ describe("which Sample IDs may be a reference sample", () => {
     }
   });
 
+  it("takes the controls written as a word alone", () => {
+    for (const key of ["OREAS", "oreas ", "Oreas", "BLANK", " Blank"]) {
+      expect(controlIdentOf(key)).toBe(key.trim().toUpperCase());
+    }
+  });
+
   it("never takes what could be a sample, a lab code or a barcode mistyped", () => {
     for (const key of [
       "MOL LIM 3/A4/22710/5200.1",
@@ -213,6 +219,31 @@ describe.skipIf(!reachable)("control readings against the database", () => {
       labCode: null,
       sampleIdent: null,
     });
+  });
+
+  it("keeps OREAS and BLANK readings apart by the time they were measured", async () => {
+    // Fixed names, so these are told from real readings by a day long past.
+    const named = { controlIdent: { in: ["OREAS", "BLANK"] }, measurementFinished: { gte: new Date("2000-01-05"), lt: new Date("2000-01-06") } };
+    await prisma.labRecord.deleteMany({ where: named });
+    const sheet = [
+      HEADER,
+      "OREAS\t1/5/2000 9:33\t1.01\t27.23\t0.094\t40.88",
+      "oreas\t1/5/2000 9:38\t1.02\t27.21\t0.093\t41.05",
+      "BLANK\t1/5/2000 9:46\t0\t0.01\t0\t0",
+      "Blank\t1/5/2000 9:51\t0\t0.02\t0\t0",
+    ].join("\n");
+    try {
+      const preview = await paste(sheet, { apply: false });
+      expect(preview.body.data.summary).toMatchObject({ total: 4, create: 4, control: 4, unknown: 0 });
+      expect((await paste(sheet)).status).toBe(200);
+      const rows = await prisma.labRecord.findMany({ where: named, orderBy: { measurementFinished: "asc" } });
+      expect(rows.map((row) => row.controlIdent)).toEqual(["OREAS", "OREAS", "BLANK", "BLANK"]);
+      expect(rows.every((row) => row.sampleId === null && row.labCode === null && row.sampleIdent === null)).toBe(true);
+      expect(Number(rows[3].fe)).toBe(0.02);
+      expect((await paste(sheet)).body.data.summary).toMatchObject({ unchanged: 4, create: 0 });
+    } finally {
+      await prisma.labRecord.deleteMany({ where: named });
+    }
   });
 
   it("can be removed when it was a mistake", async () => {
