@@ -69,6 +69,21 @@ describe("the instrument's sheet, which names the three of a kind alike", () => 
     ]);
   });
 
+  it("numbers Lab Codes too, which carry no BG, each code on its own", () => {
+    const code = "SPR.QLAB.20261212.008";
+    const keys = [`${code} (Default)`, `${code} (DEFAULT)`, `${code} (DEFAULT)`, `${code} (ORI)`, `${code} (-20)`, code];
+    expect(numberBargingKeys(keys, { anyBase: true })).toEqual([
+      `${code} (DEFAULT-1)`,
+      `${code} (DEFAULT-2)`,
+      `${code} (DEFAULT-3)`,
+      `${code} (ORI-1)`,
+      `${code} (-20)`,
+      code,
+    ]);
+    // Read as Sample IDs, the same keys name no barging sample.
+    expect(numberBargingKeys(keys)).toEqual(keys);
+  });
+
   it("leaves every other id alone: another sub's code, another sample's, none at all", () => {
     const others = [`${ID} (200)`, `${ID} (200)`, `${ID} (-20)`, ID, "LAM SAP S4/B24/3475.3 (MC)", "LAM SAP 4/BG/24/1 (ORI)", "", "MC"];
     expect(numberBargingKeys(others)).toEqual(others);

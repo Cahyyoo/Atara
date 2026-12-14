@@ -280,7 +280,7 @@ describe.skipIf(!reachable)("sub-samples made with the identity", () => {
         overwrite: true,
       });
       expect(refused.status).toBe(409);
-      expect(refused.body.code).toBe("barging-duplicate");
+      expect(refused.body.code).toBe("duplicate-blocked");
       expect(refused.body.details.duplicates).toHaveLength(2);
       for (const sub of await subsOf(sample.id)) expect(sub.ni).toBeNull();
 
@@ -301,19 +301,19 @@ describe.skipIf(!reachable)("sub-samples made with the identity", () => {
       const sub = sample.subs[0];
 
       const typed = await save({ records: [{ id: sub.id, ...same }], duplicates: true });
-      expect(typed.body.code).toBe("barging-duplicate");
+      expect(typed.body.code).toBe("duplicate-blocked");
       expect(typed.body.details.duplicates[0].samples).toEqual([`MOL/${tag}/STORED`]);
 
       const csv = `Sample ID,Ni,Fe,Co\n${sub.sampleIdent},${same.ni},${same.fe},${same.co}`;
       const preview = await sheet(csv);
-      expect(preview.body.data.rows[0].noDuplicate).toBe(true);
+      expect(preview.body.data.rows[0].duplicateOf).toEqual([`MOL/${tag}/STORED`]);
       expect(preview.body.data.summary.blocked).toBe(1);
-      expect((await sheet(csv, { apply: true, duplicates: true })).body.code).toBe("barging-duplicate");
+      expect((await sheet(csv, { apply: true, duplicates: true })).body.code).toBe("duplicate-blocked");
 
       const dialog = await answer(
         await editRecord(json(`/api/lab-records/${sub.id}`, "PATCH", same), { params: Promise.resolve({ id: sub.id }) })
       );
-      expect(dialog.body).toMatchObject({ code: "barging-duplicate" });
+      expect(dialog.body).toMatchObject({ code: "duplicate-blocked" });
 
       // Its own results go in there, its Sample ID left alone.
       const corrected = await answer(
@@ -322,10 +322,10 @@ describe.skipIf(!reachable)("sub-samples made with the identity", () => {
       expect(corrected.status).toBe(200);
       expect(corrected.body.data.sampleIdent).toBe(sub.sampleIdent);
 
-      // Any other sample is only warned about.
+      // Any other sample is refused the same way now.
       const plain = await barcode();
-      expect((await save({ records: [{ id: plain.id, ...same }] })).body.code).toBe("duplicate");
-      expect((await save({ records: [{ id: plain.id, ...same }], duplicates: true })).status).toBe(200);
+      expect((await save({ records: [{ id: plain.id, ...same }] })).body.code).toBe("duplicate-blocked");
+      expect((await save({ records: [{ id: plain.id, ...same }], duplicates: true })).body.code).toBe("duplicate-blocked");
       expect(stored.id).not.toBe(plain.id);
     });
 

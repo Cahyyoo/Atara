@@ -12,12 +12,12 @@ import { SheetSkeleton } from "@/modules/lab/components/assay/paste-sheet/sheet-
 import type { ImportPreviewRow } from "@/modules/lab/types";
 
 /**
- * Pasting results by Sample ID into a sheet headed as the instrument's export
+ * Pasting results by Lab Code into a sheet headed as the instrument's export
  * is: the block spreads across rows and columns, only the rows that changed
  * are checked, each verdict lands on its row, and Save writes the whole sheet.
  */
 
-let requests: { csv: string; apply: boolean; overwrite: boolean }[] = [];
+let requests: { csv: string; apply: boolean; overwrite: boolean; key?: string }[] = [];
 /** Held open by a test that wants to see what the sheet shows while it waits. */
 let gate: Promise<void> | null = null;
 
@@ -27,7 +27,7 @@ function verdicts(csv: string): ImportPreviewRow[] {
   const at = (name: string) => header.split("\t").indexOf(name);
   return lines.flatMap((line, index): ImportPreviewRow[] => {
     const cells = line.split("\t");
-    const key = cells[at("Sample ID")];
+    const key = cells[at("Kode Lab")];
     const ni = cells[at("Ni (%)")];
     if (!key && !ni) return [];
     const row = index + 2;
@@ -77,13 +77,13 @@ function render_(onApplied = vi.fn()) {
 /** Opens the sheet and waits for its grid, which follows the opening animation. */
 async function show(onApplied = vi.fn()) {
   render_(onApplied);
-  await screen.findByRole("textbox", { name: "Row 1 Sample ID" }, { timeout: 3000 });
+  await screen.findByRole("textbox", { name: "Row 1 Kode Lab" }, { timeout: 3000 });
   return onApplied;
 }
 
 const box = (row: number, column: string) =>
   screen.getByRole("textbox", { name: `Row ${row} ${column}` }) as HTMLInputElement;
-const paste = (text: string) => fireEvent.paste(box(1, "Sample ID"), { clipboardData: { getData: () => text } });
+const paste = (text: string) => fireEvent.paste(box(1, "Kode Lab"), { clipboardData: { getData: () => text } });
 const LONG = { timeout: 8000 };
 
 // Each test mounts the whole sheet, and the file takes about fifty seconds on
@@ -91,18 +91,18 @@ const LONG = { timeout: 8000 };
 // failed with nothing wrong, so they get room here, as the eksplorasi sheet's
 // fill-handle tests do.
 describe("the paste sheet", { timeout: 60_000 }, () => {
-  it("takes results by pasting only: the Sample ID is the one box that is typed", async () => {
+  it("takes results by pasting only: the Kode Lab is the one box that is typed", async () => {
     await show();
-    expect(box(1, "Sample ID").readOnly).toBe(false);
+    expect(box(1, "Kode Lab").readOnly).toBe(false);
     expect(box(1, "Ni (%)").readOnly).toBe(true);
     expect(box(1, "Measurement Method").readOnly).toBe(true);
 
-    paste("Sample ID\tNi (%)\nA-1\t1.5");
+    paste("Kode Lab\tNi (%)\nA-1\t1.5");
     expect(box(1, "Ni (%)").value).toBe("1.5");
     await userEvent.setup().type(box(1, "Ni (%)"), "9");
     expect(box(1, "Ni (%)").value).toBe("1.5");
-    fireEvent.change(box(1, "Sample ID"), { target: { value: "A-9" } });
-    expect(box(1, "Sample ID").value).toBe("A-9");
+    fireEvent.change(box(1, "Kode Lab"), { target: { value: "A-9" } });
+    expect(box(1, "Kode Lab").value).toBe("A-9");
   });
 
   it("numbers a barging sample's three of a kind as they land, and sends them numbered", async () => {
@@ -110,20 +110,20 @@ describe("the paste sheet", { timeout: 60_000 }, () => {
     const kinds = ["Default", "ORI", "MC"].flatMap((kind) => [kind, kind, kind]);
     paste(kinds.map((kind, index) => `MOL BG/936/44 (${kind})\t9/11/2026 14:0${index}\t1.1${index}`).join("\n"));
     const numbered = ["DEFAULT", "ORI", "MC"].flatMap((kind) => [1, 2, 3].map((n) => `MOL BG/936/44 (${kind}-${n})`));
-    expect(numbered.map((_, index) => box(index + 1, "Sample ID").value)).toEqual(numbered);
+    expect(numbered.map((_, index) => box(index + 1, "Kode Lab").value)).toEqual(numbered);
     await waitFor(() => expect(dataLines(requests.at(-1)?.csv ?? "").map((line) => line.split("\t")[0])).toEqual(numbered), LONG);
 
     // Any other bracketed code is still a sub-sample's own.
-    fireEvent.change(box(1, "Sample ID"), { target: { value: "MOL BG/936/44 (-20)" } });
-    expect(box(1, "Sample ID").value).toBe("MOL BG/936/44 (-20)");
+    fireEvent.change(box(1, "Kode Lab"), { target: { value: "MOL BG/936/44 (-20)" } });
+    expect(box(1, "Kode Lab").value).toBe("MOL BG/936/44 (-20)");
   });
 
-  it("warns about rows with the same results, plainly, and asks with the list before saving them", async () => {
+  it("refuses rows with the same results: shown plainly, and the sheet cannot be saved until they are put right", async () => {
     const onApplied = await show();
     // The first two alike in every column; the third differs in Ni alone.
     const rest = "27.85\t0.092\t23.34\t4.86\t0.114\t11.96";
     paste(
-      `Sample ID\tNi (%)\tFe (%)\tCo (%)\tSiO2 (%)\tMgO (%)\tCaO (%)\tAl2O3 (%)\nA-1\t1.5\t${rest}\nA-2\t1.5\t${rest}\nA-3\t1.7\t${rest}`
+      `Kode Lab\tNi (%)\tFe (%)\tCo (%)\tSiO2 (%)\tMgO (%)\tCaO (%)\tAl2O3 (%)\nA-1\t1.5\t${rest}\nA-2\t1.5\t${rest}\nA-3\t1.7\t${rest}`
     );
     await waitFor(() => expect(screen.getByRole("img", { name: "Same results as row 2" })).toBeTruthy(), LONG);
     expect(screen.getByRole("img", { name: "Same results as row 1" }).textContent).toBe(en.assay.paste.duplicateBadge);
@@ -133,27 +133,33 @@ describe("the paste sheet", { timeout: 60_000 }, () => {
     expect(banner.textContent).toContain("2 rows have results identical to another");
     expect(banner.textContent).toContain("Row 1 · A-1");
     expect(banner.textContent).toContain("Row 2 · A-2");
-    expect(box(1, "Sample ID").closest("tr")?.hasAttribute("data-duplicate")).toBe(true);
-    expect(box(3, "Sample ID").closest("tr")?.hasAttribute("data-duplicate")).toBe(false);
+    expect(box(1, "Kode Lab").closest("tr")?.hasAttribute("data-duplicate")).toBe(true);
+    expect(box(3, "Kode Lab").closest("tr")?.hasAttribute("data-duplicate")).toBe(false);
 
     const user = userEvent.setup();
     await user.click(within(banner).getByRole("button", { name: /Row 2/ }));
-    await waitFor(() => expect(document.activeElement).toBe(box(2, "Sample ID")));
+    await waitFor(() => expect(document.activeElement).toBe(box(2, "Kode Lab")));
 
+    expect(banner.textContent).toContain(en.assay.paste.blockedBody);
     const save = await screen.findByRole("button", { name: "Save 3 row(s)" }, LONG);
-    await waitFor(() => expect((save as HTMLButtonElement).disabled).toBe(false), LONG);
+    expect((save as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByText("2 rows have the same results as another. Correct them before saving.")).toBeTruthy();
     await user.click(save);
-    const dialog = await screen.findByRole("dialog", { name: en.assay.paste.duplicateDialogTitle });
-    expect(dialog.textContent).toContain("Row 1 · A-1");
     expect(requests.some((request) => request.apply)).toBe(false);
-    await user.click(within(dialog).getByRole("button", { name: en.assay.paste.saveAnyway }));
-    await waitFor(() => expect(onApplied).toHaveBeenCalledWith(3), LONG);
-    expect(requests.at(-1)).toMatchObject({ apply: true, duplicates: true });
+    expect(onApplied).not.toHaveBeenCalled();
+  });
+
+  it("is matched by Lab Code: every check and save says so", async () => {
+    await show();
+    paste("Kode Lab\tNi (%)\nSPR.QLAB.20261212.008\t1.5");
+    await waitFor(() => expect(requests).toHaveLength(1), LONG);
+    expect(requests[0]).toMatchObject({ key: "labCode" });
+    expect("duplicates" in requests[0]).toBe(false);
   });
 
   it("takes a trace element to ten decimals, and marks only an eleventh", async () => {
     await show();
-    paste("Sample ID\tZn (%)\nA-1\t0.0303\nA-2\t0.12345678901");
+    paste("Kode Lab\tZn (%)\nA-1\t0.0303\nA-2\t0.12345678901");
     expect(box(1, "Zn (%)").getAttribute("aria-invalid")).toBeNull();
     expect(box(2, "Zn (%)").getAttribute("aria-invalid")).toBe("true");
   });
@@ -161,15 +167,15 @@ describe("the paste sheet", { timeout: 60_000 }, () => {
   it("has an outline to show while it opens: the real headings, and not one input", () => {
     // jsdom runs no animation, so the dialog is ready at once there; the
     // outline itself is what the opening frames draw in a browser.
-    const { container } = render(<SheetSkeleton columns={["Sample ID", "Measurement Finished", "Ni (%)"]} />);
+    const { container } = render(<SheetSkeleton columns={["Kode Lab", "Measurement Finished", "Ni (%)"]} />);
     expect(container.textContent).toContain("Measurement Finished");
     expect(container.querySelector("input")).toBeNull();
   });
 
-  it("is headed exactly as the instrument's export, with the Sample ID in front", async () => {
+  it("is headed exactly as the instrument's export, with the Kode Lab in front", async () => {
     await show();
     const headings = screen.getAllByRole("columnheader").map((cell) => cell.textContent);
-    expect(headings.slice(1, 6)).toEqual(["Sample ID", "Measurement Finished", "Ni (%)", "Fe (%)", "Co (%)"]);
+    expect(headings.slice(1, 6)).toEqual(["Kode Lab", "Measurement Finished", "Ni (%)", "Fe (%)", "Co (%)"]);
     expect(headings).toContain("SiO2 (%)");
     expect(headings.slice(-3)).toEqual(["Sum (%)", "Measurement Method", "Solution ID"]);
   });
@@ -182,28 +188,28 @@ describe("the paste sheet", { timeout: 60_000 }, () => {
     ]);
     // The blank row stays, so the import's line numbers come back as row + 2;
     // the date goes as it was written.
-    expect(text).toBe("Sample ID\tMeasurement Finished\tNi (%)\nA-1\t\t1.5\n\nA-3\t9/1/2026 8:54\t");
+    expect(text).toBe("Kode Lab\tMeasurement Finished\tNi (%)\nA-1\t\t1.5\n\nA-3\t9/1/2026 8:54\t");
   });
 
   it("spreads a pasted block and paints the verdict on each row", async () => {
     await show();
-    paste("Sample ID\tNi (%)\nA-1\t1.5\nA-2\tx\nNOPE\t1");
-    expect(box(1, "Sample ID").value).toBe("A-1");
-    expect(box(3, "Sample ID").value).toBe("NOPE");
+    paste("Kode Lab\tNi (%)\nA-1\t1.5\nA-2\tx\nNOPE\t1");
+    expect(box(1, "Kode Lab").value).toBe("A-1");
+    expect(box(3, "Kode Lab").value).toBe("NOPE");
 
     await waitFor(() => expect(requests).toHaveLength(1), LONG);
-    expect(requests[0].csv.startsWith("Sample ID\tMeasurement Finished\tNi (%)\tFe (%)")).toBe(true);
+    expect(requests[0].csv.startsWith("Kode Lab\tMeasurement Finished\tNi (%)\tFe (%)")).toBe(true);
 
     await waitFor(() => expect(screen.getByRole("img", { name: /Will update/ })).toBeTruthy(), LONG);
     // "x" is wrong before the server says so, and stays wrong after.
     expect(box(2, "Ni (%)").getAttribute("aria-invalid")).toBe("true");
-    expect(box(3, "Sample ID").getAttribute("aria-invalid")).toBe("true");
+    expect(box(3, "Kode Lab").getAttribute("aria-invalid")).toBe("true");
     expect((screen.getByRole("button", { name: "Save 1 row(s)" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
   it("checks only the row that changed, then saves the whole sheet", async () => {
     const onApplied = await show();
-    paste("Sample ID\tNi (%)\nA-1\t1.5\nA-2\tx\nA-3\t1.7");
+    paste("Kode Lab\tNi (%)\nA-1\t1.5\nA-2\tx\nA-3\t1.7");
     await waitFor(() => expect(screen.getByRole("img", { name: /Not valid/ })).toBeTruthy(), LONG);
     const before = requests.length;
 
@@ -246,7 +252,7 @@ describe("the paste sheet", { timeout: 60_000 }, () => {
     let release = () => {};
     gate = new Promise<void>((resolve) => (release = resolve));
     await show();
-    paste("Sample ID\tNi (%)\nA-1\t1.5\nA-2\t1.6");
+    paste("Kode Lab\tNi (%)\nA-1\t1.5\nA-2\t1.6");
 
     await waitFor(() => expect(screen.getByRole("progressbar")).toBeTruthy(), LONG);
     expect(screen.getByText("Checking 0 of 2 rows…")).toBeTruthy();
@@ -263,11 +269,11 @@ describe("the paste sheet", { timeout: 60_000 }, () => {
     await show();
     paste("A-1\t9/1/2026 8:54\t1.5\nA-2\t\t1.6");
 
-    fireEvent.mouseDown(box(1, "Sample ID"), { button: 0 });
+    fireEvent.mouseDown(box(1, "Kode Lab"), { button: 0 });
     fireEvent.mouseOver(box(2, "Ni (%)"));
     fireEvent.mouseUp(window);
     const setData = vi.fn();
-    fireEvent.copy(box(1, "Sample ID"), { clipboardData: { setData } });
+    fireEvent.copy(box(1, "Kode Lab"), { clipboardData: { setData } });
     expect(setData).toHaveBeenCalledWith("text/plain", "A-1\t9/1/2026 8:54\t1.5\nA-2\t\t1.6");
   });
 });

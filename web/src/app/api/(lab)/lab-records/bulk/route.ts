@@ -15,13 +15,8 @@ import { refuseReported } from "@/modules/lab/lib/records/report-lock";
 import { lockLabRecords } from "@/modules/lab/lib/records/record-lock";
 import { enqueueOdooSync } from "@/modules/lab/lib/odoo/odoo-queue";
 import { findAssayDuplicates, mergedAssay } from "@/modules/lab/lib/records/assay-duplicates-server";
-import {
-  BARGING_DUPLICATE_CODE,
-  BARGING_DUPLICATE_REFUSAL,
-  TITLE_REFUSAL,
-  bargingOptionId,
-  bargingTitleIds,
-} from "@/modules/lab/lib/records/barging-rules";
+import { DUPLICATE_BLOCKED_CODE, DUPLICATE_REFUSAL } from "@/modules/lab/lib/records/assay-duplicates";
+import { TITLE_REFUSAL, bargingTitleIds } from "@/modules/lab/lib/records/barging-rules";
 import { assignLabCodes } from "@/modules/lab/lib/samples/lab-code-assign";
 import { advanceToAnalysis, touchesAssay } from "@/modules/lab/lib/stages/stage-auto";
 import type { BulkDuplicate } from "@/modules/lab/types";
@@ -40,20 +35,15 @@ interface Planned {
   record: Existing | null;
   /** For a sub-sample still to be created. */
   sub: { parentId: string; code: string } | null;
-  /** A sub-sample of a barging sample: its results may be like nobody else's. */
-  barging: boolean;
   values: UpdateValues;
 }
 
 /**
  * Results that read exactly like another row's in this save, or another
- * sample's already stored: a warning, as on the import, that the request has
- * to have heard (`allowed`). Only rows that write a result are compared.
- *
- * On a barging sub-sample it is no warning: nothing allows it.
+ * sample's already stored, are refused, as on the import: nothing allows
+ * them. Only rows that write a result are compared.
  */
-async function refuseDuplicates(planned: Planned[], allowed: boolean) {
-  if (allowed && !planned.some((entry) => entry.barging)) return;
+async function refuseDuplicates(planned: Planned[]) {
   const writing = planned.filter((entry) => touchesAssay(entry.values));
   if (writing.length === 0) return;
   const found = await findAssayDuplicates(
@@ -64,21 +54,12 @@ async function refuseDuplicates(planned: Planned[], allowed: boolean) {
     }))
   );
   if (found.size === 0) return;
-  const refused = [...found.keys()].some((entry) => entry.barging);
-  if (allowed && !refused) return;
   const duplicates = [...found].map(([entry, { lines, samples }]) => ({
     id: entry.record?.id ?? null,
     lines: lines?.map((other) => other.record?.id ?? null),
     samples,
   }));
-  throw new ApiError(
-    refused
-      ? BARGING_DUPLICATE_REFUSAL
-      : `${duplicates.length} row(s) have results that read exactly like another row's or another sample's.`,
-    409,
-    refused ? BARGING_DUPLICATE_CODE : "duplicate",
-    { duplicates } satisfies { duplicates: BulkDuplicate[] }
-  );
+  throw new ApiError(DUPLICATE_REFUSAL, 409, DUPLICATE_BLOCKED_CODE, { duplicates } satisfies { duplicates: BulkDuplicate[] });
 }
 
 export const PATCH = route({ capability: "enterResults" }, async ({ request, session }) => {
@@ -126,34 +107,24 @@ export const PATCH = route({ capability: "enterResults" }, async ({ request, ses
   const parents = parentIds.length
     ? await prisma.labRecord.findMany({
         where: { id: { in: parentIds }, parentId: null, ...ACTIVE_SAMPLE_RELATION },
-        select: { id: true, nonProdId: true },
+        select: { id: true },
     })
     : [];
   if (parents.length !== parentIds.length) {
     throw new ApiError("A sample a sub-sample belongs to no longer exists.", 404);
   }
 
-  const bargingId = await bargingOptionId();
-  const isBargingSub = (record: Existing) =>
-    bargingId !== null && record.parentId !== null && record.nonProdId === bargingId;
-
   const planned: Planned[] = [
     ...body.records.flatMap((entry) => {
       if (!entry.id) return [];
       const record = byId.get(entry.id)!;
-      return [{ record, sub: null, barging: isBargingSub(record), values: strip(entry) }];
+      return [{ record, sub: null, values: strip(entry) }];
     }),
     ...subRows.map((row) => {
       const known = knownSubs.find((sub) => sub.parentId === row.parentId && sub.subCode === row.code);
       return known
-        ? { record: known as Existing, sub: null, barging: isBargingSub(known), values: row.values }
-        : {
-            record: null,
-            sub: { parentId: row.parentId, code: row.code },
-            barging:
-              bargingId !== null && parents.find((parent) => parent.id === row.parentId)?.nonProdId === bargingId,
-            values: row.values,
-          };
+        ? { record: known as Existing, sub: null, values: row.values }
+        : { record: null, sub: { parentId: row.parentId, code: row.code }, values: row.values };
     }),
   ];
 
@@ -218,7 +189,7 @@ export const PATCH = route({ capability: "enterResults" }, async ({ request, ses
   await refuseReported([...resulted(changesOf(planned)), ...subParents]);
 
   let replacing = refuseOverwrites(planned);
-  await refuseDuplicates(planned, body.duplicates);
+  await refuseDuplicates(planned);
   const reasonFor = (id: string) =>
     body.reason ?? (replacing.has(id) ? "Overwrote earlier results" : null);
 

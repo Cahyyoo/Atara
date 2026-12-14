@@ -9,6 +9,7 @@ import { MAX_IMPORT_ROWS, readImportCell, readImportSheet } from "@/modules/lab/
 import type { ImportPreviewRow } from "@/modules/lab/types";
 import { readJsonBody, BODY_LIMIT } from "@/core/lib/http/api-request";
 import { ensureSub, resolvePastedKeys } from "@/modules/lab/lib/records/sub-records";
+import { resolvePastedLabCodes } from "@/modules/lab/lib/records/lab-code-keys";
 import { findOverwrites, touchesResults } from "@/modules/lab/lib/records/overwrite";
 import { markDuplicates, refuseDuplicates } from "@/modules/lab/lib/records/import-duplicates";
 import { refuseReported } from "@/modules/lab/lib/records/report-lock";
@@ -68,9 +69,16 @@ export const POST = route({ capability: "enterResults" }, async ({ request, sess
   // A deleted sample matches nothing, so its row is reported as unknown
   // rather than quietly written to.
   // A barging sample's three of a kind, written alike, are numbered in order.
-  const sampleKeys = numberBargingKeys(dataRows.map((row) => (row.cells[keyIndex] ?? "").trim()));
+  // The paste sheet keys its rows by Lab Code instead (`key`).
+  const byLabCode = body.key === "labCode";
+  const noun = byLabCode ? "Lab Code" : "Sample ID";
+  const sampleKeys = numberBargingKeys(
+    dataRows.map((row) => (row.cells[keyIndex] ?? "").trim()),
+    { anyBase: byLabCode }
+  );
   const keys = [...new Set(sampleKeys.filter(Boolean))];
-  const resolved = new Map((keys.length ? await resolvePastedKeys(keys) : []).map((entry) => [entry.key, entry]));
+  const resolve = byLabCode ? resolvePastedLabCodes : resolvePastedKeys;
+  const resolved = new Map((keys.length ? await resolve(keys) : []).map((entry) => [entry.key, entry]));
 
   // What names no sample but may be a reference sample, read to check the XRF.
   const readings = await loadControlReadings(read.sheet, sampleKeys, (key) => resolved.get(key)?.status === "unknown");
@@ -83,7 +91,6 @@ export const POST = route({ capability: "enterResults" }, async ({ request, sess
     )
   );
   const isBarging = (nonProdId: string | null) => bargingId !== null && nonProdId === bargingId;
-  const noDuplicate = (nonProdId: string | null) => (isBarging(nonProdId) ? { noDuplicate: true } : {});
 
   const preview: ImportPreviewRow[] = [];
   // Each row about to be written, with its results as they would stand after.
@@ -100,7 +107,6 @@ export const POST = route({ capability: "enterResults" }, async ({ request, sess
 
   dataRows.forEach(({ line, cells: row }, index) => {
     const key = sampleKeys[index];
-    const noun = "Sample ID";
 
     if (!key) {
       preview.push({ line, labCode: "", status: "invalid", changes: {}, message: `Missing ${noun}.`, field: "sampleIdent" });
@@ -208,7 +214,6 @@ export const POST = route({ capability: "enterResults" }, async ({ request, sess
         status: "create",
         subCode: match.code,
         changes,
-        ...noDuplicate(match.parent.nonProdId),
       };
       preview.push(created);
       writes.push({ row: created, recordId: null, merged: values });
@@ -241,7 +246,6 @@ export const POST = route({ capability: "enterResults" }, async ({ request, sess
       status: "update",
       changes,
       ...(overwrites.length ? { overwrites } : {}),
-      ...(match.record.parentId ? noDuplicate(match.record.nonProdId) : {}),
     };
     preview.push(updated);
     writes.push({ row: updated, recordId: match.record.id, merged: mergedAssay(record, values) });
@@ -249,6 +253,7 @@ export const POST = route({ capability: "enterResults" }, async ({ request, sess
     toApply.push({ recordId: match.record.id, sub: null, values, changes, overwrites: overwrites.length > 0 });
   });
 
+  const duplicate = writes.length ? await markDuplicates(preview, writes) : 0;
   const summary = {
     total: preview.length,
     update: preview.filter((row) => row.status === "update").length,
@@ -258,9 +263,9 @@ export const POST = route({ capability: "enterResults" }, async ({ request, sess
     unknown: preview.filter((row) => row.status === "unknown").length,
     invalid: preview.filter((row) => row.status === "invalid").length,
     overwrite: preview.filter((row) => (row.overwrites?.length ?? 0) > 0).length,
-    duplicate: writes.length ? await markDuplicates(preview, writes) : 0,
-    // Counted once markDuplicates has been over the rows.
-    blocked: preview.filter((row) => row.noDuplicate && (row.duplicateLines || row.duplicateOf)).length,
+    duplicate,
+    // Every one of them: no confirmation lets a sample have another's results.
+    blocked: duplicate,
   };
 
   // Nothing is written until the user has seen the preview and confirmed it.
@@ -271,6 +276,7 @@ export const POST = route({ capability: "enterResults" }, async ({ request, sess
   if (summary.invalid > 0) {
     throw new ApiError("Fix the invalid rows before applying this import.", 422);
   }
+  refuseDuplicates(preview, summary.duplicate);
   // Replacing results already there is a decision the request has to state.
   if (summary.overwrite > 0 && !body.overwrite) {
     throw new ApiError(
@@ -284,8 +290,6 @@ export const POST = route({ capability: "enterResults" }, async ({ request, sess
       }
     );
   }
-
-  refuseDuplicates(preview, summary.duplicate, summary.blocked, body.duplicates);
 
   if (toApply.length > 0) {
     await prisma.$transaction(

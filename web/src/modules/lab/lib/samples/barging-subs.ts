@@ -70,15 +70,19 @@ export function isBargingCodeOutOfRange(subCode: string): boolean {
  *
  * Every other id comes back as it is: one that is not a barging sample's, or
  * whose code is any other sub-sample's. Read again, the answer is the same.
+ *
+ * `anyBase` is for keys that are Lab Codes, which do not carry the BG a
+ * Sample ID does: there every DEFAULT, ORI or MC written without its number
+ * is numbered, whichever sample it is under.
  */
-export function numberBargingKeys(keys: readonly string[]): string[] {
+export function numberBargingKeys(keys: readonly string[], { anyBase = false }: { anyBase?: boolean } = {}): string[] {
   const read = keys.map((key) => {
     // The bracket first: it is what most ids do not have.
     if (!key.trimEnd().endsWith(")")) return null;
     const { base, code } = normalizeSampleKey(key);
     const match = GROUP_CODE.exec(code ?? "");
     // The non-production code stands third, or sooner without a place or rock type.
-    if (!match || !base.split("/").slice(0, 3).includes(BARGING_CODE)) return null;
+    if (!match || (!anyBase && !base.split("/").slice(0, 3).includes(BARGING_CODE))) return null;
     return { slot: `${base}|${match[1]}`, group: match[1], number: match[2] ? Number(match[2]) : null };
   });
 

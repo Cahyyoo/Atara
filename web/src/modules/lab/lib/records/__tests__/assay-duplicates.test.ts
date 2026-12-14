@@ -4,8 +4,8 @@ import { assayKey, assayWhere, duplicateGroups, groupDuplicates } from "@/module
 describe("assayKey", () => {
   it("reads results the way they are stored, to ten decimals", () => {
     expect(assayKey({ ni: 1.86, fe: "44.4" })).toBe(assayKey({ ni: "1.8600", fe: 44.40000000001 }));
-    expect(assayKey({ zn: 0.0303 })).not.toBe(assayKey({ zn: 0.03 }));
-    expect(assayKey({ ni: 1.86 })).not.toBe(assayKey({ ni: 1.861 }));
+    expect(assayKey({ ni: 1, zn: 0.0303 })).not.toBe(assayKey({ ni: 1, zn: 0.03 }));
+    expect(assayKey({ ni: 1.86, fe: 1 })).not.toBe(assayKey({ ni: 1.861, fe: 1 }));
   });
 
   it("compares the whole row: a minor element or the Sum differing tells two rows apart", () => {
@@ -21,6 +21,12 @@ describe("assayKey", () => {
   it("has nothing to say about a row with no results", () => {
     expect(assayKey({})).toBeNull();
     expect(assayKey({ ni: null, fe: "" })).toBeNull();
+  });
+
+  it("has nothing to say about a row with one result: a first Ni may match another's", () => {
+    expect(assayKey({ ni: 1.24 })).toBeNull();
+    expect(assayKey({ ni: 1.24, fe: null, co: "" })).toBeNull();
+    expect(assayKey({ ni: 1.24, fe: 40 })).not.toBeNull();
   });
 });
 

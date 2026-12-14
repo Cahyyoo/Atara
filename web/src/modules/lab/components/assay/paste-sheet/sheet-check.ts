@@ -122,8 +122,9 @@ export function progressOf(
     if (verdict.status === "create" && verdict.control) summary.control++;
     if ((verdict.overwrites?.length ?? 0) > 0) summary.overwrite++;
     if (duplicates.has(row) || (verdict.duplicateOf?.length ?? 0) > 0) {
+      // Refused, every one: no sample may be saved with another's results.
       summary.duplicate++;
-      if (verdict.noDuplicate) summary.blocked++;
+      summary.blocked++;
     }
   }
   return { filled, checked, summary: filled > 0 && checked === filled ? summary : null };

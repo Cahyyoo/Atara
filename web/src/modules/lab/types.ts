@@ -220,8 +220,6 @@ export interface ImportPreviewRow {
   duplicateOf?: string[];
   /** Invalid because its sample is in REPORT: its results can no longer be changed. */
   locked?: boolean;
-  /** A barging sub-sample: results like another's are refused, not just warned about. */
-  noDuplicate?: boolean;
 }
 
 export interface ImportPreviewDTO {
@@ -239,7 +237,7 @@ export interface ImportPreviewDTO {
     overwrite: number;
     /** Rows whose results read exactly like another row's or another sample's. */
     duplicate: number;
-    /** Of those, the ones no confirmation lets through (`noDuplicate`). */
+    /** Of those, the ones no confirmation lets through: all of them. */
     blocked?: number;
   };
   applied: boolean;

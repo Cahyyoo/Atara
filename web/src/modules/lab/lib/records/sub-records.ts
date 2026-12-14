@@ -271,12 +271,12 @@ export async function syncSubs(db: Prisma.TransactionClient, parentIds: readonly
 }
 
 /** A parent record with its sample and its sub-samples, as a look-up needs it. */
-const PARENT_INCLUDE = labRecordInclude;
+export const PARENT_INCLUDE = labRecordInclude;
 
 /** How many `sampleIdent` conditions one look-up query is given at a time. */
 const KEY_TERMS_PER_QUERY = 1000;
 
-type Parent = Prisma.LabRecordGetPayload<{ include: typeof PARENT_INCLUDE }>;
+export type Parent = Prisma.LabRecordGetPayload<{ include: typeof PARENT_INCLUDE }>;
 type Sub = Parent["subs"][number];
 
 /** A record as the paste screen shows it; a sub with its parent's sample. */
@@ -290,6 +290,19 @@ export type KeyResolution =
   /** The Sample ID fits more than one sample once its sack count is left out. */
   | { key: string; status: "ambiguous" }
   | { key: string; status: "unknown" };
+
+/**
+ * What a key names once its sample is found: the sample itself, one of its
+ * sub-samples by the bracketed code, or a sub-sample still to be made.
+ */
+export function resolveOnParent(key: string, parent: Parent, rawCode: string | null): KeyResolution {
+  if (!rawCode) return { key, status: "found", record: toResolvedItem(parent, parent) };
+  const code = normalizeSubCode(rawCode);
+  const sub = parent.subs.find((candidate) => candidate.subCode === code);
+  return sub
+    ? { key, status: "found", record: toResolvedItem(sub, parent) }
+    : { key, status: "newSub", parent: toResolvedItem(parent, parent), code };
+}
 
 /**
  * What each pasted Sample ID names, looked up across every live sample -- no
@@ -355,13 +368,6 @@ export async function resolvePastedKeys(keys: readonly string[]): Promise<KeyRes
     const matches = entry.readings.map((base) => byBase.get(base) ?? []).find((found) => found.length > 0) ?? [];
     if (matches.length === 0) return { key: entry.key, status: "unknown" };
     if (matches.length > 1) return { key: entry.key, status: "ambiguous" };
-    const parent = matches[0];
-    if (!entry.code) return { key: entry.key, status: "found", record: toResolvedItem(parent, parent) };
-
-    const code = normalizeSubCode(entry.code);
-    const sub = parent.subs.find((candidate) => candidate.subCode === code);
-    return sub
-      ? { key: entry.key, status: "found", record: toResolvedItem(sub, parent) }
-      : { key: entry.key, status: "newSub", parent: toResolvedItem(parent, parent), code };
+    return resolveOnParent(entry.key, matches[0], entry.code);
   });
 }

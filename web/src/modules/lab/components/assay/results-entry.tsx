@@ -11,7 +11,7 @@ import { ResultsColumnPicker } from "@/modules/lab/components/assay/results-colu
 import { ResultsSaveBar } from "@/modules/lab/components/assay/results-save-bar";
 import { ResultsOverwriteDialog } from "@/modules/lab/components/assay/results-overwrite-dialog";
 import { ResultsUnsavedDialog } from "@/modules/lab/components/assay/results-unsaved-dialog";
-import { DuplicateConfirmDialog } from "@/modules/lab/components/assay/duplicate-alert";
+import { DuplicateBlockedDialog } from "@/modules/lab/components/assay/duplicate-alert";
 import { FORM_UP_TO } from "@/modules/lab/components/assay/results-entry-utils";
 import { useResultsEntry } from "@/modules/lab/components/assay/use-results-entry";
 import type { LabRecordListItemDTO } from "@/modules/lab/types";
@@ -50,7 +50,6 @@ export function ResultsEntry({
     setReplacing,
     duplicates,
     setDuplicates,
-    confirmDuplicates,
     visible,
     columns,
     instrumentColumns,
@@ -178,15 +177,7 @@ export function ResultsEntry({
         onConfirm={() => void save(true)}
       />
 
-      <DuplicateConfirmDialog
-        open={duplicates !== null}
-        groups={duplicates?.groups ?? []}
-        blocked={duplicates?.blocked}
-        overwriteCount={0}
-        busy={isSaving}
-        onCancel={() => setDuplicates(null)}
-        onConfirm={() => void confirmDuplicates()}
-      />
+      <DuplicateBlockedDialog open={duplicates !== null} groups={duplicates ?? []} onClose={() => setDuplicates(null)} />
 
       <ResultsUnsavedDialog
         open={confirmLeave}

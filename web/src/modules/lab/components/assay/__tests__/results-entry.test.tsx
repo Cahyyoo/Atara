@@ -255,7 +255,7 @@ describe("replacing a result that is already there", () => {
 });
 
 describe("results identical to a stored sample's", () => {
-  it("warns, naming the sample, and saves only once told to", async () => {
+  it("refuses, naming the sample, with nothing to confirm", async () => {
     // The server finds the look-alike: the first save is answered 409.
     fetchSpy.mockImplementationOnce(async (_url: string, init?: RequestInit) => {
       saves.push(JSON.parse(String(init?.body)));
@@ -263,8 +263,8 @@ describe("results identical to a stored sample's", () => {
         ok: false,
         json: async () => ({
           success: false,
-          error: "1 row(s) have results that read exactly like another row's or another sample's.",
-          code: "duplicate",
+          error: "Results cannot be the same as another row's or another sample's.",
+          code: "duplicate-blocked",
           details: { duplicates: [{ id: "r1", samples: ["MOL/B7/1"] }] },
         }),
       };
@@ -274,14 +274,13 @@ describe("results identical to a stored sample's", () => {
 
     await user.type(cell("NKL-2026-00001", "Ni"), "1,86");
     await user.keyboard("{Control>}s{/Control}");
-    const dialog = await screen.findByRole("dialog", { name: /Save rows with identical results/ });
+    const dialog = await screen.findByRole("dialog", { name: en.assay.paste.blockedTitle });
     expect(within(dialog).getByText(/same results as stored sample MOL\/B7\/1/)).toBeTruthy();
-    expect(saves[0]).toMatchObject({ duplicates: false });
+    expect("duplicates" in saves[0]).toBe(false);
 
-    await user.click(within(dialog).getByRole("button", { name: "Save anyway" }));
-    await waitFor(() => expect(saves).toHaveLength(2));
-    expect(saves[1]).toMatchObject({ duplicates: true, records: [{ id: "r1", ni: 1.86 }] });
+    await user.click(within(dialog).getByRole("button", { name: en.assay.paste.blockedClose }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(saves).toHaveLength(1);
   });
 });
 
@@ -342,7 +341,7 @@ describe("a barging sample", () => {
       json: async () => ({
         success: false,
         error: "refused",
-        code: "barging-duplicate",
+        code: "duplicate-blocked",
         details: { duplicates: [{ id: "r1-0", lines: ["r1-1"] }, { id: "r1-1", lines: ["r1-0"] }] },
       }),
     }));
@@ -353,7 +352,8 @@ describe("a barging sample", () => {
 
     const dialog = await screen.findByRole("dialog", { name: en.assay.paste.blockedTitle });
     expect(within(dialog).getByText(/MOL BG\/A4\/1 \(DEFAULT-2\)/)).toBeTruthy();
-    expect(within(dialog).queryByRole("button", { name: en.assay.paste.saveAnyway })).toBeNull();
+    // Nothing to confirm: closing it is the only way out.
+    expect(within(dialog).getAllByRole("button").map((button) => button.textContent)).toEqual([en.assay.paste.blockedClose, "Close"]);
     await user.click(within(dialog).getByRole("button", { name: en.assay.paste.blockedClose }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });

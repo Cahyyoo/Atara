@@ -18,13 +18,8 @@ import { syncBargingSubs, syncSubs } from "@/modules/lab/lib/records/sub-records
 import { touchesResults } from "@/modules/lab/lib/records/overwrite";
 import { refuseReported } from "@/modules/lab/lib/records/report-lock";
 import { findAssayDuplicates, mergedAssay } from "@/modules/lab/lib/records/assay-duplicates-server";
-import {
-  BARGING_DUPLICATE_CODE,
-  BARGING_DUPLICATE_REFUSAL,
-  TITLE_REFUSAL,
-  bargingOptionId,
-  bargingTitleIds,
-} from "@/modules/lab/lib/records/barging-rules";
+import { DUPLICATE_BLOCKED_CODE, DUPLICATE_REFUSAL } from "@/modules/lab/lib/records/assay-duplicates";
+import { TITLE_REFUSAL, bargingTitleIds } from "@/modules/lab/lib/records/barging-rules";
 import { assignLabCodes } from "@/modules/lab/lib/samples/lab-code-assign";
 import { advanceToAnalysis, touchesAssay } from "@/modules/lab/lib/stages/stage-auto";
 import { enqueueOdooSync } from "@/modules/lab/lib/odoo/odoo-queue";
@@ -79,15 +74,16 @@ export const PATCH = route<{ id: string }>({ capability: "editDatabase" }, async
     if (touchesResults(changes)) await refuseReported([id], tx);
 
     if (touchesAssay(changes)) {
-      // A barging sample is a title: its results go on its sub-samples, and
-      // those read like nobody else's.
+      // A barging sample is a title: its results go on its sub-samples.
       if ((await bargingTitleIds([id], tx)).size > 0) throw new ApiError(TITLE_REFUSAL, 422);
-      if (existing.parentId && existing.nonProdId && existing.nonProdId === (await bargingOptionId(tx))) {
+      // No sample's results may read like another's. A reference sample is
+      // meant to read the same every time, so it is not held to it.
+      if (!existing.controlIdent) {
         const merged = mergedAssay(existing as unknown as Record<string, unknown>, payload);
         const alike = (await findAssayDuplicates([{ id, recordId: id, merged }], tx)).get(id);
         if (alike) {
           const names = alike.samples?.length ? ` (${alike.samples.join(", ")})` : "";
-          throw new ApiError(`${BARGING_DUPLICATE_REFUSAL}${names}`, 409, BARGING_DUPLICATE_CODE);
+          throw new ApiError(`${DUPLICATE_REFUSAL}${names}`, 409, DUPLICATE_BLOCKED_CODE);
         }
       }
     }

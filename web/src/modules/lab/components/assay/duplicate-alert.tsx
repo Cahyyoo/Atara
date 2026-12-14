@@ -11,7 +11,7 @@ import {
   DialogTitle,
 } from "@/core/components/ui/dialog";
 import type { DuplicateGroup } from "@/modules/lab/lib/records/assay-duplicates";
-import { IoReloadOutline, IoWarning } from "react-icons/io5";
+import { IoWarning } from "react-icons/io5";
 
 /** Groups listed in the banner before "and N more". */
 const BANNER_GROUPS = 8;
@@ -76,12 +76,9 @@ function GroupLine({ group, onGoToRow }: { group: DuplicateGroup; onGoToRow?: (r
  */
 export function DuplicateBanner({
   groups,
-  blocked = false,
   onGoToRow,
 }: {
   groups: readonly DuplicateGroup[];
-  /** One of them is a barging sub-sample: it has to be put right, not confirmed. */
-  blocked?: boolean;
   onGoToRow?: (row: number) => void;
 }) {
   const t = useTranslations("assay.paste");
@@ -95,9 +92,7 @@ export function DuplicateBanner({
       <IoWarning aria-hidden className="mt-0.5 size-5 shrink-0 text-amber-500" />
       <div className="flex min-w-0 flex-col gap-1.5">
         <p className="font-semibold">{t("duplicateTitle", { count: duplicateRowCount(groups) })}</p>
-        <p className={blocked ? "font-medium text-destructive" : "text-amber-800/90 dark:text-amber-300/90"}>
-          {t(blocked ? "blockedBody" : "duplicateBody")}
-        </p>
+        <p className="font-medium text-destructive">{t("blockedBody")}</p>
         <ul className="flex max-h-32 flex-col gap-1 overflow-y-auto">
           {shown.map((group, index) => (
             <GroupLine key={index} group={group} onGoToRow={onGoToRow} />
@@ -112,40 +107,30 @@ export function DuplicateBanner({
 }
 
 /**
- * Asked before rows with identical results are saved: the full list, and the
- * replacements too when the same save would replace earlier results. With a
- * barging sub-sample among them (`blocked`) there is nothing to ask: it only
- * says which rows to put right.
+ * Shown when a save is refused because rows read exactly like another row or
+ * a stored sample. Nothing to confirm: no sample may be saved with another's
+ * results, so it only says which rows to put right.
  */
-export function DuplicateConfirmDialog({
+export function DuplicateBlockedDialog({
   open,
   groups,
-  blocked = false,
-  overwriteCount,
-  busy,
-  onCancel,
-  onConfirm,
+  onClose,
 }: {
   open: boolean;
   groups: readonly DuplicateGroup[];
-  blocked?: boolean;
-  overwriteCount: number;
-  busy: boolean;
-  onCancel: () => void;
-  onConfirm: () => void;
+  onClose: () => void;
 }) {
   const t = useTranslations("assay.paste");
-  const tCommon = useTranslations("common");
   return (
-    <Dialog open={open} onOpenChange={(next) => (!next && !busy ? onCancel() : undefined)}>
+    <Dialog open={open} onOpenChange={(next) => (!next ? onClose() : undefined)}>
       <DialogContent className="sm:max-w-xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <IoWarning aria-hidden className="size-5 text-amber-500" />
-            {t(blocked ? "blockedTitle" : "duplicateDialogTitle")}
+            {t("blockedTitle")}
           </DialogTitle>
           <DialogDescription>
-            {t("duplicateTitle", { count: duplicateRowCount(groups) })} {t(blocked ? "blockedBody" : "duplicateBody")}
+            {t("duplicateTitle", { count: duplicateRowCount(groups) })} {t("blockedBody")}
           </DialogDescription>
         </DialogHeader>
         <ul className="flex max-h-72 flex-col gap-1.5 overflow-y-auto rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200">
@@ -153,19 +138,10 @@ export function DuplicateConfirmDialog({
             <GroupLine key={index} group={group} />
           ))}
         </ul>
-        {overwriteCount > 0 && !blocked ? (
-          <p className="text-sm text-amber-800 dark:text-amber-300">{t("overwriteConfirm", { count: overwriteCount })}</p>
-        ) : null}
         <DialogFooter>
-          <Button variant="ghost" disabled={busy} onClick={onCancel}>
-            {blocked ? t("blockedClose") : tCommon("cancel")}
+          <Button variant="ghost" onClick={onClose}>
+            {t("blockedClose")}
           </Button>
-          {blocked ? null : (
-            <Button className="gap-2" disabled={busy} onClick={onConfirm}>
-              {busy ? <IoReloadOutline className="size-4 animate-spin" /> : null}
-              {t("saveAnyway")}
-            </Button>
-          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>

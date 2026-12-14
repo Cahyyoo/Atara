@@ -33,7 +33,7 @@ describe("what still needs checking", () => {
 
   it("is sent with the instrument's headings, and answered by line", () => {
     const batch = ["A-2\t1.6", "A-3\tx"];
-    expect(checkText(KEYS, batch)).toBe("Sample ID\tNi (%)\nA-2\t1.6\nA-3\tx");
+    expect(checkText(KEYS, batch)).toBe("Kode Lab\tNi (%)\nA-2\t1.6\nA-3\tx");
 
     const cache = new Map<string, Verdict>();
     rememberVerdicts(cache, batch, [
@@ -79,11 +79,11 @@ describe("the sheet's count", () => {
     });
   });
 
-  it("counts apart the look-alikes nothing lets through: a barging sub-sample's", () => {
+  it("counts every look-alike as one nothing lets through", () => {
     const alike = new Map(cache)
-      .set("A-1	1.5", { labCode: "A-1", status: "update", changes: {}, duplicateOf: ["B-1"], noDuplicate: true })
+      .set("A-1	1.5", { labCode: "A-1", status: "update", changes: {}, duplicateOf: ["B-1"] })
       .set("A-4	2", { labCode: "A-4", status: "update", changes: {}, duplicateOf: ["B-1"] });
-    expect(progressOf(rows, KEYS, alike).summary).toMatchObject({ duplicate: 2, blocked: 1 });
+    expect(progressOf(rows, KEYS, alike).summary).toMatchObject({ duplicate: 2, blocked: 2 });
   });
 
   it("counts new control readings apart from new sub-samples", () => {

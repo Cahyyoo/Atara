@@ -66,7 +66,7 @@ describe("importing a results file", () => {
 
     await screen.findByText("2 to update");
     expect(calls).toEqual([
-      { csv: SHEET, apply: false, overwrite: false, duplicates: false, reason: en.assay.paste.auditReason },
+      { csv: SHEET, apply: false, overwrite: false, reason: en.assay.paste.auditReason },
     ]);
     expect(screen.getByText("1 not found")).toBeTruthy();
   });
@@ -97,9 +97,9 @@ describe("importing a results file", () => {
     expect(await screen.findByText("2 sample(s) updated")).toBeTruthy();
   });
 
-  it("shows look-alike results plainly, and lists them before saving", async () => {
+  it("shows look-alike results plainly, and will not save them", async () => {
     respond = (apply) => {
-      const preview = previewOf({ duplicate: 2 }, apply);
+      const preview = previewOf({ duplicate: 2, blocked: 2 }, apply);
       preview.rows[0] = { ...preview.rows[0], duplicateLines: [4] };
       preview.rows[2] = { ...preview.rows[2], duplicateLines: [2], duplicateOf: ["MOL B7/1.2"] };
       return { success: true, data: preview };
@@ -114,11 +114,12 @@ describe("importing a results file", () => {
     expect(banner.textContent).toContain("same results as stored sample MOL B7/1.2");
     expect(screen.getAllByText(en.assay.paste.duplicateBadge).length).toBeGreaterThan(0);
 
-    await user.click(screen.getByRole("button", { name: "Save 2 row(s)" }));
-    const dialog = await screen.findByRole("dialog", { name: en.assay.paste.duplicateDialogTitle });
+    expect(banner.textContent).toContain(en.assay.paste.blockedBody);
+    expect(screen.getByText("2 rows have the same results as another. Correct them before saving.")).toBeTruthy();
+    const save = screen.getByRole("button", { name: "Save 2 row(s)" });
+    expect(save).toHaveProperty("disabled", true);
+    await user.click(save);
     expect(calls.some((call) => call.apply)).toBe(false);
-    await user.click(within(dialog).getByRole("button", { name: en.assay.paste.saveAnyway }));
-    await waitFor(() => expect(calls.find((call) => call.apply)).toMatchObject({ duplicates: true }));
   });
 
   it("will not save while a row is not valid", async () => {

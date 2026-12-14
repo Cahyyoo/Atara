@@ -6,6 +6,7 @@ import type { ApiResult } from "@/core/types";
 import type { ImportPreviewDTO } from "@/modules/lab/types";
 import { withBasePath } from "@/core/lib/http/base-path";
 import { PREVIEW_DELAY_MS, STATUS_ORDER } from "@/modules/lab/components/assay/paste-import-utils";
+import { DUPLICATE_BLOCKED_CODE } from "@/modules/lab/lib/records/assay-duplicates";
 
 /** The import endpoint, and its refusals in words. */
 function useImportRequest() {
@@ -22,7 +23,7 @@ function useImportRequest() {
           return t("errors.noKey");
         case "import-noFields":
           return t("errors.noFields");
-        case "barging-duplicate":
+        case DUPLICATE_BLOCKED_CODE:
           return t("blockedBody");
         case "reported":
           return t("reportedRefusal");
@@ -36,11 +37,10 @@ function useImportRequest() {
   const send = useCallback(
     async (csv: string, apply: boolean, confirmed = false) => {
       const id = ++requestId.current;
-      // One confirmation covers both: replacing results, and saving look-alikes.
       const response = await fetch(withBasePath("/api/lab-records/import"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ csv, apply, overwrite: confirmed, duplicates: confirmed, reason: t("auditReason") }),
+        body: JSON.stringify({ csv, apply, overwrite: confirmed, reason: t("auditReason") }),
       });
       const body: ApiResult<ImportPreviewDTO> & { code?: string } = await response.json();
       return { id, body };
@@ -158,8 +158,8 @@ export function usePasteImport() {
   const save = useCallback(
     async (overwrite = false) => {
       if (!canSave || isSaving) return;
-      // Results already there are replaced, and look-alikes saved, only once confirmed.
-      if (!overwrite && ((summary?.overwrite ?? 0) > 0 || (summary?.duplicate ?? 0) > 0)) {
+      // Results already there are replaced only once confirmed.
+      if (!overwrite && (summary?.overwrite ?? 0) > 0) {
         setConfirmOverwrite(true);
         return;
       }
@@ -168,7 +168,7 @@ export function usePasteImport() {
       try {
         const { body } = await send(text, true, overwrite);
         if (!body.success) {
-          if (body.code === "overwrite" || body.code === "duplicate") {
+          if (body.code === "overwrite") {
             setConfirmOverwrite(true);
             return;
           }

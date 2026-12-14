@@ -13,12 +13,6 @@ export const TITLE_REFUSAL = "A barging sample has no results of its own: enter 
 export const BARGING_CODE_REFUSAL =
   "A barging sample has three sub-samples of each kind, numbered 1 to 3: this row would be one more.";
 
-export const BARGING_DUPLICATE_REFUSAL =
-  "A barging sub-sample's results cannot be the same as another row's or another sample's.";
-
-/** The code for a save refused because a barging sub reads like another row: unlike "duplicate", it cannot be confirmed. */
-export const BARGING_DUPLICATE_CODE = "barging-duplicate";
-
 /** The id of the BG master option, or null while there is none. */
 export async function bargingOptionId(db: Db = prisma): Promise<string | null> {
   const option = await db.masterOption.findUnique({

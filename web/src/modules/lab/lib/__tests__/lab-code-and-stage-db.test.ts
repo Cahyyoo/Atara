@@ -292,7 +292,7 @@ describe.skipIf(!reachable)("lab code, stage and duplicate results", () => {
     // so a stored sample holding it was never found.
     const values = { ni: 0.808, fe: 31.24681, co: 0.13579, sio2: 41.97531, mgo: 5.12345, cao: 0.11223, al2o3: 9.87654 };
 
-    it("warns about a row like a sample already stored, naming it, and saves once told to", async () => {
+    it("refuses a row like a sample already stored, naming it, whatever the request says", async () => {
       const stored = await identified("DRY_PREP");
       expect((await saveResults({ records: [{ id: stored.labRecord!.id, ...values, cr: 0.5 }] })).status).toBe(200);
 
@@ -303,15 +303,21 @@ describe.skipIf(!reachable)("lab code, stage and duplicate results", () => {
       const fresh = await identified("DRY_PREP");
       const refused = await saveResults({ records: [{ id: fresh.labRecord!.id, ...values, cr: 0.5 }] });
       expect(refused.status).toBe(409);
-      expect(refused.body.code).toBe("duplicate");
+      expect(refused.body.code).toBe("duplicate-blocked");
       expect(refused.body.details.duplicates).toEqual([
         { id: fresh.labRecord!.id, samples: [stored.labRecord!.sampleIdent] },
       ]);
       const untouched = await prisma.labRecord.findUniqueOrThrow({ where: { id: fresh.labRecord!.id } });
       expect(untouched.ni).toBeNull();
 
-      const saved = await saveResults({ records: [{ id: fresh.labRecord!.id, ...values, cr: 0.5 }], duplicates: true });
-      expect(saved.status).toBe(200);
+      // The old confirmation is no way past it now.
+      const confirmed = await saveResults({ records: [{ id: fresh.labRecord!.id, ...values, cr: 0.5 }], duplicates: true });
+      expect(confirmed.body.code).toBe("duplicate-blocked");
+      expect((await prisma.labRecord.findUniqueOrThrow({ where: { id: fresh.labRecord!.id } })).ni).toBeNull();
+
+      // One result alike is nothing: a first Ni can match another sample's.
+      const single = await saveResults({ records: [{ id: fresh.labRecord!.id, ni: values.ni }] });
+      expect(single.status).toBe(200);
     });
 
     it("warns about two rows of one save alike among themselves", async () => {

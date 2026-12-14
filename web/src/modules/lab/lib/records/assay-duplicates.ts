@@ -5,11 +5,17 @@ import { ASSAY_FIELDS, MAX_ASSAY_DECIMALS } from "@/modules/lab/lib/records/assa
  *
  * Two samples almost never assay alike to the last decimal in every one of
  * the 18 results, so a row that does is most often a line pasted twice, or
- * pasted against the wrong Sample ID. Flagged, not refused: the reader decides.
+ * pasted against the wrong Sample ID. Refused outright: no confirmation lets
+ * two samples be saved with the same results.
  *
  * Kept pure, so the import route, the paste sheet and the tests all read
  * "the same results" one way.
  */
+
+export const DUPLICATE_REFUSAL = "Results cannot be the same as another row's or another sample's.";
+
+/** The code a save is refused with when results read like another's: no confirmation lets it through. */
+export const DUPLICATE_BLOCKED_CODE = "duplicate-blocked";
 
 /** The 18 stored results, in a fixed order. */
 export const ASSAY_KEYS = ASSAY_FIELDS.map((field) => field.key);
@@ -23,13 +29,17 @@ export function assayValue(value: number | string | null | undefined): number | 
   return Number.isFinite(number) ? Number(number.toFixed(MAX_ASSAY_DECIMALS)) : null;
 }
 
+/** Fewer results than this filled in say nothing about which sample a row is. */
+export const MIN_ASSAY_COMPARED = 2;
+
 /**
- * A row's results as one string, or null when it has none: an empty row is
- * like every other empty row, and that says nothing.
+ * A row's results as one string, or null when it has too few to compare: an
+ * empty row is like every other empty row, and one Ni of 1.24 like any other
+ * sample's first Ni of 1.24 -- neither says the row is pasted twice.
  */
 export function assayKey(values: AssayValues): string | null {
   const parts = ASSAY_KEYS.map((key) => assayValue(values[key]));
-  if (parts.every((part) => part === null)) return null;
+  if (parts.filter((part) => part !== null).length < MIN_ASSAY_COMPARED) return null;
   return parts.map((part) => (part === null ? "-" : part.toFixed(MAX_ASSAY_DECIMALS))).join("|");
 }
 

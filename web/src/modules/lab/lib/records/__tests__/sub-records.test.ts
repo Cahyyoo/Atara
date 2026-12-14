@@ -241,7 +241,7 @@ describe.skipIf(!reachable)("sub-samples against the database", () => {
     expect(Number(sub.ni)).toBe(1.7);
   });
 
-  it("warns about results that read like another row's or another sample's, and saves them only when told", async () => {
+  it("refuses results that read like another row's or another sample's, whatever the request says", async () => {
     // Figures no other test writes, so a stored look-alike is the one made here.
     const odd = Number(((Date.now() % 900) / 1000 + 7).toFixed(3));
     const other = Number((odd + 1).toFixed(3));
@@ -264,15 +264,41 @@ describe.skipIf(!reachable)("sub-samples against the database", () => {
     expect(likeStored.duplicateLines).toBeUndefined();
     expect(likeRow.duplicateLines).toEqual([4]);
     expect(likeRowToo.duplicateLines).toEqual([3]);
-    expect(preview.body.data.summary.duplicate).toBe(3);
+    expect(preview.body.data.summary).toMatchObject({ duplicate: 3, blocked: 3 });
 
-    const refused = await call(importSheet, "/api/lab-records/import", "POST", { csv, apply: true });
-    expect(refused).toMatchObject({ status: 409, body: { code: "duplicate" } });
+    for (const flags of [{}, { duplicates: true, overwrite: true }]) {
+      const refused = await call(importSheet, "/api/lab-records/import", "POST", { csv, apply: true, ...flags });
+      expect(refused).toMatchObject({ status: 409, body: { code: "duplicate-blocked" } });
+    }
     expect((await prisma.labRecord.findUniqueOrThrow({ where: { id: first.id } })).ni).toBeNull();
+  });
 
-    const applied = await call(importSheet, "/api/lab-records/import", "POST", { csv, apply: true, duplicates: true });
-    expect(applied.status).toBe(200);
-    expect(Number((await prisma.labRecord.findUniqueOrThrow({ where: { id: first.id } })).ni)).toBe(odd);
+  it("matches the paste sheet's rows by Lab Code, a sub-sample by the code in brackets", async () => {
+    const parent = await sample();
+    // Figures no other test writes, so nothing stored reads like them.
+    const odd = Number(((Date.now() % 900) / 1000 + 3).toFixed(3));
+    const plus = (n: number) => (odd + n).toFixed(3);
+    const csv = [
+      `Kode Lab\tNi\tFe`,
+      `${parent.labCode}\t${odd}\t21.5`,
+      `${parent.labCode!.toLowerCase()} (-20)\t${plus(1)}\t21.6`,
+      // A Sample ID names nothing here: the sheet is keyed by Lab Code.
+      `${parent.sampleIdent}\t${plus(2)}\t21.7`,
+    ].join("\n");
+
+    const preview = await call(importSheet, "/api/lab-records/import", "POST", { csv, key: "labCode" });
+    expect(preview.body.data.rows.map((row: { status: string }) => row.status)).toEqual(["update", "create", "unknown"]);
+    expect(preview.body.data.rows[2].message).toBe("No sample with this Lab Code.");
+
+    expect((await call(importSheet, "/api/lab-records/import", "POST", { csv, key: "labCode", apply: true })).status).toBe(200);
+    expect(Number((await prisma.labRecord.findUniqueOrThrow({ where: { id: parent.id } })).ni)).toBe(odd);
+    const sub = await prisma.labRecord.findFirstOrThrow({ where: { parentId: parent.id } });
+    expect(sub).toMatchObject({ subCode: "-20", labCode: `${parent.labCode} (-20)` });
+
+    // A file import still reads the Sample ID.
+    const byIdent = `Sample ID\tNi\tFe\n${parent.sampleIdent}\t${plus(3)}\t21.8`;
+    const filed = await call(importSheet, "/api/lab-records/import", "POST", { csv: byIdent });
+    expect(filed.body.data.rows[0]).toMatchObject({ status: "update" });
   });
 
   it("keeps a trace element to ten decimals, and refuses an eleventh", async () => {

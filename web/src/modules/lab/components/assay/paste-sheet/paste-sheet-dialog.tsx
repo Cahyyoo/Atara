@@ -7,7 +7,7 @@ import { InlineNotice } from "@/core/components/ui/inline-notice";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/core/components/ui/dialog";
 import { ResultsColumnPicker } from "@/modules/lab/components/assay/results-column-picker";
 import { PasteImportSaveBar } from "@/modules/lab/components/assay/paste-import-save-bar";
-import { DuplicateBanner, DuplicateConfirmDialog } from "@/modules/lab/components/assay/duplicate-alert";
+import { DuplicateBanner } from "@/modules/lab/components/assay/duplicate-alert";
 import { numberProblem } from "@/modules/lab/components/assay/results-grid";
 import { SheetGrid, type CellCheck, type SheetColumn } from "@/modules/lab/components/assay/paste-sheet/sheet-grid";
 import { SheetSummary } from "@/modules/lab/components/assay/paste-sheet/sheet-status";
@@ -29,10 +29,10 @@ function sheetColumn(key: string): SheetColumn {
 }
 
 /**
- * Pasting results by Sample ID, into a sheet rather than a text box.
+ * Pasting results by Lab Code, into a sheet rather than a text box.
  *
  * Headed exactly as the instrument's export is -- Measurement Finished, Ni (%)
- * through Sum (%), Measurement Method, Solution ID -- with the Sample ID in
+ * through Sum (%), Measurement Method, Solution ID -- with the Lab Code in
  * front. A block copied from Excel, with its header or without, is pasted
  * into any box and spreads across the sheet, which grows to fit it (up to five
  * thousand rows). Rows are checked by the server as they land, only the ones
@@ -106,7 +106,6 @@ export function PasteSheetDialog({
   }, [open, ready]);
 
   const { filled, checked } = sheet.progress;
-  const hasDuplicates = (sheet.summary?.duplicate ?? 0) > 0;
 
   /** From the banner to the row: scrolled into view, its Sample ID box focused. */
   function goToRow(row: number) {
@@ -153,7 +152,7 @@ export function PasteSheetDialog({
             <Button
               variant="outline"
               className="gap-2"
-              onClick={() => void downloadFromApi("/api/lab-records/template?shape=keyed", "assay-template.xlsx")}
+              onClick={() => void downloadFromApi("/api/lab-records/template?shape=labCode", "assay-template.xlsx")}
             >
               <IoDownloadOutline className="size-4" />
               {tPaste("downloadTemplate")}
@@ -168,7 +167,7 @@ export function PasteSheetDialog({
           </p>
         ) : null}
 
-        <DuplicateBanner groups={sheet.duplicates} blocked={(sheet.summary?.blocked ?? 0) > 0} onGoToRow={goToRow} />
+        <DuplicateBanner groups={sheet.duplicates} onGoToRow={goToRow} />
 
         <div className="relative flex min-h-0 flex-1 flex-col">
           {ready ? (
@@ -206,8 +205,7 @@ export function PasteSheetDialog({
             <PasteImportSaveBar
               summary={sheet.summary}
               writes={sheet.writes}
-              // Look-alikes are asked about in the dialog below, with the list.
-              confirmOverwrite={sheet.confirmOverwrite && !hasDuplicates}
+              confirmOverwrite={sheet.confirmOverwrite}
               isSaving={sheet.isSaving}
               canSave={sheet.canSave}
               onCancelOverwrite={() => sheet.setConfirmOverwrite(false)}
@@ -216,14 +214,6 @@ export function PasteSheetDialog({
             />
           ) : null}
         </div>
-        <DuplicateConfirmDialog
-          open={sheet.confirmOverwrite && hasDuplicates}
-          groups={sheet.duplicates}
-          overwriteCount={sheet.summary?.overwrite ?? 0}
-          busy={sheet.isSaving}
-          onCancel={() => sheet.setConfirmOverwrite(false)}
-          onConfirm={() => void sheet.save(true)}
-        />
       </DialogContent>
     </Dialog>
   );

@@ -15,7 +15,7 @@ import { parseDayInput } from "@/core/lib/wita-time";
 import { findOverwrites, type Overwrite } from "@/modules/lab/lib/records/overwrite";
 import type { ApiResult } from "@/core/types";
 import type { BulkDuplicate, LabRecordListItemDTO } from "@/modules/lab/types";
-import type { DuplicateGroup } from "@/modules/lab/lib/records/assay-duplicates";
+import { DUPLICATE_BLOCKED_CODE, type DuplicateGroup } from "@/modules/lab/lib/records/assay-duplicates";
 import { withBasePath } from "@/core/lib/http/base-path";
 import {
   duplicatesOnScreen,
@@ -45,16 +45,10 @@ export function useResultsEntry(records: LabRecordListItemDTO[], onDone: (change
   /** Set while the analyst decides about results a save would replace. */
   const [replacing, setReplacing] = useState<Replaced[] | null>(null);
   /**
-   * Set while the analyst decides about results that read exactly like
-   * another row's or a sample already stored; `overwrite` is what the save
-   * that found them had already agreed to. `blocked` when one is a barging
-   * sub-sample, which is refused rather than asked about.
+   * The rows a save was refused for: results that read exactly like another
+   * row's or a sample already stored. Put right, never confirmed.
    */
-  const [duplicates, setDuplicates] = useState<{
-    groups: DuplicateGroup[];
-    overwrite: boolean;
-    blocked: boolean;
-  } | null>(null);
+  const [duplicates, setDuplicates] = useState<DuplicateGroup[] | null>(null);
 
   const { visible, setVisible, columns, instrumentColumns, showRemarks, toggleColumn } = useResultsColumns();
   // Copy, cut, paste and selecting across the boxes, as in Excel.
@@ -114,10 +108,9 @@ export function useResultsEntry(records: LabRecordListItemDTO[], onDone: (change
 
   /**
    * Saves the edited rows. A result that already had a value is replaced only
-   * after the analyst has seen what it was and said so (`overwrite`); results
-   * identical to another's only once the warning was seen (`allowDuplicates`).
+   * after the analyst has seen what it was and said so (`overwrite`).
    */
-  async function save(overwrite = false, allowDuplicates = false): Promise<boolean> {
+  async function save(overwrite = false): Promise<boolean> {
     if (!isDirty || isSaving) return false;
     if (invalid.length > 0) {
       // Straight to the first box that is wrong, rather than a message that
@@ -146,7 +139,7 @@ export function useResultsEntry(records: LabRecordListItemDTO[], onDone: (change
       const response = await fetch(withBasePath("/api/lab-records/bulk"), {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ records: payload, overwrite, duplicates: allowDuplicates }),
+        body: JSON.stringify({ records: payload, overwrite }),
       });
       const body: ApiResult<{ updated: number }> = await response.json();
       if (!body.success) {
@@ -159,15 +152,11 @@ export function useResultsEntry(records: LabRecordListItemDTO[], onDone: (change
           );
           return false;
         }
-        // Results like another row's, or a sample's already stored: shown, and saved only if asked to.
-        if (body.code === "duplicate" || body.code === "barging-duplicate") {
+        // Results like another row's, or a sample's already stored: refused, and shown.
+        if (body.code === DUPLICATE_BLOCKED_CODE) {
           const found = (body.details as { duplicates?: BulkDuplicate[] }).duplicates ?? [];
           setReplacing(null);
-          setDuplicates({
-            groups: duplicatesOnScreen(found, records),
-            overwrite,
-            blocked: body.code === "barging-duplicate",
-          });
+          setDuplicates(duplicatesOnScreen(found, records));
           return false;
         }
         setReplacing(null);
@@ -227,11 +216,6 @@ export function useResultsEntry(records: LabRecordListItemDTO[], onDone: (change
     if (saved) onDone(true);
   }
 
-  /** Saving anyway, after the warning about identical results. */
-  async function confirmDuplicates() {
-    if (duplicates) await save(duplicates.overwrite, true);
-  }
-
   /** Back to what was there: only the replaced boxes are reset. */
   function keepOld() {
     setValues((previous) => restoreReplaced(previous, replacing ?? [], original));
@@ -258,7 +242,6 @@ export function useResultsEntry(records: LabRecordListItemDTO[], onDone: (change
     setReplacing,
     duplicates,
     setDuplicates,
-    confirmDuplicates,
     visible,
     columns,
     instrumentColumns,

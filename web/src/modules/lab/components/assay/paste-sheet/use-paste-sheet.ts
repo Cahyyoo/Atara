@@ -22,7 +22,7 @@ import { spreadPaste } from "@/modules/lab/lib/records/sheet-paste";
 import { withBasePath } from "@/core/lib/http/base-path";
 import type { ApiResult } from "@/core/types";
 import type { ImportPreviewDTO } from "@/modules/lab/types";
-import { duplicateGroups } from "@/modules/lab/lib/records/assay-duplicates";
+import { DUPLICATE_BLOCKED_CODE, duplicateGroups } from "@/modules/lab/lib/records/assay-duplicates";
 
 export const SHEET_ROW_HEIGHT = 36;
 const KNOWN = ["sampleIdent", ...ALL_COLUMNS];
@@ -67,8 +67,7 @@ export function usePasteSheet(onApplied: (count: number) => void) {
         await fetch(withBasePath("/api/lab-records/import"), {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          // One confirmation covers both: replacing results, and saving look-alikes.
-          body: JSON.stringify({ csv, apply, overwrite: confirmed, duplicates: confirmed, reason: tPaste("auditReason") }),
+          body: JSON.stringify({ csv, apply, key: "labCode", overwrite: confirmed, reason: tPaste("auditReason") }),
           signal,
         })
       ).json()) as ApiResult<ImportPreviewDTO>,
@@ -106,7 +105,7 @@ export function usePasteSheet(onApplied: (count: number) => void) {
 
   async function save(overwrite = false) {
     if (!canSave) return;
-    if (!overwrite && ((summary?.overwrite ?? 0) > 0 || (summary?.duplicate ?? 0) > 0)) {
+    if (!overwrite && (summary?.overwrite ?? 0) > 0) {
       setConfirmFor(rows);
       return;
     }
@@ -116,12 +115,12 @@ export function usePasteSheet(onApplied: (count: number) => void) {
     try {
       const body = await send(text, true, overwrite);
       if (!body.success) {
-        if (body.code === "overwrite" || body.code === "duplicate") setConfirmFor(rows);
+        if (body.code === "overwrite") setConfirmFor(rows);
         else
           setSaveFailure({
             rows,
             message:
-              body.code === "barging-duplicate"
+              body.code === DUPLICATE_BLOCKED_CODE
                 ? tPaste("blockedBody")
                 : body.code === "reported"
                   ? tPaste("reportedRefusal")

@@ -19,9 +19,12 @@ import type { SheetColumn, SheetRow } from "@/core/lib/sheets/xlsx";
  * nothing, so a key column is the only thing that can say which sample a row
  * belongs to. Without it every row would be refused, and guessing instead
  * would write results onto the wrong sample.
+ *
+ * "labCode" is the same again with the Lab Code in front: the paste sheet's
+ * key, Tempel via Kode Lab.
  */
 
-type Shape = "instrument" | "keyed";
+type Shape = "instrument" | "keyed" | "labCode";
 
 /** The elements, in the order the instrument prints them. */
 const ASSAY_COLUMNS: SheetColumn[] = ASSAY_FIELDS.map((field) => ({
@@ -54,10 +57,19 @@ const SHAPES: Record<Shape, { columns: SheetColumn[]; filename: string }> = {
     ],
     filename: "results-template-sample-id",
   },
+  labCode: {
+    columns: [
+      { header: "Kode Lab", key: "labCode", width: 30 },
+      { header: "Measurement Finished", key: "measurementFinished", width: 22 },
+      ...ASSAY_COLUMNS,
+      ...TRAILING,
+    ],
+    filename: "results-template-kode-lab",
+  },
 };
 
 function shapeOf(raw: string | null): Shape {
-  return raw === "keyed" ? "keyed" : "instrument";
+  return raw === "keyed" || raw === "labCode" ? raw : "instrument";
 }
 
 export const GET = route({ capability: "enterResults" }, async ({ request }) => {

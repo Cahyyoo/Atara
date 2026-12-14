@@ -106,14 +106,15 @@ describe("the blank template", () => {
     expect(ROUTE).toContain("AsyncIterable<SheetRow> {}");
   });
 
-  it("is offered on both screens that match by Sample ID, in the keyed shape", () => {
+  it("is offered keyed the way each screen matches its rows", () => {
     expect(DIALOG).toContain('/api/lab-records/template?shape=keyed');
 
-    // The paste sheet matches rows by Sample ID too, so it offers the same shape.
+    // The paste sheet matches rows by Lab Code, so it offers that shape.
     const sheet = readFileSync(
       join(process.cwd(), "src", "modules", "lab", "components", "assay", "paste-sheet", "paste-sheet-dialog.tsx"),
       "utf8"
     );
-    expect(sheet).toContain('/api/lab-records/template?shape=keyed');
+    expect(sheet).toContain('/api/lab-records/template?shape=labCode');
+    expect(ROUTE).toContain('{ header: "Kode Lab", key: "labCode"');
   });
 });

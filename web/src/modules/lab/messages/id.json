@@ -275,7 +275,7 @@
     "caption": "{count} sampel",
     "noResultsYet": "Belum ada hasil uji",
     "paste": {
-      "openAll": "Tempel via Sample ID"
+      "openAll": "Tempel via Kode Lab"
     },
     "enterResults": "Isi hasil",
     "importFile": "Impor berkas",
@@ -511,22 +511,18 @@
       "toDuplicate": "{count} baris hasilnya sama dengan yang lain",
       "duplicateLines": "Hasil sama dengan baris {lines}",
       "duplicateOf": "Hasil sama dengan {samples}",
-      "duplicateConfirm": "{count} baris punya hasil yang identik dengan baris atau sampel lain. Tetap simpan?",
       "duplicateTitle": "{count} baris punya hasil assay yang sama persis dengan yang lain",
-      "duplicateBody": "Dua sampel hampir tidak mungkin punya hasil identik di semua kolom. Periksa apakah setiap baris ditempel ke Sample ID yang benar.",
       "duplicateRows": "hasil identik",
       "duplicateStored": "sama dengan sampel tersimpan {samples}",
       "duplicateMore": "dan {count} lainnya",
       "duplicateBadge": "Duplikat",
       "duplicateRow": "Baris {row}",
       "goToRow": "Ke baris {row}",
-      "duplicateDialogTitle": "Simpan baris dengan hasil identik?",
-      "blockedTitle": "Hasil sub sampel BG tidak boleh sama",
-      "blockedBody": "Hasil sub sampel BG tidak boleh sama persis dengan baris atau sampel lain. Perbaiki dulu hasilnya, baru bisa disimpan.",
+      "blockedTitle": "Hasil assay tidak boleh sama",
+      "blockedBody": "Hasil assay tidak boleh sama persis dengan baris atau sampel lain. Periksa apakah baris ditempel ke sampel yang benar, perbaiki hasilnya, baru bisa disimpan.",
       "reportedRefusal": "Ada sampel yang sudah Report, jadi hasilnya tidak bisa diubah lagi. Bila perlu dikoreksi, minta admin lab mengembalikan tahapnya ke Analisa.",
       "blockedClose": "Perbaiki dulu",
-      "fixBlocked": "{count} sub sampel BG hasilnya sama dengan yang lain. Perbaiki dulu sebelum menyimpan.",
-      "saveAnyway": "Tetap simpan",
+      "fixBlocked": "{count} baris hasilnya sama dengan yang lain. Perbaiki dulu sebelum menyimpan.",
       "overwriteAndSave": "Timpa & simpan"
     },
     "selection": {
@@ -555,9 +551,9 @@
     "sheet": {
       "pasteHint": "Tempel blok dari Excel langsung ke sel mana pun (Ctrl+V). Pilih beberapa sel dengan drag, Shift+klik, atau Shift+panah, lalu Ctrl+C untuk menyalinnya ke Excel; Delete untuk mengosongkan.",
       "rowsIgnored": "{count, plural, other {# baris}} dari blok yang ditempel tidak termasuk sampel yang dipilih, jadi tidak dipakai.",
-      "title": "Tempel hasil per Sample ID",
-      "description": "Kolom mengikuti ekspor instrumen, dengan Sample ID di depan. Salin blok dari Excel (dengan atau tanpa baris header), klik sel mana pun, lalu Ctrl+V. Lembar bertambah sendiri hingga {max, number} baris. Sel merah perlu diperbaiki, sel kuning akan menimpa hasil lama.",
-      "pasteOnly": "Hasil hanya bisa diisi dengan menempel; yang bisa diketik hanya Sample ID.",
+      "title": "Tempel hasil per Kode Lab",
+      "description": "Kolom mengikuti ekspor instrumen, dengan Kode Lab (mis. SPR.QLAB.20261212.008, sub sampel: SPR.QLAB.20261212.008 (-20)) di depan. Salin blok dari Excel (dengan atau tanpa baris header), klik sel mana pun, lalu Ctrl+V. Lembar bertambah sendiri hingga {max, number} baris. Sel merah perlu diperbaiki, sel kuning akan menimpa hasil lama.",
+      "pasteOnly": "Hasil hanya bisa diisi dengan menempel; yang bisa diketik hanya Kode Lab.",
       "statusColumn": "No.",
       "row": "Baris {row}",
       "tooMany": "Blok yang ditempel melebihi {max, number} baris; baris setelahnya tidak dipakai. Simpan dulu, lalu tempel sisanya.",
@@ -732,7 +728,7 @@
           "3": "Periksa pratinjau: baris dicocokkan dengan Sample ID (spasi atau garis miring, jumlah karung boleh tidak ditulis, tanpa perlu mencentang) sebelum disimpan.",
           "4": "Sub sampel dan hasil yang ditimpa: Sample ID yang diakhiri kode dalam kurung, seperti \"(-20)\", mengisi sub sampel itu atau membuatnya di bawah sampelnya. Hasil yang sudah berisi nilai hanya ditimpa setelah Anda mengonfirmasinya."
         },
-        "tip": "Salin seluruh blok dari Excel alat lalu tempel sekaligus; baris dicocokkan lewat Lab Code atau Sample ID."
+        "tip": "Salin seluruh blok dari Excel alat lalu tempel sekaligus; Tempel via Kode Lab mencocokkan baris lewat Kode Lab, Impor berkas lewat Sample ID."
       },
       "grade": {
         "title": "Kesimpulan",

@@ -1,7 +1,11 @@
 import { numberBargingKeys } from "@/modules/lab/lib/samples/barging-subs";
 import { ASSAY_FIELDS, INSTRUMENT_EXPORT_ORDER, INSTRUMENT_FIELDS } from "@/modules/lab/lib/records/assay";
 
-/** A row of the paste sheet: the Sample ID and the results typed or pasted beside it. */
+/**
+ * A row of the paste sheet: the Lab Code and the results typed or pasted
+ * beside it. The key column is held as `sampleIdent`, the name every grid
+ * gives the column a row is matched on; what it holds here is a Lab Code.
+ */
 export type SheetRow = Record<string, string>;
 
 /** Empty rows the sheet opens with: enough to see it is a sheet, few enough to render at once. */
@@ -10,7 +14,7 @@ export const SHEET_START_ROWS = 30;
 export const SHEET_MAX_ROWS = 5000;
 
 /**
- * The sheet's columns, always in this order: the Sample ID, then exactly the
+ * The sheet's columns, always in this order: the Lab Code, then exactly the
  * instrument's export -- Measurement Finished, the eighteen elements, Sum,
  * Measurement Method, Solution ID -- so a block copied out of that export
  * lands column for column; then the two the export does not carry.
@@ -23,7 +27,7 @@ export const SHEET_COLUMN_ORDER = ["sampleIdent", ...INSTRUMENT_EXPORT_ORDER, "x
  * import, which reads these same headings (fieldForHeader).
  */
 export function sheetLabel(key: string): string {
-  if (key === "sampleIdent") return "Sample ID";
+  if (key === "sampleIdent") return "Kode Lab";
   if (key === "remarks") return "Remarks";
   if (key === "sum") return "Sum (%)";
   const assay = ASSAY_FIELDS.find((field) => field.key === key);
@@ -31,9 +35,13 @@ export function sheetLabel(key: string): string {
   return INSTRUMENT_FIELDS.find((field) => field.key === key)?.csvLabel ?? key;
 }
 
-/** The rows with a barging sample's sub-samples numbered (numberBargingKeys); a row that stays as it is is the same object. */
+/**
+ * The rows with a barging sample's sub-samples numbered (numberBargingKeys); a
+ * row that stays as it is is the same object. A Lab Code does not say the
+ * sample is a barging one, so any DEFAULT, ORI or MC without a number is.
+ */
 export function numberBargingRows(rows: readonly SheetRow[]): SheetRow[] {
-  const keys = numberBargingKeys(rows.map((row) => row.sampleIdent ?? ""));
+  const keys = numberBargingKeys(rows.map((row) => row.sampleIdent ?? ""), { anyBase: true });
   return rows.map((row, index) => (keys[index] === (row.sampleIdent ?? "") ? row : { ...row, sampleIdent: keys[index] }));
 }
 

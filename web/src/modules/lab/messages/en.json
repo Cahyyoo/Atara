@@ -275,7 +275,7 @@
     "caption": "{count} sample(s)",
     "noResultsYet": "No results yet",
     "paste": {
-      "openAll": "Paste by Sample ID"
+      "openAll": "Paste by Lab Code"
     },
     "enterResults": "Enter results",
     "importFile": "Import file",
@@ -511,22 +511,18 @@
       "toDuplicate": "{count, plural, one {# row reads} other {# rows read}} like another",
       "duplicateLines": "Same results as row {lines}",
       "duplicateOf": "Same results as {samples}",
-      "duplicateConfirm": "{count, plural, one {# row has} other {# rows have}} results identical to another row or sample. Save anyway?",
       "duplicateTitle": "{count, plural, one {# row has} other {# rows have}} results identical to another",
-      "duplicateBody": "Two samples almost never assay exactly alike in every column. Check that each row was pasted against the right Sample ID.",
       "duplicateRows": "identical results",
       "duplicateStored": "same results as stored sample {samples}",
       "duplicateMore": "and {count} more",
       "duplicateBadge": "Duplicate",
       "duplicateRow": "Row {row}",
       "goToRow": "Go to row {row}",
-      "duplicateDialogTitle": "Save rows with identical results?",
-      "blockedTitle": "BG sub-samples cannot share results",
-      "blockedBody": "A BG sub-sample's results cannot be exactly the same as another row's or sample's. Correct them before saving.",
+      "blockedTitle": "Results cannot be the same",
+      "blockedBody": "Results cannot be exactly the same as another row's or sample's. Check that each row was pasted against the right sample and correct them before saving.",
       "reportedRefusal": "One of these samples is already in Report, so its results can no longer be changed. To correct it, ask the lab admin to move it back to Analysis.",
       "blockedClose": "Correct them",
-      "fixBlocked": "{count, plural, one {# BG sub-sample has} other {# BG sub-samples have}} the same results as another. Correct them before saving.",
-      "saveAnyway": "Save anyway",
+      "fixBlocked": "{count, plural, one {# row has} other {# rows have}} the same results as another. Correct them before saving.",
       "overwriteAndSave": "Replace and save"
     },
     "selection": {
@@ -555,9 +551,9 @@
     "sheet": {
       "pasteHint": "Paste a block from Excel straight into any box (Ctrl+V). Select several boxes by dragging, Shift+click or Shift+arrows, then Ctrl+C copies them to Excel; Delete empties them.",
       "rowsIgnored": "{count, plural, one {# row} other {# rows}} of the pasted block {count, plural, one {is} other {are}} not among the ticked samples and {count, plural, one {was} other {were}} left out.",
-      "title": "Paste results by Sample ID",
-      "description": "Columns follow the instrument's export, with the Sample ID in front. Copy a block from Excel (with or without its header row), click any box, then Ctrl+V. The sheet grows by itself up to {max, number} rows. Red boxes need fixing; amber ones would replace an earlier result.",
-      "pasteOnly": "Results go in by pasting only: the Sample ID is the one box you can type in.",
+      "title": "Paste results by Lab Code",
+      "description": "Columns follow the instrument's export, with the Lab Code (e.g. SPR.QLAB.20261212.008, a sub-sample: SPR.QLAB.20261212.008 (-20)) in front. Copy a block from Excel (with or without its header row), click any box, then Ctrl+V. The sheet grows by itself up to {max, number} rows. Red boxes need fixing; amber ones would replace an earlier result.",
+      "pasteOnly": "Results go in by pasting only: the Lab Code is the one box you can type in.",
       "statusColumn": "No.",
       "row": "Row {row}",
       "tooMany": "The pasted block runs past {max, number} rows; the rest was left out. Save these first, then paste the remainder.",
@@ -732,7 +728,7 @@
           "3": "Check the preview: rows are matched by Sample ID (spaces or slashes, the sack count may be left out, no ticking needed) before anything is saved.",
           "4": "Sub-samples and replaced results: a Sample ID ending in a code in brackets, such as \"(-20)\", fills that sub-sample or creates it under its sample. A result that already has a value is only replaced after you confirm it."
         },
-        "tip": "Copy the whole block from the instrument's Excel and paste it at once; rows are matched by Lab Code or Sample ID."
+        "tip": "Copy the whole block from the instrument's Excel and paste it at once; Paste by Lab Code matches rows by Lab Code, a file import by Sample ID."
       },
       "grade": {
         "title": "Conclusion",

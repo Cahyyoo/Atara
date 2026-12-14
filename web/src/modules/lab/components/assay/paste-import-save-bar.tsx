@@ -42,12 +42,6 @@ export function PasteImportSaveBar({
               {t("overwriteConfirm", { count: summary.overwrite ?? 0 })}
             </span>
           ) : null}
-          {(summary.duplicate ?? 0) > 0 ? (
-            <span className="flex items-center gap-2">
-              <IoWarningOutline className="size-4 shrink-0" />
-              {t("duplicateConfirm", { count: summary.duplicate ?? 0 })}
-            </span>
-          ) : null}
         </span>
       ) : summary.invalid > 0 ? (
         <span className="flex items-center gap-2 text-sm text-destructive">
@@ -76,7 +70,7 @@ export function PasteImportSaveBar({
           </Button>
           <Button className="gap-2" disabled={isSaving} onClick={() => void onSave(true)}>
             {isSaving ? <IoReloadOutline className="size-4 animate-spin" /> : null}
-            {(summary.overwrite ?? 0) > 0 ? t("overwriteAndSave") : t("saveAnyway")}
+            {t("overwriteAndSave")}
           </Button>
         </div>
       ) : (
