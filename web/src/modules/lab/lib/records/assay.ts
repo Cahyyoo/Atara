@@ -94,9 +94,11 @@ export const ASSAY_TABLE_FIELDS: AssayField[] = ["ni", "fe", "sio2", "mgo", "co"
  * eighteen were simply absent, and getting to them meant knowing there was a
  * column picker at all.
  *
- * The three instrument columns and the remarks box stay off by default. Those
+ * The instrument's text columns and the remarks box stay off by default. Those
  * are not typed -- they arrive with a paste or an import -- so they would be
- * width spent on cells nobody is filling.
+ * width spent on cells nobody is filling. Measurement Finished is the
+ * exception, added beside these by the entry screen (useResultsColumns): the
+ * lab pastes it there from the sheet with the numbers.
  */
 export const ASSAY_ENTRY_FIELDS: AssayField[] = ASSAY_FIELDS.map((field) => field.key);
 

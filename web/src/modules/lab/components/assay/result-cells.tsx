@@ -1,8 +1,11 @@
 "use client";
 
-import type { KeyboardEvent } from "react";
+import type { ClipboardEvent, KeyboardEvent } from "react";
 import { Input } from "@/core/components/ui/input";
+import { isBlock } from "@/core/lib/sheets/clipboard-block";
 import { cn } from "@/core/lib/utils";
+import { toWitaInputValue } from "@/core/lib/wita-time";
+import { parseSheetDateTime } from "@/modules/lab/lib/records/measurement-time";
 
 /**
  * The boxes results are typed into, shared by the two ways of laying them out.
@@ -93,6 +96,21 @@ export function InstrumentInput({
   onChange,
   onKeyDown,
 }: CellProps & { kind: "text" | "datetime" }) {
+  /**
+   * One cell copied out of Excel, "11/2/2026 11:16", pasted into a date-time
+   * box. The browser's own box takes no text, so it would drop it without a
+   * word; read here the way a pasted block's dates are (spreadPaste). A block
+   * is the grid's to lay down, and text that is no date is left to the box.
+   */
+  function onPaste(event: ClipboardEvent<HTMLInputElement>) {
+    const text = event.clipboardData.getData("text/plain");
+    if (isBlock(text)) return;
+    const instant = parseSheetDateTime(text);
+    if (!instant) return;
+    event.preventDefault();
+    onChange(toWitaInputValue(instant));
+  }
+
   return (
     <Input
       id={id}
@@ -103,6 +121,7 @@ export function InstrumentInput({
       value={value}
       onChange={(event) => onChange(event.target.value)}
       onKeyDown={onKeyDown}
+      onPaste={kind === "datetime" ? onPaste : undefined}
     />
   );
 }

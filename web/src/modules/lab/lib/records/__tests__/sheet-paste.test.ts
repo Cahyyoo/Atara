@@ -66,6 +66,17 @@ describe("a block pasted into the grid", () => {
     expect(result.hiddenFilled).toEqual(["measurementFinished"]);
   });
 
+  it("reads the export's row by its order when it is pasted into the date box itself", () => {
+    // The date box sits after the numbers on screen; laid across from there,
+    // Ni and Fe would have had nowhere to go.
+    const target = { visible: [...VISIBLE, "measurementFinished"], known: KNOWN, start: { row: 0, col: 4 } };
+    const row = spreadPaste("11/2/2026 11:16\t1.35\t13.33", target);
+    expect(at(row.writes)).toEqual({ "0:measurementFinished": "2026-11-02T11:16", "0:ni": "1.35", "0:fe": "13.33" });
+
+    const column = spreadPaste("11/2/2026 11:16\n11/2/2026 11:24", target);
+    expect(at(column.writes)).toEqual({ "0:measurementFinished": "2026-11-02T11:16", "1:measurementFinished": "2026-11-02T11:24" });
+  });
+
   it("keeps a date as the sheet wrote it, for a grid whose date box is text", () => {
     const result = spreadPaste("9/1/2026 8:54	1.86", {
       visible: ["measurementFinished", "ni"],

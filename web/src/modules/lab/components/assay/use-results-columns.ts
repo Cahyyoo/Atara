@@ -8,11 +8,17 @@ import { ASSAY_ENTRY_FIELDS, ASSAY_FIELDS, INSTRUMENT_FIELDS } from "@/modules/l
 import { ALL_COLUMNS, type Column } from "@/modules/lab/components/assay/results-entry-utils";
 
 /**
+ * Every assay column, and the time it was measured: the one instrument column
+ * the lab fills in here, pasted from the sheet's own Measurement Finished.
+ */
+const ENTRY_COLUMNS: Column[] = ["measurementFinished", ...ASSAY_ENTRY_FIELDS];
+
+/**
  * The columns the entry screen shows, remembered per browser. The paste sheet
  * keeps its own choice (a different `storageKey`): a narrow sheet for pasting
  * three columns is not the grid somebody types eighteen into.
  */
-export function useResultsColumns(storageKey = "atara.columns.assay.v2", defaults: Column[] = ASSAY_ENTRY_FIELDS) {
+export function useResultsColumns(storageKey = "atara.columns.assay.v3", defaults: Column[] = ENTRY_COLUMNS) {
   const tDatabase = useTranslations("database");
 
   /**
@@ -25,6 +31,8 @@ export function useResultsColumns(storageKey = "atara.columns.assay.v2", default
    * choice wins over a fallback, and every remembered choice was made under
    * the old one. So the key moves, the choice is forgotten once, and anyone
    * who wants fewer columns can narrow them again from the picker.
+   *
+   * v3 for the same reason, when Measurement Finished joined the default.
    */
   const [visible, setVisible] = usePersistedColumns<Column>(
     storageKey,

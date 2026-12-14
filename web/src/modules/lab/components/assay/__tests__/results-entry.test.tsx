@@ -76,14 +76,30 @@ describe("typing results for the ticked samples", () => {
      * below it sat empty, so filling in one result meant scrolling back and
      * forth past everything already typed.
      *
-     * The instrument's three columns and the remarks box stay off, so the
-     * count here is the assay fields exactly.
+     * The instrument's text columns and the remarks box stay off, so the
+     * text boxes here are the assay fields exactly. Measurement Finished is
+     * on, and is a date-time box rather than a text one.
      */
     show();
 
     expect(screen.queryByRole("table")).toBeNull();
     const first = screen.getAllByRole("region")[0];
     expect(within(first).getAllByRole("textbox")).toHaveLength(ASSAY_FIELDS.length);
+    expect(within(first).getByLabelText("NKL-2026-00001 Measurement Finished")).toBeTruthy();
+  });
+
+  it("takes one date cell pasted from Excel into Measurement Finished, and saves it", async () => {
+    // The browser's own date-time box takes no text, so this used to land nowhere.
+    const user = userEvent.setup({ delay: null });
+    show();
+
+    const box = screen.getByLabelText("NKL-2026-00001 Measurement Finished") as HTMLInputElement;
+    fireEvent.paste(box, { clipboardData: { getData: () => "11/2/2026 11:16\r\n" } });
+    expect(box.value).toBe("2026-11-02T11:16");
+
+    await user.click(screen.getByRole("button", { name: /Save 1 row/ }));
+    await waitFor(() => expect(saves).toHaveLength(1));
+    expect(saves[0].records[0]).toMatchObject({ id: "r1", measurementFinished: "2026-11-02T03:16:00.000Z" });
   });
 
   it("gives many samples the grid, where a column can be read down", () => {

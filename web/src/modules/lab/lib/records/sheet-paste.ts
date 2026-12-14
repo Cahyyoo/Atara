@@ -123,8 +123,12 @@ export function spreadPaste(text: string, target: SpreadTarget): SpreadResult {
   const identAt = !rowOf ? -1 : header ? header.indexOf("sampleIdent") : identLeads ? 0 : -1;
   const rowAt = rowOf && identAt >= 0 ? rowOf(data.map((cells) => (cells[identAt] ?? "").trim())) : null;
   const exportFrom = identLeads ? 1 : 0;
-  const fromInstrument =
-    identLeads || (!header && visible[start.col] !== "measurementFinished" && isTime(data[0]?.[0]));
+  // Pasted into the Measurement Finished box itself, the block is the
+  // export's only when it runs past the boxes on screen from there: a column
+  // of dates, or a block copied out of this grid, lands as Excel would lay it.
+  const startsAtTime = visible[start.col] === "measurementFinished";
+  const overflows = (data[0]?.length ?? 0) > visible.length - start.col;
+  const fromInstrument = identLeads || (!header && isTime(data[0]?.[0]) && (!startsAtTime || overflows));
   const keyAt = (index: number): SheetKey | null => {
     if (index === identAt) return null;
     if (header) return header[index] ?? null;
