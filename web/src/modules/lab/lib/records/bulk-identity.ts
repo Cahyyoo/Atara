@@ -11,6 +11,7 @@ import { syncBargingSubs, syncSubs } from "@/modules/lab/lib/records/sub-records
 import { assignLabCodes } from "@/modules/lab/lib/samples/lab-code-assign";
 import { IDENTITY_KEYS } from "@/modules/lab/validation/samples";
 import { enqueueOdooSync } from "@/modules/lab/lib/odoo/odoo-queue";
+import { refuseFinalized } from "@/modules/lab/lib/records/report-lock";
 
 /** How many before/after pairs the preview lists. */
 const PREVIEW = 10;
@@ -67,6 +68,8 @@ export async function applyBulkIdentity(request: BulkIdentityRequest): Promise<B
   if (records.length !== new Set(allIds).size) {
     throw new ApiError("Some of these records no longer exist, or were removed.", 404);
   }
+  // A sample in FINAL REPORT is done with: its identity stays as it is.
+  await refuseFinalized(allIds);
   const byId = new Map(records.map((record) => [record.id, record]));
 
   const merged = request.groups.flatMap((group) => {
@@ -135,6 +138,7 @@ export async function applyBulkIdentity(request: BulkIdentityRequest): Promise<B
   let updated = 0;
   await prisma.$transaction(
     async (tx) => {
+      await refuseFinalized(plans.map((plan) => plan.record.id), tx);
       // Ids first, all cleared, so no record is given a Sample ID another one
       // in this batch still holds until a moment later.
       const moving = plans.filter((plan) => plan.sampleIdent !== plan.record.sampleIdent);

@@ -122,7 +122,7 @@ export function usePasteSheet(onApplied: (count: number) => void) {
             message:
               body.code === DUPLICATE_BLOCKED_CODE
                 ? tPaste("blockedBody")
-                : body.code === "reported"
+                : body.code === "reported" || body.code === "finalized"
                   ? tPaste("reportedRefusal")
                   : body.error,
           });

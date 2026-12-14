@@ -95,11 +95,20 @@
     "report": {
       "button": "Pindah ke Report",
       "title": "Pindahkan {count} sampel ke Report?",
-      "body": "Sampel dinyatakan selesai dan dicatat atas nama Anda. Hanya admin lab yang bisa mengembalikannya.",
+      "body": "Hasil ujinya dikunci dan perpindahan dicatat atas nama Anda. Hanya admin lab yang bisa mengembalikannya.",
       "skipped": "{count} sampel lain yang dicentang tidak sedang di tahap Analisa, jadi dilewati.",
       "none": "Tidak ada sampel di tahap Analisa yang dicentang",
       "confirm": "Ya, pindahkan",
       "done": "{count} sampel dipindah ke Report."
+    },
+    "finalReport": {
+      "button": "Pindah ke Final Report",
+      "title": "Pindahkan {count} sampel ke Final Report?",
+      "body": "Sampel dinyatakan selesai semua: seluruh datanya dikunci, dan perpindahan dicatat atas nama Anda. Hanya admin lab yang bisa mengembalikannya.",
+      "skipped": "{count} sampel lain yang dicentang tidak sedang di tahap Report, jadi dilewati.",
+      "none": "Tidak ada sampel di tahap Report yang dicentang",
+      "confirm": "Ya, pindahkan",
+      "done": "{count} sampel dipindah ke Final Report."
     },
     "correct": {
       "button": "Koreksi tahap",
@@ -212,7 +221,8 @@
       "remarks": "Keterangan",
       "remarksPlaceholder": "Catatan opsional tentang sampel ini.",
       "save": "Simpan Parameter",
-      "locked": "Sampel ini sudah Report, jadi hasil ujinya dikunci."
+      "locked": "Sampel ini sudah Report, jadi hasil ujinya dikunci.",
+      "finalized": "Sampel ini sudah Final Report: seluruh datanya dikunci. Hanya admin lab yang bisa mengembalikannya lewat Koreksi tahap."
     },
     "identity": {
       "title": "Identitas Sampel",
@@ -520,7 +530,7 @@
       "goToRow": "Ke baris {row}",
       "blockedTitle": "Hasil assay tidak boleh sama",
       "blockedBody": "Hasil assay tidak boleh sama persis dengan baris atau sampel lain. Periksa apakah baris ditempel ke sampel yang benar, perbaiki hasilnya, baru bisa disimpan.",
-      "reportedRefusal": "Ada sampel yang sudah Report, jadi hasilnya tidak bisa diubah lagi. Bila perlu dikoreksi, minta admin lab mengembalikan tahapnya ke Analisa.",
+      "reportedRefusal": "Ada sampel yang sudah Report atau Final Report, jadi hasilnya tidak bisa diubah lagi. Bila perlu dikoreksi, minta admin lab mengembalikan tahapnya ke Analisa.",
       "blockedClose": "Perbaiki dulu",
       "fixBlocked": "{count} baris hasilnya sama dengan yang lain. Perbaiki dulu sebelum menyimpan.",
       "overwriteAndSave": "Timpa & simpan"
@@ -573,7 +583,8 @@
     "WET_PREP": "PREP BASAH",
     "DRY_PREP": "PREP KERING",
     "ANALYSIS": "ANALISA",
-    "REPORT": "REPORT"
+    "REPORT": "REPORT",
+    "FINAL_REPORT": "FINAL REPORT"
   },
   "stageActivity": {
     "allPreparators": "Semua orang",

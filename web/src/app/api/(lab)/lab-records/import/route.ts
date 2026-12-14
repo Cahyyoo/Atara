@@ -12,7 +12,7 @@ import { ensureSub, resolvePastedKeys } from "@/modules/lab/lib/records/sub-reco
 import { resolvePastedLabCodes } from "@/modules/lab/lib/records/lab-code-keys";
 import { findOverwrites, touchesResults } from "@/modules/lab/lib/records/overwrite";
 import { markDuplicates, refuseDuplicates } from "@/modules/lab/lib/records/import-duplicates";
-import { refuseReported } from "@/modules/lab/lib/records/report-lock";
+import { refuseFinalized, refuseReported } from "@/modules/lab/lib/records/report-lock";
 import { lockLabRecords } from "@/modules/lab/lib/records/record-lock";
 import { mergedAssay } from "@/modules/lab/lib/records/assay-duplicates-server";
 import { isBargingCodeOutOfRange, numberBargingKeys } from "@/modules/lab/lib/samples/barging-subs";
@@ -23,7 +23,7 @@ import {
   bargingTitleIds,
 } from "@/modules/lab/lib/records/barging-rules";
 import { enqueueOdooSync } from "@/modules/lab/lib/odoo/odoo-queue";
-import { REPORT_STAGE_KEY } from "@/modules/lab/lib/stages/stages";
+import { isFinalized, isResultsLocked } from "@/modules/lab/lib/stages/stages";
 import { advanceToAnalysis, touchesAssay } from "@/modules/lab/lib/stages/stage-auto";
 import { ensureControlReading, loadControlReadings, type ControlReading } from "@/modules/lab/lib/records/control-readings-server";
 
@@ -37,7 +37,8 @@ const freshSelect = { ...labRecordValueSelect, id: true, labCode: true } satisfi
  * and the samples given results are in analysis now.
  */
 async function afterWrite(tx: Prisma.TransactionClient, audits: Prisma.LabRecordAuditCreateManyInput[], userId: string) {
-  // A sample taken to REPORT since the preview cancels the save.
+  // A sample taken to REPORT (or FINAL REPORT) since the preview cancels the save.
+  await refuseFinalized(audits.map((audit) => audit.labRecordId), tx);
   const changing = audits.filter((audit) => touchesResults(audit.changes as Record<string, unknown>));
   await refuseReported(changing.map((audit) => audit.labRecordId), tx);
   await enqueueOdooSync(tx, audits.map((audit) => audit.labRecordId));
@@ -143,7 +144,10 @@ export const POST = route({ capability: "enterResults" }, async ({ request, sess
     const target = match.status === "found" ? match.record : match.status === "newSub" ? match.parent : null;
     const sampleCode = target?.sample.sampleCode;
     // Reported already: its results, and its sub-samples', stay as they are.
-    const reported = target?.sample.currentStage?.key === REPORT_STAGE_KEY;
+    // In FINAL REPORT nothing about it changes.
+    const stageKey = target?.sample.currentStage?.key;
+    const reported = isResultsLocked(stageKey);
+    const finalized = isFinalized(stageKey);
     const locked: ImportPreviewRow = { line, labCode: key, sampleCode, status: "invalid", changes: {}, locked: true, field: "sampleIdent" };
 
     if (match.status === "found" && titles.has(match.record.id)) {
@@ -203,7 +207,7 @@ export const POST = route({ capability: "enterResults" }, async ({ request, sess
       const changes = Object.fromEntries(
         Object.entries(diffLabRecord({} as DiffInput, values)).filter(([, change]) => change.to !== null)
       );
-      if (reported && touchesResults(changes)) {
+      if (finalized || (reported && touchesResults(changes))) {
         preview.push(locked);
         return;
       }
@@ -233,7 +237,7 @@ export const POST = route({ capability: "enterResults" }, async ({ request, sess
       preview.push({ line, labCode: key, sampleCode, status: "unchanged", changes: {} });
       return;
     }
-    if (reported && touchesResults(changes)) {
+    if (finalized || (reported && touchesResults(changes))) {
       preview.push(locked);
       return;
     }

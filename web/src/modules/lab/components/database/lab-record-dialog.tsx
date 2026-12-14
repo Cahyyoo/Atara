@@ -15,7 +15,7 @@ import {
   DialogTitle,
 } from "@/core/components/ui/dialog";
 import { ASSAY_FIELDS, INSTRUMENT_FIELDS, type AssayField, type InstrumentField } from "@/modules/lab/lib/records/assay";
-import { REPORT_STAGE_KEY } from "@/modules/lab/lib/stages/stages";
+import { isFinalized, isResultsLocked } from "@/modules/lab/lib/stages/stages";
 import { parseWitaInput, toWitaInputValue } from "@/core/lib/wita-time";
 import { moistureContent, weighingProblem } from "@/modules/lab/lib/records/mc";
 import { useMasterOptions } from "@/modules/lab/hooks/use-master-options";
@@ -101,7 +101,8 @@ function LabRecordForm({ record, canAddOption, onClose, onSaved }: LabRecordForm
   const tCommon = useTranslations("common");
   const options = useMasterOptions();
   // A reported sample's results are final; its identity, remarks and weighing are not.
-  const locked = record.sample.currentStage?.key === REPORT_STAGE_KEY;
+  // In FINAL REPORT nothing is: the whole form is read-only.
+  const [locked, finalized] = [isResultsLocked, isFinalized].map((is) => is(record.sample.currentStage?.key));
   const [values, setValues] = useState<AssayInputs>(() => toInputs(record));
   const [identity, setIdentity] = useState<IdentityValues>(() => ({
     ...emptyIdentity(),
@@ -200,12 +201,13 @@ function LabRecordForm({ record, canAddOption, onClose, onSaved }: LabRecordForm
       </DialogHeader>
 
       <form onSubmit={handleSubmit} className="flex min-h-0 flex-col gap-4">
+        {locked ? <p className="rounded-md bg-muted px-3 py-2 text-sm">{t(finalized ? "finalized" : "locked")}</p> : null}
         {/* The identity form plus eighteen assay inputs is taller than a laptop
             screen, and a dialog centred on the viewport loses its top and its
             bottom at once when that happens — the Save button with it. Only the
             fields scroll; the title and the footer stay where they are.
             The padding is there so a focus ring at the edge is not clipped. */}
-        <div className="-mx-1 grid min-h-0 gap-4 overflow-y-auto px-1 lg:grid-cols-2">
+        <fieldset disabled={finalized} className="-mx-1 grid min-h-0 min-w-0 gap-4 overflow-y-auto px-1 lg:grid-cols-2">
           {/* Identity and remarks down one side, the assay results down the
               other. Stacked below lg, where two columns of two columns would
               leave nothing but slivers. */}
@@ -299,7 +301,6 @@ function LabRecordForm({ record, canAddOption, onClose, onSaved }: LabRecordForm
           </div>
 
           <div className="grid h-fit grid-cols-2 gap-3">
-            {locked ? <p className="col-span-2 rounded-md bg-muted px-3 py-2 text-sm">{t("locked")}</p> : null}
             {ASSAY_FIELDS.map((field) => (
               <div key={field.key} className="flex flex-col gap-1.5">
                 <Label htmlFor={`assay-${field.key}`}>{field.label}</Label>
@@ -319,7 +320,7 @@ function LabRecordForm({ record, canAddOption, onClose, onSaved }: LabRecordForm
               </div>
             ))}
           </div>
-        </div>
+        </fieldset>
 
         {/* Outside the scroller, so a failed save is never something you have to
             go looking for. */}
@@ -329,7 +330,7 @@ function LabRecordForm({ record, canAddOption, onClose, onSaved }: LabRecordForm
           <Button type="button" variant="outline" onClick={onClose} disabled={isSubmitting}>
             {tCommon("cancel")}
           </Button>
-          <Button type="submit" className="gap-2" disabled={isSubmitting || weighingIssue !== null}>
+          <Button type="submit" className="gap-2" disabled={isSubmitting || finalized || weighingIssue !== null}>
             {isSubmitting ? <IoReloadOutline className="size-4 animate-spin" /> : null}
             {t("save")}
           </Button>

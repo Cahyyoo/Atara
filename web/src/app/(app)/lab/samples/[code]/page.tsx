@@ -49,6 +49,7 @@ export default async function SampleDetailPage({
   const canCorrect = session ? can(session, "correctStage") : false;
 
   const canReport = session ? can(session, "reportSamples") : false;
+  const canFinalize = session ? can(session, "finalizeSamples") : false;
 
   const sample = await prisma.sample.findUnique({
     where: { sampleCode: decodeURIComponent(code) },
@@ -169,6 +170,9 @@ export default async function SampleDetailPage({
             ) : null}
             {canReport && sample.deletedAt === null && sample.currentStage?.key === "ANALYSIS" ? (
               <MoveToReportButton sampleIds={[sample.id]} />
+            ) : null}
+            {canFinalize && sample.deletedAt === null && sample.currentStage?.key === "REPORT" ? (
+              <MoveToReportButton to="finalReport" sampleIds={[sample.id]} />
             ) : null}
             {canPrint ? <PrintLabelButton sample={labelSample} /> : null}
             <StatusBadge status={sample.status} />

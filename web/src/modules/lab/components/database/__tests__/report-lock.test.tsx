@@ -80,6 +80,18 @@ describe("the record dialog", () => {
     for (const key of RESULT_KEYS) expect(sent.at(-1)).not.toHaveProperty(key);
   });
 
+  it("makes the whole form read-only in FINAL REPORT", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => ({ success: true, data: [] }) })));
+    render(wrap(<LabRecordDialog record={record("C", "FINAL_REPORT")} onClose={() => {}} onSaved={() => {}} />));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText(en.database.dialog.finalized)).toBeTruthy();
+    // Disabled by the fieldset around them, the way a browser reads it.
+    expect(within(dialog).getByLabelText(en.database.dialog.remarks).matches(":disabled")).toBe(true);
+    expect(document.getElementById("mc-wp")!.matches(":disabled")).toBe(true);
+    expect(document.getElementById("assay-ni")!.matches(":disabled")).toBe(true);
+    expect((within(dialog).getByRole("button", { name: en.database.dialog.save }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
   it("leaves one still in ANALISA open", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => ({ success: true, data: [] }) })));
     render(wrap(<LabRecordDialog record={record("B", "ANALYSIS")} onClose={() => {}} onSaved={() => {}} />));
@@ -95,6 +107,13 @@ describe("entering results", () => {
     await userEvent.click(screen.getByRole("button", { name: "open" }));
     expect(await screen.findByText("editing B")).toBeTruthy();
     expect(toast).toHaveBeenCalledWith(en.assay.selection.reported.replace("{count}", "1"));
+  });
+
+  it("leaves a FINAL REPORT sample's rows closed too", async () => {
+    list.ticked = [record("A", "FINAL_REPORT"), record("B", "ANALYSIS")];
+    render(wrap(<ResultsPage />));
+    await userEvent.click(screen.getByRole("button", { name: "open" }));
+    expect(await screen.findByText("editing B")).toBeTruthy();
   });
 
   it("stays on the list when every row is", async () => {

@@ -40,6 +40,12 @@ const STAGES = [
     sequenceOrder: 5,
     description: "Compiling and issuing the analysis report for the sample.",
   },
+  {
+    key: "FINAL_REPORT",
+    name: "FINAL REPORT",
+    sequenceOrder: 6,
+    description: "Final report: the Database team marks the sample as fully done; its data is locked.",
+  },
 ];
 
 /** Creates the account if it is missing; never resets a password that exists. */

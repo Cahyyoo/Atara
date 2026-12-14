@@ -22,7 +22,7 @@ export function TvTodoBoard({ board }: { board: StageBoard }) {
   return (
     <section className="mt-6 flex min-h-0 flex-1 flex-col">
       <h2 className="text-xl text-neutral-400">{t("todoTitle")}</h2>
-      <div className="mt-3 grid min-h-0 flex-1 grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="mt-3 grid min-h-0 flex-1 grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
         {stages.map((column) => {
           const shown = column.cards.slice(0, TODO_CARDS);
           const more = column.count - shown.length;

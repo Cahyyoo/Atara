@@ -95,11 +95,20 @@
     "report": {
       "button": "Move to Report",
       "title": "Move {count} sample(s) to Report?",
-      "body": "They are marked completed, under your name. Only the lab admin can move them back.",
+      "body": "Their results are locked and the move is logged under your name. Only the lab admin can move them back.",
       "skipped": "{count} other ticked sample(s) are not in Analysis and are skipped.",
       "none": "No ticked sample is in Analysis",
       "confirm": "Yes, move",
       "done": "{count} sample(s) moved to Report."
+    },
+    "finalReport": {
+      "button": "Move to Final Report",
+      "title": "Move {count} sample(s) to Final Report?",
+      "body": "They are marked fully done: all their data is locked, and the move is logged under your name. Only the lab admin can move them back.",
+      "skipped": "{count} other ticked sample(s) are not in Report and are skipped.",
+      "none": "No ticked sample is in Report",
+      "confirm": "Yes, move",
+      "done": "{count} sample(s) moved to Final Report."
     },
     "correct": {
       "button": "Correct stage",
@@ -212,7 +221,8 @@
       "remarks": "Remarks",
       "remarksPlaceholder": "Optional notes about this sample.",
       "save": "Save Parameters",
-      "locked": "This sample is in Report, so its results are locked."
+      "locked": "This sample is in Report, so its results are locked.",
+      "finalized": "This sample is in Final Report: all its data is locked. Only the lab admin can move it back, with a stage correction."
     },
     "identity": {
       "title": "Sample Identity",
@@ -520,7 +530,7 @@
       "goToRow": "Go to row {row}",
       "blockedTitle": "Results cannot be the same",
       "blockedBody": "Results cannot be exactly the same as another row's or sample's. Check that each row was pasted against the right sample and correct them before saving.",
-      "reportedRefusal": "One of these samples is already in Report, so its results can no longer be changed. To correct it, ask the lab admin to move it back to Analysis.",
+      "reportedRefusal": "One of these samples is already in Report or Final Report, so its results can no longer be changed. To correct it, ask the lab admin to move it back to Analysis.",
       "blockedClose": "Correct them",
       "fixBlocked": "{count, plural, one {# row has} other {# rows have}} the same results as another. Correct them before saving.",
       "overwriteAndSave": "Replace and save"
@@ -573,7 +583,8 @@
     "WET_PREP": "WET PREP",
     "DRY_PREP": "DRY PREP",
     "ANALYSIS": "ANALYSIS",
-    "REPORT": "REPORT"
+    "REPORT": "REPORT",
+    "FINAL_REPORT": "FINAL REPORT"
   },
   "stageActivity": {
     "allPreparators": "Everyone",

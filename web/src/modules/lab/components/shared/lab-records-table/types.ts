@@ -10,6 +10,8 @@ export interface LabRecordsAccess {
   canViewDeleted: boolean;
   /** Add a missing code to the master data from an identity picker. */
   canAddOption?: boolean;
+  /** Move ticked samples from REPORT to FINAL REPORT. */
+  canFinalize?: boolean;
 }
 
 export type Confirming = false | "samples" | "subs";

@@ -16,7 +16,7 @@ import { ACTIVE_LAB_RECORD } from "@/modules/lab/lib/samples/soft-delete";
 import { readJsonBody } from "@/core/lib/http/api-request";
 import { syncBargingSubs, syncSubs } from "@/modules/lab/lib/records/sub-records";
 import { touchesResults } from "@/modules/lab/lib/records/overwrite";
-import { refuseReported } from "@/modules/lab/lib/records/report-lock";
+import { refuseFinalized, refuseReported } from "@/modules/lab/lib/records/report-lock";
 import { findAssayDuplicates, mergedAssay } from "@/modules/lab/lib/records/assay-duplicates-server";
 import { DUPLICATE_BLOCKED_CODE, DUPLICATE_REFUSAL } from "@/modules/lab/lib/records/assay-duplicates";
 import { TITLE_REFUSAL, bargingTitleIds } from "@/modules/lab/lib/records/barging-rules";
@@ -53,6 +53,8 @@ export const PATCH = route<{ id: string }>({ capability: "editDatabase" }, async
   }
 
   const record = await prisma.$transaction(async (tx) => {
+    // A sample in FINAL REPORT is done with: nothing about it changes.
+    await refuseFinalized([id], tx);
     // Rebuilt on every write that could move one of its parts: the id is
     // stored, so a corrected pit would otherwise leave the old one in it.
     // Not on a sub-sample, whose id is its parent's with its code: composed

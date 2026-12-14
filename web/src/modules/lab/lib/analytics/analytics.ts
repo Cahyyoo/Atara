@@ -47,7 +47,8 @@ export async function buildAnalytics(
   ]);
 
   const lastStage = stages[stages.length - 1];
-  const analysisOrder = Math.max(1, stages.length - 1);
+  // By its key: ANALISA is no longer the stage before the last (FINAL REPORT follows REPORT).
+  const analysisOrder = stages.find((stage) => stage.key === "ANALYSIS")?.sequenceOrder ?? Math.max(1, stages.length - 1);
 
   /**
    * Everything the filter says about a sample on its own. Kept apart from the

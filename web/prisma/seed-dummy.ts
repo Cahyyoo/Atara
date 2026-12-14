@@ -88,6 +88,7 @@ async function main() {
   }
 
   const lastStage = stages[stages.length - 1];
+  const analysisIndex = stages.findIndex((stage) => stage.key === "ANALYSIS");
   const today = getShiftDate();
   let created = 0;
 
@@ -144,8 +145,8 @@ async function main() {
 
             // Only samples that reached the analysis stage carry assay results,
             // and only those past dry preparation have been weighed.
-            const analysed = reachedIndex >= stages.length - 2;
-            const weighed = reachedIndex >= stages.length - 3;
+            const analysed = reachedIndex >= analysisIndex;
+            const weighed = reachedIndex >= analysisIndex - 1;
             const analysedAt = new Date(arrivedAt.getTime() + (stages.length - 1) * 2 * HOUR_MS);
 
             const sackCount = randomInt(18, 30);

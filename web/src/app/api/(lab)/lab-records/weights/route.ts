@@ -10,6 +10,10 @@ import { WEIGHT_KEYS, type WeightKey } from "@/modules/lab/lib/records/weights-p
 import type { WeightsPreviewRow } from "@/modules/lab/types";
 import { labDataChanged } from "@/modules/lab/lib/live/lab-data";
 import { enqueueOdooSync } from "@/modules/lab/lib/odoo/odoo-queue";
+import { refuseFinalized } from "@/modules/lab/lib/records/report-lock";
+import { isFinalized } from "@/modules/lab/lib/stages/stages";
+
+const FINALIZED_MESSAGE = "This sample is in FINAL REPORT; its data is locked.";
 
 /**
  * Moisture-content weighings pasted from a sheet, by Sample ID -- the
@@ -62,6 +66,9 @@ export const POST = route({ capability: "editDatabase" }, async ({ request, sess
     }
     seen.add(record.id);
 
+    if (isFinalized(record.sample.currentStage?.key)) {
+      return { ...result, status: "invalid", message: FINALIZED_MESSAGE };
+    }
     const problem = weighingProblem(to.wp, to.w0, to.wd);
     if (problem) return { ...result, status: "invalid", message: problem };
     const changed = WEIGHT_KEYS.some((key) => to[key] !== from[key]);
@@ -71,6 +78,8 @@ export const POST = route({ capability: "editDatabase" }, async ({ request, sess
   const updates = preview.filter((row) => row.status === "update");
   if (!body.dryRun && updates.length > 0) {
     await prisma.$transaction(async (tx) => {
+      // Moved to FINAL REPORT since the rows were read.
+      await refuseFinalized(updates.map((row) => row.record!.id), tx);
       for (const row of updates) {
         const changes: Partial<Record<WeightKey, { from: number | null; to: number | null }>> = {};
         const data: Partial<Record<WeightKey, number | null>> = {};

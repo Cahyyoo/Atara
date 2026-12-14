@@ -246,12 +246,12 @@ describe.skipIf(!reachable)("lab code, stage and duplicate results", () => {
       return { key: row.currentStage?.key ?? null, status: row.status };
     };
 
-    it("moves one sample, completed and logged under the analyst", async () => {
+    it("moves one sample, in progress (FINAL REPORT is the end) and logged under the analyst", async () => {
       const sample = await identified("ANALYSIS");
       const { status, body } = await move([sample.id]);
       expect(status).toBe(200);
       expect(body.data).toEqual({ moved: 1, skipped: 0 });
-      expect(await stageOf(sample.id)).toEqual({ key: "REPORT", status: "COMPLETED" });
+      expect(await stageOf(sample.id)).toEqual({ key: "REPORT", status: "IN_PROGRESS" });
       const log = await prisma.sampleLog.findFirst({ where: { sampleId: sample.id }, include: { stage: true } });
       expect(log).toMatchObject({ preparatorId: analystId, isCorrection: false, notes: null, stage: { key: "REPORT" } });
     });

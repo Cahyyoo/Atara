@@ -17,7 +17,7 @@ import { Textarea } from "@/core/components/ui/textarea";
 import { Label } from "@/core/components/ui/label";
 import { InlineNotice } from "@/core/components/ui/inline-notice";
 import { toast } from "@/core/components/ui/toast";
-import { stageLabel } from "@/modules/lab/lib/stages/stages";
+import { FINAL_REPORT_STAGE_KEY, stageLabel } from "@/modules/lab/lib/stages/stages";
 import type { ApiResult } from "@/core/types";
 import { IoGitCompareOutline, IoReloadOutline } from "react-icons/io5";
 import { withBasePath } from "@/core/lib/http/base-path";
@@ -51,7 +51,8 @@ export function CorrectStageButton({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const choices = stages.filter((stage) => stage.id !== currentStageId);
+  // FINAL REPORT is the Database team's to give; a correction only takes a sample out of it.
+  const choices = stages.filter((stage) => stage.id !== currentStageId && stage.key !== FINAL_REPORT_STAGE_KEY);
   const labelById = Object.fromEntries(
     choices.map((stage) => [stage.id, stageLabel(tStages, stage.key, stage.name)])
   );

@@ -175,6 +175,11 @@ export function LabRecordsTable({
           onClear={clearSelection}
           onConfirm={removal.setConfirming}
           onSelectAllMatching={() => void selection.selectAllMatching()}
+          finalizable={access.canFinalize ? selectedSamples : []}
+          onFinalized={() => {
+            clearSelection();
+            reload();
+          }}
         />
       ) : null}
 

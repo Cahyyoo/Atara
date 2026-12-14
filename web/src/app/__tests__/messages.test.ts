@@ -136,7 +136,7 @@ describe("translation messages", () => {
       ),
       // Stage names are looked up by the key stored on the row, so the scanner
       // cannot see them either.
-      ...["RECEIVED", "WET_PREP", "DRY_PREP", "ANALYSIS", "REPORT"].map(
+      ...["RECEIVED", "WET_PREP", "DRY_PREP", "ANALYSIS", "REPORT", "FINAL_REPORT"].map(
         (stage) => `stages.${stage}`
       ),
       // The sign-in trail names an outcome from the enum value on the row, in

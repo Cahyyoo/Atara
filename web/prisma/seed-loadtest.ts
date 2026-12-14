@@ -66,7 +66,7 @@ async function main() {
 
   const stages = await prisma.stage.findMany({ orderBy: { sequenceOrder: "asc" } });
   const options = await prisma.masterOption.findMany({ where: { isActive: true } });
-  if (stages.length !== 5 || options.length === 0) {
+  if (stages.length !== 6 || options.length === 0) {
     throw new Error("Run `npm run db:seed` and `npm run db:seed-master` first.");
   }
   const ofKind = (kind: string) => options.filter((option) => option.kind === kind);
@@ -109,7 +109,7 @@ async function main() {
     const start = shiftStart(shiftDate).getTime();
     for (let n = 0; n < HISTORY_PER_DAY; n++) {
       const arrivedAt = new Date(Math.min(start + rng.int(0, 20) * HOUR_MS + rng.int(0, 3599) * 1000, Date.now() - 12 * HOUR_MS));
-      const reached = offset <= 2 ? rng.int(-1, 4) : rng.random() < 0.85 ? 4 : rng.int(0, 3);
+      const reached = offset <= 2 ? rng.int(-1, 4) : rng.random() < 0.85 ? 5 : rng.int(0, 4);
       plans.push({ shiftDate, arrivedAt, reached, pool: false });
     }
     if (offset < POOL_DAYS) {
@@ -141,7 +141,7 @@ async function main() {
     const sampleCode = `SMPL-${year}-${String(yearSeq).padStart(5, "0")}`;
     const stage = plan.reached >= 0 ? stages[plan.reached] : null;
     const lastScanAt = stage ? new Date(plan.arrivedAt.getTime() + (plan.reached + 1) * 2 * HOUR_MS) : plan.arrivedAt;
-    const status: SampleStatus = !stage ? "PENDING" : plan.reached === 4 ? "COMPLETED" : "IN_PROGRESS";
+    const status: SampleStatus = !stage ? "PENDING" : plan.reached === 5 ? "COMPLETED" : "IN_PROGRESS";
     if (plan.pool) pool.push(sampleCode);
 
     samples.push({

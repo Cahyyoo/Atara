@@ -11,7 +11,7 @@ import { ACTIVE_LAB_RECORD, ACTIVE_SAMPLE_RELATION } from "@/modules/lab/lib/sam
 import { readJsonBody, BODY_LIMIT } from "@/core/lib/http/api-request";
 import { ensureSub, normalizeSubCode, syncBargingSubs, syncSubs } from "@/modules/lab/lib/records/sub-records";
 import { findOverwrites, touchesResults, type Overwrite } from "@/modules/lab/lib/records/overwrite";
-import { refuseReported } from "@/modules/lab/lib/records/report-lock";
+import { refuseFinalized, refuseReported } from "@/modules/lab/lib/records/report-lock";
 import { lockLabRecords } from "@/modules/lab/lib/records/record-lock";
 import { enqueueOdooSync } from "@/modules/lab/lib/odoo/odoo-queue";
 import { findAssayDuplicates, mergedAssay } from "@/modules/lab/lib/records/assay-duplicates-server";
@@ -186,6 +186,12 @@ export const PATCH = route({ capability: "enterResults" }, async ({ request, ses
   const resulted = (entries: ReturnType<typeof changesOf>) =>
     entries.filter((entry) => touchesResults(entry.changes)).map((entry) => entry.id);
   const subParents = planned.flatMap((entry) => (entry.sub && touchesResults(entry.values) ? [entry.sub.parentId] : []));
+  // In FINAL REPORT nothing changes, results or not; a new sub included.
+  const touched = (entries: ReturnType<typeof changesOf>) => [
+    ...entries.map((entry) => entry.id),
+    ...planned.flatMap((entry) => (entry.sub ? [entry.sub.parentId] : [])),
+  ];
+  await refuseFinalized(touched(changesOf(planned)));
   await refuseReported([...resulted(changesOf(planned)), ...subParents]);
 
   let replacing = refuseOverwrites(planned);
@@ -222,6 +228,7 @@ export const PATCH = route({ capability: "enterResults" }, async ({ request, ses
         );
         replacing = refuseOverwrites(current);
         changed = changesOf(current);
+        await refuseFinalized(touched(changed), tx);
         await refuseReported([...resulted(changed), ...subParents], tx);
 
         const changedSubs: string[] = [];

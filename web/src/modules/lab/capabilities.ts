@@ -72,4 +72,6 @@ export const LAB_CAPABILITIES = {
   correctStage: ["LAB_ADMIN"],
   /** Moving samples on from ANALISA to REPORT, once their results are done. */
   reportSamples: ["ANALISIS"],
+  /** Moving samples on from REPORT to FINAL REPORT, once they are done with for good. */
+  finalizeSamples: ["DATABASE"],
 } as const satisfies Record<string, readonly Persona[]>;

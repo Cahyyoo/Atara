@@ -161,7 +161,7 @@ export function useResultsEntry(records: LabRecordListItemDTO[], onDone: (change
         }
         setReplacing(null);
         setDuplicates(null);
-        setError(body.code === "reported" ? t("paste.reportedRefusal") : body.error);
+        setError(body.code === "reported" || body.code === "finalized" ? t("paste.reportedRefusal") : body.error);
         return false;
       }
       setReplacing(null);

@@ -18,24 +18,35 @@ import type { ApiResult } from "@/core/types";
 import { withBasePath } from "@/core/lib/http/base-path";
 import { IoCheckmarkDoneOutline, IoReloadOutline } from "react-icons/io5";
 
+/** Each move: where it posts and the words it uses. */
+const MOVES = {
+  report: { endpoint: "/api/samples/report", messages: "samples.report" },
+  finalReport: { endpoint: "/api/samples/final-report", messages: "samples.finalReport" },
+} as const;
+
 /**
- * The analyst moving samples on from ANALISA to REPORT: one from its page, or
- * every ticked one from the entry list. Asks first, as only the lab admin can
- * move a sample back.
+ * Moving samples on one stage: the analyst from ANALISA to REPORT (one from
+ * its page, or every ticked one from the entry list), or the Database team
+ * from REPORT to FINAL REPORT. Asks first, as only the lab admin can move a
+ * sample back.
  */
 export function MoveToReportButton({
   sampleIds,
   skipped = 0,
   onMoved,
+  to = "report",
 }: {
-  /** The samples in ANALISA; with none, there is nothing to move. */
+  /** The samples on the stage they move from; with none, there is nothing to move. */
   sampleIds: string[];
-  /** Ticked samples on another stage, said before anything is moved. */
+  /** Ticked samples on any other stage, said before anything is moved. */
   skipped?: number;
   /** Called once they have moved; the page is refreshed when it is not given. */
   onMoved?: () => void;
+  /** The stage they move to; REPORT unless said. */
+  to?: keyof typeof MOVES;
 }) {
-  const t = useTranslations("samples.report");
+  const move = MOVES[to];
+  const t = useTranslations(move.messages);
   const tCommon = useTranslations("common");
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -46,7 +57,7 @@ export function MoveToReportButton({
     setBusy(true);
     setError(null);
     try {
-      const response = await fetch(withBasePath("/api/samples/report"), {
+      const response = await fetch(withBasePath(move.endpoint), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ids: sampleIds }),

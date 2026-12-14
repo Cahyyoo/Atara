@@ -15,6 +15,7 @@ import { createSubs, normalizeSubCode, syncBargingSubs, syncSubs } from "@/modul
 import { assignLabCodes } from "@/modules/lab/lib/samples/lab-code-assign";
 import { labDataChanged } from "@/modules/lab/lib/live/lab-data";
 import { enqueueOdooSync } from "@/modules/lab/lib/odoo/odoo-queue";
+import { refuseFinalized } from "@/modules/lab/lib/records/report-lock";
 import { plainNumber } from "@/modules/lab/lib/samples/sample-ident";
 import type { LabRecordDTO } from "@/modules/lab/types";
 
@@ -77,6 +78,8 @@ export const PATCH = route<{ code: string }>(
     }
 
     const result = await prisma.$transaction(async (tx) => {
+      // A sample in FINAL REPORT is done with: its identity and subs stay as they are.
+      await refuseFinalized([existing.id], tx);
       const sampleIdent = await resolveSampleIdent(tx, existing, identity);
       const next = sampleIdent === undefined ? existing.sampleIdent : sampleIdent;
       const clash =

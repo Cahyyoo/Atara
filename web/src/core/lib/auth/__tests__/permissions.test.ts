@@ -56,6 +56,7 @@ const AGREED: Record<Persona, Capability[]> = {
     "printLabels",
     "readLabRecords",
     "addMasterOption",
+    "finalizeSamples",
   ],
   ANALISIS: ["viewDashboard", "viewRecordHistory", "enterResults", "readLabRecords", "reportSamples"],
   PREPARATOR: ["viewDashboard", "scanSamples", "overrideStage", "editSampleIdentity", "addMasterOption"],
@@ -214,6 +215,13 @@ describe("where the table is enforced", () => {
       expect(can(ACCOUNTS[persona], "reportSamples"), persona).toBe(persona === "ANALISIS");
     }
     expect(read("app", "api", "(lab)", "samples", "report", "route.ts")).toMatch(guard("reportSamples"));
+  });
+
+  it("lets only the Database role move samples on to FINAL REPORT", () => {
+    for (const persona of PERSONAS) {
+      expect(can(ACCOUNTS[persona], "finalizeSamples"), persona).toBe(persona === "DATABASE");
+    }
+    expect(read("app", "api", "(lab)", "samples", "final-report", "route.ts")).toMatch(guard("finalizeSamples"));
   });
 
   it("lets whoever fills in identities add a code, and only admins change or remove one", () => {

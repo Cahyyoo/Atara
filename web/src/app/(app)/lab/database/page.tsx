@@ -18,6 +18,7 @@ export default async function SampleDatabasePage() {
     canExport: can(session, "exportDatabase"),
     canViewDeleted: can(session, "viewDeletedRecords"),
     canAddOption: can(session, "addMasterOption"),
+    canFinalize: can(session, "finalizeSamples"),
   };
 
   return (

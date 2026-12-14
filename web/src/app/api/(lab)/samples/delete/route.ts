@@ -5,6 +5,7 @@ import { route } from "@/core/lib/http/api-route";
 import { deleteSamplesSchema } from "@/modules/lab/validation/samples";
 import { readJsonBody } from "@/core/lib/http/api-request";
 import { enqueueOdooSyncForSamples } from "@/modules/lab/lib/odoo/odoo-queue";
+import { refuseFinalizedSamples } from "@/modules/lab/lib/records/report-lock";
 
 /**
  * Removes samples from view, or puts them back.
@@ -39,6 +40,8 @@ export const POST = route({ capability: "editDatabase" }, async ({ request, sess
   const targetIds = targets.map((sample) => sample.id);
   // With its place in the Odoo queue: archived there too, or back.
   const changed = await prisma.$transaction(async (tx) => {
+    // A sample in FINAL REPORT is done with: it stays.
+    if (!restore) await refuseFinalizedSamples(targetIds, tx);
     const result = await tx.sample.updateMany({
       where: { id: { in: targetIds } },
       data: restore

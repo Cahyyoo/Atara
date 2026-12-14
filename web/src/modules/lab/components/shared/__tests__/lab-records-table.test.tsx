@@ -64,6 +64,7 @@ let deleteCalls: unknown[] = [];
 let firstSubs: unknown[] = [];
 let subDeleteCalls: unknown[] = [];
 let reportCalls: unknown[] = [];
+let finalCalls: unknown[] = [];
 /** How many records the filters "match"; the first page always shows RECORDS. */
 let listTotal = 2;
 /** A row listed after RECORDS, for the tests that need one. */
@@ -91,6 +92,10 @@ function stubFetch() {
     }
     if (String(url).startsWith("/api/samples/report")) {
       reportCalls.push(JSON.parse(String(init?.body)));
+      return { ok: true, json: async () => ({ success: true, data: { moved: 1, skipped: 0 } }) };
+    }
+    if (String(url).startsWith("/api/samples/final-report")) {
+      finalCalls.push(JSON.parse(String(init?.body)));
       return { ok: true, json: async () => ({ success: true, data: { moved: 1, skipped: 0 } }) };
     }
     if (String(url).startsWith("/api/samples/delete")) {
@@ -380,6 +385,42 @@ describe("deleting and restoring", () => {
     await row();
     expect(screen.getByRole("tab", { name: en.database.deletedView })).toBeTruthy();
     expect(screen.getByRole("tab", { name: en.database.activeView }).getAttribute("aria-selected")).toBe("true");
+  });
+});
+
+describe("moving samples on to Final Report", () => {
+  const inReport = { id: "st5", key: "REPORT", name: "REPORT", sequenceOrder: 5, description: null };
+  const reportRow = { ...RECORDS[1], id: "r3", sample: { ...RECORDS[1].sample, id: "s3", sampleCode: "NKL-2026-00003", currentStage: inReport } };
+
+  it("is offered to the Database role once a ticked sample is in Report, and sends only those", async () => {
+    finalCalls = [];
+    extraRows = [reportRow];
+    const user = userEvent.setup({ delay: null });
+    show({ ...FULL, canFinalize: true });
+    await row();
+
+    await user.click(screen.getByRole("checkbox", { name: "NKL-2026-00002" }));
+    expect(screen.queryByRole("button", { name: en.samples.finalReport.button })).toBeNull();
+
+    await user.click(screen.getByRole("checkbox", { name: "NKL-2026-00003" }));
+    await user.click(screen.getByRole("button", { name: en.samples.finalReport.button }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("Move 1 sample(s) to Final Report?")).toBeTruthy();
+    expect(within(dialog).getByText(/1 other ticked sample\(s\) are not in Report/)).toBeTruthy();
+    expect(finalCalls).toEqual([]);
+
+    await user.click(within(dialog).getByRole("button", { name: en.samples.finalReport.confirm }));
+    await waitFor(() => expect(finalCalls).toEqual([{ ids: ["s3"] }]));
+    await waitFor(() => expect(screen.queryByText(/row\(s\) selected/)).toBeNull());
+  });
+
+  it("is not offered to anyone else", async () => {
+    extraRows = [reportRow];
+    const user = userEvent.setup({ delay: null });
+    show(FULL);
+    await row();
+    await user.click(screen.getByRole("checkbox", { name: "NKL-2026-00003" }));
+    expect(screen.queryByRole("button", { name: en.samples.finalReport.button })).toBeNull();
   });
 });
 

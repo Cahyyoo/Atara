@@ -7,7 +7,7 @@ import { route } from "@/core/lib/http/api-route";
 import { can } from "@/core/lib/auth/permissions";
 import { readJsonBody } from "@/core/lib/http/api-request";
 import { ACTIVE_LAB_RECORD } from "@/modules/lab/lib/samples/soft-delete";
-import { refuseReported } from "@/modules/lab/lib/records/report-lock";
+import { refuseFinalized, refuseReported } from "@/modules/lab/lib/records/report-lock";
 import { enqueueOdooDelete } from "@/modules/lab/lib/odoo/odoo-queue";
 
 const deleteSubsSchema = z.object({
@@ -42,6 +42,7 @@ export const DELETE = route({}, async ({ request, session }) => {
 
   await prisma.$transaction(async (tx) => {
     // A reported sample's results are final, its sub-samples' with them.
+    await refuseFinalized(subs.map((sub) => sub.id), tx);
     await refuseReported(subs.map((sub) => sub.id), tx);
     await tx.labRecordAudit.createMany({
       data: subs.filter((sub) => sub.parentId !== null).map((sub) => ({

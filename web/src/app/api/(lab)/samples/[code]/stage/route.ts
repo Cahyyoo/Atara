@@ -7,6 +7,7 @@ import { evaluateStageTransition } from "@/modules/lab/lib/stages/stage-transiti
 import { readJsonBody } from "@/core/lib/http/api-request";
 import { applyStageMove } from "@/modules/lab/lib/stages/stage-move";
 import { labDataChanged } from "@/modules/lab/lib/live/lab-data";
+import { FINAL_REPORT_STAGE_KEY } from "@/modules/lab/lib/stages/stages";
 
 /**
  * An administrator putting a sample on the stage it should be on, from its
@@ -15,6 +16,9 @@ import { labDataChanged } from "@/modules/lab/lib/live/lab-data";
  * Always a correction, so it is logged and shown as one on the timeline and
  * in the activity trail, under the administrator's name. Written by the same
  * code as a scan, so a correction racing a scan loses or wins the same way.
+ *
+ * It is also the only way out of FINAL REPORT, but never the way in: that
+ * move is the Database team's own (samples/final-report).
  */
 export const POST = route<{ code: string }>({ capability: "correctStage" }, async ({ request, session, params }) => {
   const { code } = params;
@@ -35,6 +39,9 @@ export const POST = route<{ code: string }>({ capability: "correctStage" }, asyn
   }
   if (sample.currentStageId === body.stageId) {
     throw new ApiError("The sample is already on that stage.", 409);
+  }
+  if (stages.find((stage) => stage.id === body.stageId)?.key === FINAL_REPORT_STAGE_KEY) {
+    throw new ApiError("Only the Database team moves a sample to FINAL REPORT.", 403);
   }
 
   const decision = evaluateStageTransition({

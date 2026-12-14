@@ -2,7 +2,7 @@ import "server-only";
 
 import type { Prisma } from "@prisma/client";
 import { loadStages } from "@/modules/lab/lib/stages/stages-cache";
-import { REPORT_STAGE_KEY } from "@/modules/lab/lib/stages/stages";
+import { FINAL_REPORT_STAGE_KEY, REPORT_STAGE_KEY } from "@/modules/lab/lib/stages/stages";
 import { ASSAY_KEYS } from "@/modules/lab/lib/records/assay-duplicates";
 import { enqueueOdooSyncForSamples } from "@/modules/lab/lib/odoo/odoo-queue";
 
@@ -20,7 +20,7 @@ export function touchesAssay(changes: Record<string, unknown>): boolean {
 /**
  * Moves the samples of these records to ANALISA once results are saved for
  * them: a sub's results move the sample it was taken from. Only forward -- a
- * sample already in ANALISA or past it (REPORT) stays where it is -- and only
+ * sample already in ANALISA or past it (REPORT, FINAL REPORT) stays where it is -- and only
  * for records that still hold a result after the save.
  *
  * Runs inside the save's transaction, so the results and the move commit
@@ -71,9 +71,35 @@ export async function advanceToReport(
   sampleIds: readonly string[],
   userId: string
 ): Promise<string[]> {
+  return advanceBetween(tx, sampleIds, RESULTS_STAGE_KEY, REPORT_STAGE_KEY, userId);
+}
+
+/**
+ * The Database team's own move: these samples from REPORT to FINAL REPORT,
+ * where all their data is locked. One on any other stage, or deleted, is left
+ * where it is.
+ *
+ * Returns the ids of the samples moved.
+ */
+export async function advanceToFinalReport(
+  tx: Prisma.TransactionClient,
+  sampleIds: readonly string[],
+  userId: string
+): Promise<string[]> {
+  return advanceBetween(tx, sampleIds, REPORT_STAGE_KEY, FINAL_REPORT_STAGE_KEY, userId);
+}
+
+/** Moves those of these samples that are on one stage to another. */
+async function advanceBetween(
+  tx: Prisma.TransactionClient,
+  sampleIds: readonly string[],
+  fromKey: string,
+  toKey: string,
+  userId: string
+): Promise<string[]> {
   const stages = await loadStages();
-  const from = stages.find((stage) => stage.key === RESULTS_STAGE_KEY);
-  const target = stages.find((stage) => stage.key === REPORT_STAGE_KEY);
+  const from = stages.find((stage) => stage.key === fromKey);
+  const target = stages.find((stage) => stage.key === toKey);
   if (!from || !target) return [];
 
   const samples = await tx.sample.findMany({

@@ -3,7 +3,10 @@
 import { useTranslations } from "next-intl";
 import { Button } from "@/core/components/ui/button";
 import { IoArrowUndoOutline, IoClose, IoCreateOutline, IoReloadOutline, IoTrashOutline } from "react-icons/io5";
+import { REPORT_STAGE_KEY } from "@/modules/lab/lib/stages/stages";
 import { MATCH_LIMIT } from "@/modules/lab/components/shared/lab-records-table/columns";
+import { MoveToReportButton } from "@/modules/lab/components/samples/move-to-report-button";
+import type { LabRecordListItemDTO } from "@/modules/lab/types";
 
 /**
  * Only once something is ticked: an empty bar would just take up room
@@ -26,6 +29,8 @@ export function SelectionBar({
   onClear,
   onConfirm,
   onSelectAllMatching,
+  finalizable,
+  onFinalized,
 }: {
   canEdit: boolean;
   showDeleted: boolean;
@@ -44,8 +49,12 @@ export function SelectionBar({
   onClear: () => void;
   onConfirm: (what: "samples" | "subs") => void;
   onSelectAllMatching: () => void;
+  /** The ticked samples, when the viewer may move them to FINAL REPORT; empty otherwise. */
+  finalizable: LabRecordListItemDTO[];
+  onFinalized: () => void;
 }) {
   const t = useTranslations("database");
+  const inReport = finalizable.filter((record) => record.sample.currentStage?.key === REPORT_STAGE_KEY);
 
   return (
     <div className="flex flex-col gap-2 rounded-lg border bg-muted/40 px-3 py-2">
@@ -59,6 +68,15 @@ export function SelectionBar({
             <IoCreateOutline className="size-4" />
             {t("bulkIdentity.open", { count: sampleCount })}
           </Button>
+        ) : null}
+        {/* Only once a ticked sample is in REPORT: the move means nothing for the rest. */}
+        {!showDeleted && inReport.length > 0 ? (
+          <MoveToReportButton
+            to="finalReport"
+            sampleIds={inReport.map((record) => record.sample.id)}
+            skipped={finalizable.length - inReport.length}
+            onMoved={onFinalized}
+          />
         ) : null}
         <Button variant="ghost" size="sm" className="gap-1.5" onClick={onClear}>
           <IoClose className="size-4" />

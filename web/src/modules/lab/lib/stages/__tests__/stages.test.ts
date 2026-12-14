@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { STAGE_KEYS, stageLabel, type StageKey } from "@/modules/lab/lib/stages/stages";
+import { STAGE_KEYS, isFinalized, isResultsLocked, stageLabel, type StageKey } from "@/modules/lab/lib/stages/stages";
 
 /** Stands in for next-intl's `t`, which throws on a key it does not hold. */
 const t = (key: StageKey) => {
@@ -10,6 +10,7 @@ const t = (key: StageKey) => {
     DRY_PREP: "PREP KERING",
     ANALYSIS: "ANALISA",
     REPORT: "REPORT",
+    FINAL_REPORT: "FINAL REPORT",
   };
   const word = words[key];
   if (!word) throw new Error(`no message for ${key}`);
@@ -41,9 +42,21 @@ describe("stageLabel", () => {
   it("covers the whole workflow, so no stage is left to the fallback", () => {
     // If a key is ever added to the database without being added here, this is
     // what notices.
-    expect(STAGE_KEYS).toEqual(["RECEIVED", "WET_PREP", "DRY_PREP", "ANALYSIS", "REPORT"]);
+    expect(STAGE_KEYS).toEqual(["RECEIVED", "WET_PREP", "DRY_PREP", "ANALYSIS", "REPORT", "FINAL_REPORT"]);
     for (const key of STAGE_KEYS) {
       expect(stageLabel(t, key, "unused fallback")).not.toBe("unused fallback");
     }
+  });
+});
+
+describe("isResultsLocked / isFinalized", () => {
+  it("locks results from REPORT on, and everything only in FINAL REPORT", () => {
+    expect(isResultsLocked("ANALYSIS")).toBe(false);
+    expect(isResultsLocked("REPORT")).toBe(true);
+    expect(isResultsLocked("FINAL_REPORT")).toBe(true);
+    expect(isResultsLocked(null)).toBe(false);
+    expect(isFinalized("REPORT")).toBe(false);
+    expect(isFinalized("FINAL_REPORT")).toBe(true);
+    expect(isFinalized(undefined)).toBe(false);
   });
 });
