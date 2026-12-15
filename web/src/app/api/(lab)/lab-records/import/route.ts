@@ -10,6 +10,7 @@ import type { ImportPreviewRow } from "@/modules/lab/types";
 import { readJsonBody, BODY_LIMIT } from "@/core/lib/http/api-request";
 import { ensureSub, resolvePastedKeys } from "@/modules/lab/lib/records/sub-records";
 import { resolvePastedLabCodes } from "@/modules/lab/lib/records/lab-code-keys";
+import { routeBareTitleKeys } from "@/modules/lab/lib/records/barging-default-keys";
 import { findOverwrites, touchesResults } from "@/modules/lab/lib/records/overwrite";
 import { markDuplicates, refuseDuplicates } from "@/modules/lab/lib/records/import-duplicates";
 import { refuseFinalized, refuseReported } from "@/modules/lab/lib/records/report-lock";
@@ -73,16 +74,13 @@ export const POST = route({ capability: "enterResults" }, async ({ request, sess
   // The paste sheet keys its rows by Lab Code instead (`key`).
   const byLabCode = body.key === "labCode";
   const noun = byLabCode ? "Lab Code" : "Sample ID";
-  const sampleKeys = numberBargingKeys(
+  const numbered = numberBargingKeys(
     dataRows.map((row) => (row.cells[keyIndex] ?? "").trim()),
     { anyBase: byLabCode }
   );
-  const keys = [...new Set(sampleKeys.filter(Boolean))];
+  const keys = [...new Set(numbered.filter(Boolean))];
   const resolve = byLabCode ? resolvePastedLabCodes : resolvePastedKeys;
   const resolved = new Map((keys.length ? await resolve(keys) : []).map((entry) => [entry.key, entry]));
-
-  // What names no sample but may be a reference sample, read to check the XRF.
-  const readings = await loadControlReadings(read.sheet, sampleKeys, (key) => resolved.get(key)?.status === "unknown");
 
   // Barging titles take no results; their sub-samples take none like another's.
   const bargingId = await bargingOptionId();
@@ -91,6 +89,11 @@ export const POST = route({ capability: "enterResults" }, async ({ request, sess
       entry.status === "found" && entry.record.parentId === null ? [entry.record.id] : []
     )
   );
+  // A title's key with no bracket is one of its default subs, (1) to (3).
+  const sampleKeys = await routeBareTitleKeys(numbered, resolved, titles, resolve, byLabCode);
+
+  // What names no sample but may be a reference sample, read to check the XRF.
+  const readings = await loadControlReadings(read.sheet, sampleKeys, (key) => resolved.get(key)?.status === "unknown");
   const isBarging = (nonProdId: string | null) => bargingId !== null && nonProdId === bargingId;
 
   const preview: ImportPreviewRow[] = [];

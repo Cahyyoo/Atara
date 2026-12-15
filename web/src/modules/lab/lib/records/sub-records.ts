@@ -12,7 +12,7 @@ import {
   legacyKeyReadings,
 } from "@/modules/lab/lib/samples/sample-ident";
 import { ACTIVE_SAMPLE_RELATION } from "@/modules/lab/lib/samples/soft-delete";
-import { BARGING_SUB_CODES, bargingGroupOf } from "@/modules/lab/lib/samples/barging-subs";
+import { BARGING_MARKER_CODES, BARGING_SUB_CODES, bargingGroupOf } from "@/modules/lab/lib/samples/barging-subs";
 import { bargingOptionId } from "@/modules/lab/lib/records/barging-rules";
 import { ASSAY_KEYS } from "@/modules/lab/lib/records/assay-duplicates";
 import { enqueueOdooDelete, enqueueOdooSync } from "@/modules/lab/lib/odoo/odoo-queue";
@@ -201,7 +201,7 @@ export async function syncBargingSubs(
     where: {
       id: { in: [...new Set(recordIds)] },
       parentId: null,
-      OR: [{ nonProdId: barging }, { subs: { some: { subCode: { in: [...BARGING_SUB_CODES] } } } }],
+      OR: [{ nonProdId: barging }, { subs: { some: { subCode: { in: [...BARGING_MARKER_CODES] } } } }],
     },
     select: {
       id: true,
@@ -215,10 +215,12 @@ export async function syncBargingSubs(
   const wanted = new Map<string, readonly string[]>();
   const unwanted: { id: string; parentId: string; subCode: string | null; labCode: string | null }[] = [];
   for (const record of records) {
-    const own = record.subs.filter((sub) => bargingGroupOf(sub.subCode) !== null);
+    // Told by its ORI and MC subs: a (1) alone may be any sample's sub.
+    const titled = record.subs.some((sub) => BARGING_MARKER_CODES.includes(sub.subCode ?? ""));
+    const own = titled ? record.subs.filter((sub) => bargingGroupOf(sub.subCode) !== null) : [];
     if (record.nonProdId === barging) {
       const assayed = ASSAY_KEYS.some((key) => record[key] !== null);
-      if (record.sampleIdent && !assayed && own.length === 0) wanted.set(record.id, BARGING_SUB_CODES);
+      if (record.sampleIdent && !assayed && !titled) wanted.set(record.id, BARGING_SUB_CODES);
     } else {
       const empty = own.filter((sub) => ENTERED.every((key) => sub[key] === null));
       unwanted.push(...empty.map(({ id, subCode, labCode }) => ({ id, subCode, labCode, parentId: record.id })));

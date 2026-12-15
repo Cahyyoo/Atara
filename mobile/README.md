@@ -47,8 +47,8 @@ perangkat belum pernah menyimpan alamat sendiri:
 
 ```dart
 static String get defaultServerUrl {
-  final host = Platform.isAndroid ? '172.25.192.1' : 'localhost';
-  return 'http://$host:3000/atara/api';
+  final host = 'https://atara.starsjournal.id/';
+  return '$host/atara/api';
 }
 ```
 

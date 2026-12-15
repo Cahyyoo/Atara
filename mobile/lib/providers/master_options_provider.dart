@@ -20,6 +20,18 @@ List<MasterOption> optionsOfKind(List<MasterOption> all, MasterKind kind) {
   return list;
 }
 
+/// The sub-samples Sub Control makes for a sample of this non-production
+/// code: every active one on the lab admin's list, but -20 for a CS or TP
+/// sample, which is not sieved at -20.
+List<String> subControlCodes(List<MasterOption> all, String? nonProdCode) {
+  final withoutMinus20 = subControlWithoutMinus20.contains(nonProdCode);
+  return [
+    for (final option in optionsOfKind(all, MasterKind.sub))
+      if (option.isActive && !(withoutMinus20 && option.code == '-20'))
+        option.code,
+  ];
+}
+
 /// The code an option id stands for, or null when it is unknown.
 String? codeOf(List<MasterOption> all, String? id) {
   if (id == null) return null;

@@ -226,8 +226,12 @@ describe.skipIf(!reachable)("sub-samples made with the identity", () => {
       const parent = await prisma.labRecord.findUniqueOrThrow({ where: { id: sample.id } });
       expect(parent.ni).toBeNull();
 
+      // Its Sample ID alone names its first default sub, (1).
       const preview = await sheet(`Sample ID,Ni\n${parent.sampleIdent},1.5\n${parent.sampleIdent} (ORI-1),1.5`);
-      expect(preview.body.data.rows.map((row: { status: string }) => row.status)).toEqual(["invalid", "update"]);
+      expect(preview.body.data.rows.map((row: { status: string; labCode: string }) => [row.status, row.labCode])).toEqual([
+        ["update", `${parent.sampleIdent} (1)`],
+        ["update", `${parent.sampleIdent} (ORI-1)`],
+      ]);
 
       expect((await save({ records: [{ id: sample.subs[0].id, ...results() }] })).status).toBe(200);
     });
@@ -236,7 +240,7 @@ describe.skipIf(!reachable)("sub-samples made with the identity", () => {
       const sample = await barging();
       const { sampleIdent } = await prisma.labRecord.findUniqueOrThrow({ where: { id: sample.id } });
       const rows = ["Default", "ORI", "MC"].flatMap((kind) =>
-        [1, 2, 3].map((n) => ({ code: `${kind.toUpperCase()}-${n}`, name: `${sampleIdent} (${kind})`, ...results() }))
+        [1, 2, 3].map((n) => ({ code: kind === "Default" ? `${n}` : `${kind}-${n}`, name: `${sampleIdent} (${kind})`, ...results() }))
       );
       const line = (row: { name: string; ni: number; fe: number; co: number }) => `${row.name}\t9/11/2026 14:04\t${row.ni}\t${row.fe}\t${row.co}`;
       const csv = ["Sample ID\tMeasurement Finished\tNi (%)\tFe (%)\tCo (%)", ...rows.map(line)].join("\n");
@@ -251,6 +255,37 @@ describe.skipIf(!reachable)("sub-samples made with the identity", () => {
       const subs = await subsOf(sample.id);
       expect(subs).toHaveLength(9);
       for (const row of rows) expect(Number(subs.find((sub) => sub.subCode === row.code)!.ni)).toBe(row.ni);
+    });
+
+    it("take rows with no bracket on its default subs, by Sample ID or by Lab Code", async () => {
+      for (const by of ["sampleIdent", "labCode"] as const) {
+        const sample = await barging();
+        const title = await prisma.labRecord.findUniqueOrThrow({ where: { id: sample.id } });
+        const key = by === "labCode" ? title.labCode! : title.sampleIdent!;
+        const rows = [1, 2, 3].map((n) => ({ code: `${n}`, ...results() }));
+        const line = (row: { ni: number; fe: number; co: number }) => [key, row.ni, row.fe, row.co].join(",");
+        const csv = ["Sample ID,Ni,Fe,Co", ...rows.map(line)].join("\n");
+
+        // A fourth is not one of the three.
+        const fourth = await sheet(`${csv}\n${line(results())}`, { key: by });
+        expect(fourth.body.data.rows.at(-1)).toMatchObject({ status: "invalid", field: "sampleIdent" });
+
+        const applied = await sheet(csv, { apply: true, key: by });
+        expect(applied.body.data.summary, by).toMatchObject({ update: 3, create: 0, invalid: 0 });
+        const subs = await subsOf(sample.id);
+        for (const row of rows) expect(Number(subs.find((sub) => sub.subCode === row.code)!.ni)).toBe(row.ni);
+        expect((await prisma.labRecord.findUniqueOrThrow({ where: { id: sample.id } })).ni).toBeNull();
+      }
+    });
+
+    it("are not taken for another sample's sub called (1)", async () => {
+      const plain = await barcode();
+      expect((await identity(plain.code, { ...parts(plain, otherId), subs: ["1"] })).status).toBe(200);
+      expect(await codesOf(plain.id)).toEqual(["1"]);
+      // Not a title: its own results go on it, and a later save of its identity keeps the sub.
+      expect((await save({ records: [{ id: plain.id, ...results() }] })).status).toBe(200);
+      expect((await identity(plain.code, { ...parts(plain, otherId), sackCount: 9 })).status).toBe(200);
+      expect(await codesOf(plain.id)).toEqual(["1"]);
     });
 
     it("leave a bracketed code of any other kind a sub-sample of its own", async () => {

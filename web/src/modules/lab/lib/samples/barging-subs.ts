@@ -6,7 +6,7 @@ import { normalizeSampleKey } from "@/modules/lab/lib/samples/sample-ident";
  *
  *     LAM LIM BG 1/A4/42/153.3/29            the title, no results
  *       Sampel DEFAULT                       a heading, not a record
- *         (DEFAULT-1) (DEFAULT-2) (DEFAULT-3)
+ *         (1) (2) (3)
  *       Sampel ORI
  *         (ORI-1) (ORI-2) (ORI-3)
  *       Sampel MC
@@ -27,20 +27,36 @@ export type BargingGroup = (typeof BARGING_GROUPS)[number];
 
 const PER_GROUP = [1, 2, 3] as const;
 
-/** The nine sub codes a barging sample is given. */
-export const BARGING_SUB_CODES: readonly string[] = BARGING_GROUPS.flatMap((group) =>
-  PER_GROUP.map((number) => `${group}-${number}`)
+/**
+ * A sub's code in a group: the default ones go by their number alone, (1) to
+ * (3), so nobody has to write DEFAULT; the others by their kind, (ORI-1).
+ */
+function subCodeOf(group: BargingGroup, number: number): string {
+  return group === "DEFAULT" ? String(number) : `${group}-${number}`;
+}
+
+const GROUP_OF_CODE = new Map<string, BargingGroup>(
+  BARGING_GROUPS.flatMap((group) => PER_GROUP.map((number) => [subCodeOf(group, number), group] as const))
 );
+
+/** The nine sub codes a barging sample is given. */
+export const BARGING_SUB_CODES: readonly string[] = [...GROUP_OF_CODE.keys()];
+
+/**
+ * The codes that tell a barging sample by its subs: ORI and MC. The default
+ * ones are plain numbers, which any other sample's sub could be called too;
+ * a barging sample is always given all nine at once.
+ */
+export const BARGING_MARKER_CODES: readonly string[] = BARGING_SUB_CODES.filter((code) => GROUP_OF_CODE.get(code) !== "DEFAULT");
 
 /** The heading a sub code stands under, or null when it is not one of the nine. */
 export function bargingGroupOf(subCode: string | null | undefined): BargingGroup | null {
-  if (!subCode || !BARGING_SUB_CODES.includes(subCode)) return null;
-  return BARGING_GROUPS.find((group) => subCode.startsWith(`${group}-`)) ?? null;
+  return (subCode && GROUP_OF_CODE.get(subCode)) || null;
 }
 
 /** Whether a record is a barging title: its results go on its subs, not on it. */
 export function isBargingTitle(record: { subs?: readonly { subCode: string | null }[] }): boolean {
-  return record.subs?.some((sub) => bargingGroupOf(sub.subCode) !== null) ?? false;
+  return record.subs?.some((sub) => BARGING_MARKER_CODES.includes(sub.subCode ?? "")) ?? false;
 }
 
 /** Sub-samples in the order they are listed: the nine as above, then the rest by code. */
@@ -54,7 +70,7 @@ export function compareSubCodes(a: string | null, b: string | null): number {
 
 const GROUP_CODE = new RegExp(`^(${BARGING_GROUPS.join("|")})(?:-(\\d+))?$`);
 
-/** Whether a sub code is written as one of the nine but is not: "ORI" without its number, or "ORI-4". */
+/** Whether a sub code is written as one of the nine but is not: "ORI" without its number, "ORI-4" or "DEFAULT-4". */
 export function isBargingCodeOutOfRange(subCode: string): boolean {
   return GROUP_CODE.test(subCode) && !BARGING_SUB_CODES.includes(subCode);
 }
@@ -68,6 +84,12 @@ export function isBargingCodeOutOfRange(subCode: string): boolean {
  * themselves is kept and passed over. A fourth becomes (ORI-4), which the
  * import refuses, rather than landing on the third.
  *
+ * The default ones are numbered (1) to (3): "(DEFAULT)" and "(DEFAULT-2)",
+ * the names they had, are read as theirs, and a number written alone counts
+ * as taken. A fourth stays (DEFAULT-4), refused like (ORI-4), rather than
+ * becoming a sub called (4). A key with no bracket is left to the caller,
+ * who knows whether it names a barging sample (barging-default-keys.ts).
+ *
  * Every other id comes back as it is: one that is not a barging sample's, or
  * whose code is any other sub-sample's. Read again, the answer is the same.
  *
@@ -80,10 +102,18 @@ export function numberBargingKeys(keys: readonly string[], { anyBase = false }: 
     // The bracket first: it is what most ids do not have.
     if (!key.trimEnd().endsWith(")")) return null;
     const { base, code } = normalizeSampleKey(key);
-    const match = GROUP_CODE.exec(code ?? "");
+    // A number alone is a default one's, already numbered -- or any other
+    // sub's, (200) say: either way it is taken, and kept as written.
+    const alone = /^\d+$/.test(code ?? "");
+    const match = alone ? ["", "DEFAULT", code] : GROUP_CODE.exec(code ?? "");
     // The non-production code stands third, or sooner without a place or rock type.
     if (!match || (!anyBase && !base.split("/").slice(0, 3).includes(BARGING_CODE))) return null;
-    return { slot: `${base}|${match[1]}`, group: match[1], number: match[2] ? Number(match[2]) : null };
+    return {
+      slot: `${base}|${match[1]}`,
+      group: match[1] as BargingGroup,
+      number: match[2] ? Number(match[2]) : null,
+      alone,
+    };
   });
 
   const taken = new Map<string, Set<number>>();
@@ -92,13 +122,20 @@ export function numberBargingKeys(keys: readonly string[], { anyBase = false }: 
     if (!taken.has(entry.slot)) taken.set(entry.slot, new Set());
     if (entry.number !== null) taken.get(entry.slot)!.add(entry.number);
   }
+  const named = (group: BargingGroup, number: number) =>
+    number <= PER_GROUP.length ? subCodeOf(group, number) : `${group}-${number}`;
   return keys.map((key, index) => {
     const entry = read[index];
-    if (!entry || entry.number !== null) return key;
-    const numbers = taken.get(entry.slot)!;
-    let number = 1;
-    while (numbers.has(number)) number += 1;
-    numbers.add(number);
-    return key.replace(/\([^()]*\)\s*$/, `(${entry.group}-${number})`);
+    if (!entry || entry.alone) return key;
+    let number = entry.number;
+    if (number === null) {
+      const numbers = taken.get(entry.slot)!;
+      number = 1;
+      while (numbers.has(number)) number += 1;
+      numbers.add(number);
+    }
+    const code = named(entry.group, number);
+    // Rewritten only where it reads otherwise: "(DEFAULT-2)" becomes "(2)".
+    return normalizeSampleKey(key).code === code ? key : key.replace(/\([^()]*\)\s*$/, `(${code})`);
   });
 }

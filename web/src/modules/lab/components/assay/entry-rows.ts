@@ -19,6 +19,9 @@ export function entryRows(ticked: readonly LabRecordListItemDTO[]): LabRecordLis
  * The row each Sample ID of a pasted block belongs to, null where it is none
  * of them, read as the paste sheet reads one: spaces and slashes alike, the
  * sack count optional. Null altogether when no row has a Sample ID.
+ *
+ * A Sample ID with no bracket and no row of its own is a barging sample's,
+ * whose rows are its subs: it lands on its default ones, (1) to (3) in order.
  */
 export function rowsByIdent(records: readonly LabRecordListItemDTO[], idents: readonly string[]): (number | null)[] | null {
   const rowAt = new Map<string, number | null>();
@@ -27,9 +30,15 @@ export function rowsByIdent(records: readonly LabRecordListItemDTO[], idents: re
     for (const key of sampleIdentKeys(record.sampleIdent, record.sackCount)) rowAt.set(key, rowAt.has(key) ? null : row);
   });
   if (rowAt.size === 0) return null;
-  return numberBargingKeys(idents).map((ident) => {
+  const keyOf = (ident: string) => {
     const { base, code } = normalizeSampleKey(ident);
-    const key = [base, ...legacyKeyReadings(base)].map((reading) => subKey(reading, code)).find((each) => rowAt.has(each));
+    return [base, ...legacyKeyReadings(base)].map((reading) => subKey(reading, code)).find((each) => rowAt.has(each));
+  };
+  const routed = idents.map((ident) =>
+    ident.trim() && !ident.trimEnd().endsWith(")") && keyOf(ident) === undefined ? `${ident.trim()} (DEFAULT)` : ident
+  );
+  return numberBargingKeys(routed).map((ident) => {
+    const key = keyOf(ident);
     return key === undefined ? null : rowAt.get(key)!;
   });
 }

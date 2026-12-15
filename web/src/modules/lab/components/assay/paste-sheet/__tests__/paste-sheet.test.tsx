@@ -109,7 +109,7 @@ describe("the paste sheet", { timeout: 60_000 }, () => {
     await show();
     const kinds = ["Default", "ORI", "MC"].flatMap((kind) => [kind, kind, kind]);
     paste(kinds.map((kind, index) => `MOL BG/936/44 (${kind})\t9/11/2026 14:0${index}\t1.1${index}`).join("\n"));
-    const numbered = ["DEFAULT", "ORI", "MC"].flatMap((kind) => [1, 2, 3].map((n) => `MOL BG/936/44 (${kind}-${n})`));
+    const numbered = ["", "ORI-", "MC-"].flatMap((kind) => [1, 2, 3].map((n) => `MOL BG/936/44 (${kind}${n})`));
     expect(numbered.map((_, index) => box(index + 1, "Kode Lab").value)).toEqual(numbered);
     await waitFor(() => expect(dataLines(requests.at(-1)?.csv ?? "").map((line) => line.split("\t")[0])).toEqual(numbered), LONG);
 

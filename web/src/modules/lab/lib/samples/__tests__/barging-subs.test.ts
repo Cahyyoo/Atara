@@ -10,23 +10,27 @@ import {
 
 describe("a barging sample's sub-samples", () => {
   it("are nine, three under each heading, in the lab's order", () => {
-    expect(BARGING_SUB_CODES).toEqual(["DEFAULT-1", "DEFAULT-2", "DEFAULT-3", "ORI-1", "ORI-2", "ORI-3", "MC-1", "MC-2", "MC-3"]);
+    expect(BARGING_SUB_CODES).toEqual(["1", "2", "3", "ORI-1", "ORI-2", "ORI-3", "MC-1", "MC-2", "MC-3"]);
   });
 
   it("stand under the heading their code names; any other sub under none", () => {
     expect(bargingGroupOf("ORI-2")).toBe("ORI");
-    expect(bargingGroupOf("DEFAULT-1")).toBe("DEFAULT");
-    for (const code of ["200", "DEFAULT", "-20", "ORI-4", "REP", null, undefined]) expect(bargingGroupOf(code)).toBeNull();
+    expect(bargingGroupOf("1")).toBe("DEFAULT");
+    for (const code of ["200", "4", "DEFAULT", "DEFAULT-1", "-20", "ORI-4", "REP", null, undefined]) {
+      expect(bargingGroupOf(code)).toBeNull();
+    }
   });
 
   it("are listed in that order, the sample's other subs after them", () => {
-    const codes = ["80", "MC-1", "ORI-1", "-20", "DEFAULT-2", "DEFAULT-1"];
-    expect([...codes].sort(compareSubCodes)).toEqual(["DEFAULT-1", "DEFAULT-2", "ORI-1", "MC-1", "-20", "80"]);
+    const codes = ["80", "MC-1", "ORI-1", "-20", "2", "1"];
+    expect([...codes].sort(compareSubCodes)).toEqual(["1", "2", "ORI-1", "MC-1", "-20", "80"]);
   });
 
   it("make the sample they hang under a title", () => {
     expect(isBargingTitle({ subs: [{ subCode: "-20" }, { subCode: "MC-3" }] })).toBe(true);
     expect(isBargingTitle({ subs: [{ subCode: "-20" }, { subCode: "200" }] })).toBe(false);
+    // A sub called (1) may be any sample's: the ORI and MC ones tell a barging sample.
+    expect(isBargingTitle({ subs: [{ subCode: "1" }, { subCode: "2" }] })).toBe(false);
     expect(isBargingTitle({})).toBe(false);
   });
 });
@@ -37,6 +41,19 @@ describe("the instrument's sheet, which names the three of a kind alike", () => 
   it("has them numbered in the order they come", () => {
     const sheet = ["Default", "Default", "Default", "ORI", "ORI", "ORI", "MC", "MC", "MC"].map((code) => `${ID} (${code})`);
     expect(numberBargingKeys(sheet)).toEqual(BARGING_SUB_CODES.map((code) => `${ID} (${code})`));
+  });
+
+  it("reads the defaults' old names, and keeps a number written alone", () => {
+    expect(numberBargingKeys([`${ID} (DEFAULT-2)`, `${ID} (DEFAULT)`, `${ID} (1)`, `${ID} (Default)`])).toEqual([
+      `${ID} (2)`,
+      `${ID} (3)`,
+      `${ID} (1)`,
+      `${ID} (DEFAULT-4)`,
+    ]);
+    expect(isBargingCodeOutOfRange("DEFAULT-4")).toBe(true);
+    expect(isBargingCodeOutOfRange("4")).toBe(false);
+    // Any other numbered sub stays its own, and takes no default's place.
+    expect(numberBargingKeys([`${ID} (200)`, `${ID} (DEFAULT)`])).toEqual([`${ID} (200)`, `${ID} (1)`]);
   });
 
   it("is the same read again, and keeps a number written by hand", () => {
@@ -73,9 +90,9 @@ describe("the instrument's sheet, which names the three of a kind alike", () => 
     const code = "SPR.QLAB.20261212.008";
     const keys = [`${code} (Default)`, `${code} (DEFAULT)`, `${code} (DEFAULT)`, `${code} (ORI)`, `${code} (-20)`, code];
     expect(numberBargingKeys(keys, { anyBase: true })).toEqual([
-      `${code} (DEFAULT-1)`,
-      `${code} (DEFAULT-2)`,
-      `${code} (DEFAULT-3)`,
+      `${code} (1)`,
+      `${code} (2)`,
+      `${code} (3)`,
       `${code} (ORI-1)`,
       `${code} (-20)`,
       code,

@@ -39,6 +39,8 @@ export function sheetLabel(key: string): string {
  * The rows with a barging sample's sub-samples numbered (numberBargingKeys); a
  * row that stays as it is is the same object. A Lab Code does not say the
  * sample is a barging one, so any DEFAULT, ORI or MC without a number is.
+ * A Lab Code with no bracket is left as it is: the import puts it on the
+ * default subs once it knows the sample is a barging one (barging-default-keys.ts).
  */
 export function numberBargingRows(rows: readonly SheetRow[]): SheetRow[] {
   const keys = numberBargingKeys(rows.map((row) => row.sampleIdent ?? ""), { anyBase: true });

@@ -2,7 +2,7 @@ import { Prisma, type LabRecord } from "@prisma/client";
 import { toShiftDateInputValue } from "@/modules/lab/lib/stages/shift-date";
 import { parseDayInput } from "@/core/lib/wita-time";
 import { searchIdentForms } from "@/modules/lab/lib/samples/sample-ident";
-import { BARGING_SUB_CODES, compareSubCodes } from "@/modules/lab/lib/samples/barging-subs";
+import { BARGING_MARKER_CODES, compareSubCodes } from "@/modules/lab/lib/samples/barging-subs";
 import type { LabRecordDTO } from "@/modules/lab/types";
 import type { IdentFilter, LabResultFilter } from "@/modules/lab/validation/records";
 
@@ -62,8 +62,8 @@ export function toLabRecordDTO(record: LabRecord): LabRecordDTO {
   };
 }
 
-/** One of the nine sub-samples a barging sample is assayed as. */
-const BARGING_SUB = { subCode: { in: [...BARGING_SUB_CODES] } } satisfies Prisma.LabRecordWhereInput;
+/** One of the sub-samples a barging sample is told by (its ORI and MC ones). */
+const BARGING_SUB = { subCode: { in: [...BARGING_MARKER_CODES] } } satisfies Prisma.LabRecordWhereInput;
 
 /** A sample whose results are all on its sub-samples, and complete there. */
 export const COMPLETE_BARGING_TITLE = {

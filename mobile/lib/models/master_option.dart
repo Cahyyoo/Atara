@@ -61,5 +61,9 @@ class MasterOption {
 /// nine sub-samples by itself once the identity is saved.
 const String bargingCode = 'BG';
 
+/// The non-production codes whose samples are not sieved at -20: Sub Control
+/// leaves that sub-sample out for them.
+const Set<String> subControlWithoutMinus20 = {'CS', 'TP'};
+
 /// The rule a new code has to meet, the same one the server checks.
 final RegExp masterCodePattern = RegExp(r'^[A-Za-z0-9-]{1,16}$');

@@ -229,11 +229,10 @@ class _SampleIdentityScreenState extends ConsumerState<SampleIdentityScreen> {
   List<MasterOption> get _options =>
       ref.read(masterOptionsProvider).valueOrNull ?? const [];
 
-  /// The sub-sample list, as the lab admin keeps it.
-  List<String> get _listedSubs => [
-    for (final option in optionsOfKind(_options, MasterKind.sub))
-      if (option.isActive) option.code,
-  ];
+  /// The sub-sample list, as the lab admin keeps it, for this sample's
+  /// non-production code (no -20 for CS or TP).
+  List<String> get _listedSubs =>
+      subControlCodes(_options, codeOf(_options, _picked[MasterKind.nonProd]));
 
   /// A barging sample is given its nine sub-samples by the server, so it has
   /// no Sub Control of its own.

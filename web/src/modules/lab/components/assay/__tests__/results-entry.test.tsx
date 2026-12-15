@@ -319,7 +319,7 @@ describe("a barging sample", () => {
   it("takes a pasted block on the rows it was pasted on, past the headings", () => {
     show(vi.fn(), entryRows([barging(1)]));
     const block = BARGING_SUB_CODES.map((_, index) => `${index + 1}`).join("\n");
-    fireEvent.paste(cell(`${TITLE} (DEFAULT-1)`, "Ni"), { clipboardData: { getData: () => block } });
+    fireEvent.paste(cell(`${TITLE} (1)`, "Ni"), { clipboardData: { getData: () => block } });
     expect(BARGING_SUB_CODES.map((code) => cell(`${TITLE} (${code})`, "Ni").value)).toEqual(block.split("\n"));
   });
 
@@ -328,11 +328,20 @@ describe("a barging sample", () => {
     const sheet = ["MC", "MC", "MC", "ORI", "ORI", "ORI", "Default", "Default", "Default"]
       .map((kind, index) => `MOL BG/A4/1 (${kind})\t9/11/2026 14:0${index}\t1.1${index}\t43.81`)
       .join("\n");
-    fireEvent.paste(cell(`${TITLE} (DEFAULT-1)`, "Ni"), { clipboardData: { getData: () => sheet } });
+    fireEvent.paste(cell(`${TITLE} (1)`, "Ni"), { clipboardData: { getData: () => sheet } });
     expect(BARGING_SUB_CODES.map((code) => cell(`${TITLE} (${code})`, "Ni").value)).toEqual(
       ["1.16", "1.17", "1.18", "1.13", "1.14", "1.15", "1.10", "1.11", "1.12"]
     );
     expect(cell(`${TITLE} (ORI-1)`, "Fe").value).toBe("43.81");
+  });
+
+  it("puts the sheet's rows with no bracket on its default sub-samples, (1) to (3)", () => {
+    show(vi.fn(), entryRows([barging(1)]));
+    const sheet = ["", "", "", " (ORI)"]
+      .map((kind, index) => `MOL BG/A4/1${kind}\t9/11/2026 14:0${index}\t1.2${index}`)
+      .join("\n");
+    fireEvent.paste(cell(`${TITLE} (1)`, "Ni"), { clipboardData: { getData: () => sheet } });
+    expect(["1", "2", "3", "ORI-1"].map((code) => cell(`${TITLE} (${code})`, "Ni").value)).toEqual(["1.20", "1.21", "1.22", "1.23"]);
   });
 
   it("cannot be saved with two alike: the refusal offers no way past it", async () => {
@@ -347,11 +356,11 @@ describe("a barging sample", () => {
     }));
     const user = userEvent.setup({ delay: null });
     show(vi.fn(), entryRows([barging(1)]));
-    await user.type(cell(`${TITLE} (DEFAULT-1)`, "Ni"), "1.5");
+    await user.type(cell(`${TITLE} (1)`, "Ni"), "1.5");
     await user.keyboard("{Control>}s{/Control}");
 
     const dialog = await screen.findByRole("dialog", { name: en.assay.paste.blockedTitle });
-    expect(within(dialog).getByText(/MOL BG\/A4\/1 \(DEFAULT-2\)/)).toBeTruthy();
+    expect(within(dialog).getByText(/MOL BG\/A4\/1 \(2\)/)).toBeTruthy();
     // Nothing to confirm: closing it is the only way out.
     expect(within(dialog).getAllByRole("button").map((button) => button.textContent)).toEqual([en.assay.paste.blockedClose, "Close"]);
     await user.click(within(dialog).getByRole("button", { name: en.assay.paste.blockedClose }));
@@ -372,9 +381,9 @@ describe("the preview of what is being filled in", () => {
   it("shows which sub-samples are done, and goes to the one clicked", async () => {
     const user = userEvent.setup({ delay: null });
     show(vi.fn(), entryRows([barging(1)]));
-    await user.type(cell("NKL-2026-00001 (DEFAULT-1)", "Ni"), "1.5");
+    await user.type(cell("NKL-2026-00001 (1)", "Ni"), "1.5");
     expect(preview().textContent).toContain("1 filled in");
-    expect(within(preview()).getByRole("button", { name: "DEFAULT-1, filled in, not saved" })).toBeTruthy();
+    expect(within(preview()).getByRole("button", { name: "1, filled in, not saved" })).toBeTruthy();
 
     await user.click(within(preview()).getByRole("button", { name: /^MC-3/ }));
     expect(document.activeElement).toBe(cell("NKL-2026-00001 (MC-3)", "Ni"));
