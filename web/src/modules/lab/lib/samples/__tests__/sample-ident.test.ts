@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   composeSampleIdent,
   duplicateIdents,
+  isRepeatableIdent,
   normalizeSampleKey,
   sampleIdentForms,
   searchIdentForms,
@@ -161,6 +162,21 @@ describe("duplicateIdents", () => {
   it("returns them in the order they were first seen", () => {
     expect(duplicateIdents(["B/1", "A/1", "B/1", "A/1"])).toEqual(["B/1", "A/1"]);
   });
+
+  it("does not count two BLANKs as a clash", () => {
+    expect(duplicateIdents(["MOL BLANK/1", "MOL BLANK/1", "A/1", "A/1"])).toEqual(["A/1"]);
+  });
+});
+
+describe("isRepeatableIdent", () => {
+  it.each(["BLANK", "MOL BLANK", "MOL LIM BLANK/A4/42/919.3", "MOL LIM BLANK 3/A4/42", "blank (-20)"])(
+    "lets %s repeat",
+    (ident) => expect(isRepeatableIdent(ident)).toBe(true)
+  );
+
+  it.each(["MOL LIM 3/A4/42/919.3", "MOL LIM TP/A4", "BLANKET", "MOL LIM 3 4/BLANK"])("keeps %s to one sample", (ident) =>
+    expect(isRepeatableIdent(ident)).toBe(false)
+  );
 });
 
 describe("sampleIdentForms", () => {

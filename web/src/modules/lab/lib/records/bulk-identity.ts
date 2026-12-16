@@ -5,7 +5,7 @@ import { prisma } from "@/core/lib/prisma";
 import { ApiError } from "@/core/lib/http/api-response";
 import { ACTIVE_SAMPLE_RELATION } from "@/modules/lab/lib/samples/soft-delete";
 import { diffLabRecord, labRecordValueSelect } from "@/modules/lab/lib/records/lab-record";
-import { duplicateIdents } from "@/modules/lab/lib/samples/sample-ident";
+import { duplicateIdents, isHeldOnce } from "@/modules/lab/lib/samples/sample-ident";
 import { composeWithCodes, optionCodes, type IdentityInput } from "@/modules/lab/lib/samples/sample-ident-server";
 import { syncBargingSubs, syncSubs } from "@/modules/lab/lib/records/sub-records";
 import { assignLabCodes } from "@/modules/lab/lib/samples/lab-code-assign";
@@ -97,7 +97,7 @@ export async function applyBulkIdentity(request: BulkIdentityRequest): Promise<B
   const codes = await optionCodes(prisma, merged.map((entry) => entry.next));
   const plans = merged.map((entry) => ({ ...entry, sampleIdent: composeWithCodes(entry.next, codes) }));
 
-  const wanted = plans.map((plan) => plan.sampleIdent).filter((ident): ident is string => ident !== null);
+  const wanted = plans.map((plan) => plan.sampleIdent).filter(isHeldOnce);
   const taken = wanted.length
     ? await prisma.labRecord.findMany({
         where: { sampleIdent: { in: wanted }, id: { notIn: plans.map((plan) => plan.record.id) } },

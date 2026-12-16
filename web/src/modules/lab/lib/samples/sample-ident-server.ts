@@ -1,5 +1,5 @@
 import type { Prisma } from "@prisma/client";
-import { composeSampleIdent } from "@/modules/lab/lib/samples/sample-ident";
+import { composeSampleIdent, isRepeatableIdent } from "@/modules/lab/lib/samples/sample-ident";
 
 /** The master options a Sample ID is built from, in one include. */
 export const identityInclude = {
@@ -77,18 +77,20 @@ export const IDENTITY_FIELDS = [
  *
  * Asked before a write rather than left to the unique index, whose refusal
  * would say only that something already exists: this names the sample the id
- * belongs to, which is what a person can act on.
+ * belongs to, which is what a person can act on. A BLANK's id is never held:
+ * any number of barcodes may share it (`isRepeatableIdent`).
  */
 export async function findIdentHolder(
   db: Prisma.TransactionClient,
   sampleIdent: string,
   recordId: string
 ): Promise<{ sampleCode: string } | null> {
-  const holder = await db.labRecord.findUnique({
-    where: { sampleIdent },
+  if (isRepeatableIdent(sampleIdent)) return null;
+  const holder = await db.labRecord.findFirst({
+    where: { sampleIdent, id: { not: recordId } },
     select: { id: true, labCode: true, sample: { select: { sampleCode: true } } },
   });
-  if (!holder || holder.id === recordId) return null;
+  if (!holder) return null;
   return { sampleCode: holder.sample?.sampleCode ?? holder.labCode ?? holder.id };
 }
 

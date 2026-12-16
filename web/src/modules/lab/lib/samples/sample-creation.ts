@@ -6,7 +6,7 @@ import { lockCodeAllocation } from "@/modules/lab/lib/samples/lab-code-assign";
 import { getShiftDate } from "@/modules/lab/lib/stages/shift-date";
 import { toLabRecordDTO } from "@/modules/lab/lib/records/lab-record";
 import { sampleListInclude, toSampleListItemDTO } from "@/modules/lab/lib/samples/sample-dto";
-import { composeSampleIdent, duplicateIdents } from "@/modules/lab/lib/samples/sample-ident";
+import { composeSampleIdent, duplicateIdents, isHeldOnce } from "@/modules/lab/lib/samples/sample-ident";
 import { ApiError } from "@/core/lib/http/api-response";
 import { enqueueOdooSyncForSamples } from "@/modules/lab/lib/odoo/odoo-queue";
 
@@ -149,7 +149,7 @@ export async function createSamplesWithLabCodes(input: CreateSamplesInput) {
     // deterministic, not a race, so the retry below would compose the very
     // same id three times and then fail with something unreadable. Naming
     // the id that is already taken is the only useful answer.
-    const wanted = idents.filter((value): value is string => value !== null);
+    const wanted = idents.filter(isHeldOnce);
     if (wanted.length > 0) {
       const taken = await tx.labRecord.findMany({
         where: { sampleIdent: { in: wanted } },

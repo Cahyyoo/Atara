@@ -126,19 +126,38 @@ export function composeSampleIdent(parts: SampleIdentParts): string | null {
  *
  * Nulls are not duplicates of each other: an identity too sparse to compose an
  * id is not a claim about which sample it is, so any number of them may sit in
- * one request.
+ * one request. Nor are BLANKs (`isRepeatableIdent`).
  */
 export function duplicateIdents(idents: readonly (string | null)[]): string[] {
   const seen = new Set<string>();
   const repeated = new Set<string>();
 
   for (const ident of idents) {
-    if (ident === null) continue;
+    if (!isHeldOnce(ident)) continue;
     if (seen.has(ident)) repeated.add(ident);
     seen.add(ident);
   }
 
   return [...repeated];
+}
+
+/** The non-production code whose samples are made again and again with the same identity. */
+export const REPEATABLE_NON_PROD = "BLANK";
+
+/**
+ * Whether many barcodes may share this Sample ID: a BLANK is prepared over and
+ * over with the same identity, so its id is the same every time.
+ *
+ * Read from the id the way a barging one is: the non-production code sits in
+ * the leading group, so within its first three segments.
+ */
+export function isRepeatableIdent(ident: string): boolean {
+  return normalizeSampleKey(ident).base.split("/").slice(0, 3).includes(REPEATABLE_NON_PROD);
+}
+
+/** A Sample ID only one barcode may hold: one is composed, and it is not a BLANK's. */
+export function isHeldOnce(ident: string | null): ident is string {
+  return ident !== null && !isRepeatableIdent(ident);
 }
 
 /** What sets a sub-sample apart, as written between the brackets: "-20". */

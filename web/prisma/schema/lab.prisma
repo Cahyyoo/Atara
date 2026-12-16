@@ -209,8 +209,10 @@ model LabRecord {
   sackCount  Int?    @map("sack_count")
 
   /// Stored rather than composed on read: it is searched, exported, and — the
-  /// deciding reason — matched against pasted spreadsheet rows.
-  sampleIdent String? @unique @map("sample_ident")
+  /// deciding reason — matched against pasted spreadsheet rows. Not unique in
+  /// the database: a BLANK's id repeats, and every other id is kept to one
+  /// record by the code that writes it (`findIdentHolder`, `isHeldOnce`).
+  sampleIdent String? @map("sample_ident")
 
   /// What the instrument reported alongside the numbers.
   measurementMethod   String?   @map("measurement_method")
@@ -244,6 +246,7 @@ model LabRecord {
   /// The order the Sample Database and Enter Results lists open in.
   @@index([measurementFinished, shiftDate, sequence])
   @@index([parentId])
+  @@index([sampleIdent])
   /// The paste's look-alike check (assay-duplicates.ts) reads by these first.
   @@index([ni, fe, sio2, mgo])
   @@map("lab_records")

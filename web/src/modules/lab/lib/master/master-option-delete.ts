@@ -1,7 +1,7 @@
 import "server-only";
 
 import type { MasterKind, Prisma } from "@prisma/client";
-import { composeSampleIdent, duplicateIdents } from "@/modules/lab/lib/samples/sample-ident";
+import { composeSampleIdent, duplicateIdents, isHeldOnce } from "@/modules/lab/lib/samples/sample-ident";
 import { identityInclude } from "@/modules/lab/lib/samples/sample-ident-server";
 import { enqueueOdooSync } from "@/modules/lab/lib/odoo/odoo-queue";
 
@@ -102,7 +102,7 @@ export async function planReplacement(
     };
   });
 
-  const wanted = moves.map((move) => move.to).filter((value): value is string => value !== null);
+  const wanted = moves.map((move) => move.to).filter(isHeldOnce);
   const taken = wanted.length
     ? await tx.labRecord.findMany({
         where: { sampleIdent: { in: wanted }, id: { notIn: moves.map((move) => move.id) } },
