@@ -338,21 +338,9 @@ class _UpdateStatusScreenState extends ConsumerState<UpdateStatusScreen> {
         reason: reason,
       );
 
-      // The work summary counts what the server has, so refresh it rather than
-      // keeping a second tally on the device.
-      unawaited(ref.read(myWorkProvider.notifier).refresh());
-      // The sample has left one stage's queue for the next one's.
-      unawaited(ref.read(todoProvider.notifier).refresh());
-
       if (!mounted) return;
-      setState(() {
-        _isSubmitting = false;
-        _isSubmitted = true;
-      });
-
-      await Future.delayed(_confirmationHold);
-      if (!mounted) return;
-      Navigator.of(context).pop(true);
+      setState(() => _isSubmitting = false);
+      await _finishRecorded(stage);
     } on ApiException catch (error) {
       // No status code means the server was never reached. Rather than losing
       // the scan, queue it and let the sync service send it when the network
@@ -377,6 +365,25 @@ class _UpdateStatusScreenState extends ConsumerState<UpdateStatusScreen> {
         _errorMessage = l10n.unexpectedError;
       });
     }
+  }
+
+  /// The end of a visit that recorded [stage]: the success page, then back to
+  /// whoever opened this one with `true`, which the scanner counts as done.
+  Future<void> _finishRecorded(StageModel stage) async {
+    // The work summary counts what the server has, so refresh it rather than
+    // keeping a second tally on the device.
+    unawaited(ref.read(myWorkProvider.notifier).refresh());
+    // The sample has left one stage's queue for the next one's.
+    unawaited(ref.read(todoProvider.notifier).refresh());
+
+    setState(() {
+      _selectedStage = stage;
+      _isSubmitted = true;
+    });
+
+    await Future.delayed(_confirmationHold);
+    if (!mounted) return;
+    Navigator.of(context).pop(true);
   }
 
   /// Takes the code rather than the sample: offline, the details may be unknown
@@ -431,7 +438,12 @@ class _UpdateStatusScreenState extends ConsumerState<UpdateStatusScreen> {
 
   /// The identity form, over this screen. A saved Sample ID is fetched back in
   /// place, without the skeleton: the stage being picked here stays picked.
+  ///
+  /// A sample on no stage yet is received by the server as its identity is
+  /// saved (DITERIMA, stage-auto.ts on the website). That is what this visit
+  /// was for, so it ends as a recorded stage does.
   Future<void> _openIdentity() async {
+    final waiting = _sample != null && _sample!.currentStage == null;
     final saved = await Navigator.of(context).push<bool>(
       CupertinoPageRoute(
         builder: (context) =>
@@ -439,7 +451,12 @@ class _UpdateStatusScreenState extends ConsumerState<UpdateStatusScreen> {
             SampleIdentityScreen(sampleCode: widget.sampleCode),
       ),
     );
-    if (saved == true && mounted) await _refreshInPlace();
+    if (saved != true || !mounted) return;
+    await _refreshInPlace();
+    final received = _sample?.currentStage;
+    if (waiting && received != null && mounted && !_isSubmitted) {
+      await _finishRecorded(received);
+    }
   }
 
   @override

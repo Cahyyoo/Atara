@@ -45,8 +45,8 @@ class SettingsService {
     // kIsWeb first: dart:io's Platform is unsupported in a browser and throws,
     // which a development run in Chrome would otherwise trip over before
     // making a single request.
-    final host = !kIsWeb && Platform.isAndroid ? '10.10.50.14' : 'localhost';
-    return 'http://$host:3000/api';
+    final host = !kIsWeb && Platform.isAndroid ? 'atara.starsjournal.id/atara' : 'atara.starsjournal.id/atara';
+    return 'http://$host/api';
   }
 
   static Future<String> getServerUrl() async {

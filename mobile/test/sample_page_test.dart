@@ -8,7 +8,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:atara/l10n/app_localizations.dart';
 import 'package:atara/models/sample_model.dart';
 import 'package:atara/models/stage_model.dart';
+import 'package:atara/providers/my_work_provider.dart';
 import 'package:atara/providers/stages_provider.dart';
+import 'package:atara/providers/todo_provider.dart';
 import 'package:atara/screens/update_status_screen.dart';
 import 'package:atara/services/api_exception.dart';
 import 'package:atara/services/sample_cache_service.dart';
@@ -367,4 +369,135 @@ void main() {
       );
     });
   });
+
+  group('a sample received as its identity is saved', () {
+    /// The sample page opened over a launcher, so its `pop` has somewhere to
+    /// go, with an identity form that saves at a tap. The sample is [before]
+    /// until the form has saved and [after] from then on. The results the
+    /// page popped with are returned.
+    Future<List<bool?>> pumpLaunched(
+      WidgetTester tester, {
+      required SampleModel before,
+      required SampleModel after,
+    }) async {
+      tester.view.physicalSize = const Size(400 * 3, 2400 * 3);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      SharedPreferences.setMockInitialValues({});
+
+      final results = <bool?>[];
+      var saved = false;
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            stagesProvider.overrideWith(
+              (ref) async => const [
+                StageModel(id: 'stage-1', name: 'Received', sequenceOrder: 1),
+                StageModel(id: 'stage-wet', name: 'PREP BASAH', sequenceOrder: 2),
+              ],
+            ),
+            myWorkProvider.overrideWith((ref) => _QuietWork()),
+            todoProvider.overrideWith((ref) => _QuietTodo()),
+          ],
+          child: MaterialApp(
+            locale: const Locale('id'),
+            theme: AppTheme.light,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(disableAnimations: true),
+              child: child!,
+            ),
+            home: Builder(
+              builder: (context) => Scaffold(
+                body: Center(
+                  child: TextButton(
+                    onPressed: () async {
+                      final result = await Navigator.of(context).push<bool>(
+                        MaterialPageRoute(
+                          builder: (context) => UpdateStatusScreen(
+                            sampleCode: 'SMPL-2026-00001',
+                            fetchSample: (code) async => saved ? after : before,
+                            identityPage: (code) => Builder(
+                              builder: (context) => Scaffold(
+                                body: Center(
+                                  child: TextButton(
+                                    onPressed: () {
+                                      saved = true;
+                                      Navigator.of(context).pop(true);
+                                    },
+                                    child: const Text('save identity'),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
+                      results.add(result);
+                    },
+                    child: const Text('open'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('save identity'));
+      // Frame by frame rather than settled: settling runs the clock on past
+      // the success page's hold, and the page is gone before it is looked at.
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      return results;
+    }
+
+    testWidgets('ends the visit as a recorded stage, on the stage it reached', (
+      tester,
+    ) async {
+      final results = await pumpLaunched(
+        tester,
+        before: sampleFixture(sampleIdent: null, withStage: false),
+        after: sampleFixture(),
+      );
+
+      expectNoRenderError(tester, reason: 'the success page replaces the form');
+      expect(find.text('Berhasil Diperbarui'), findsOneWidget);
+      expect(find.text('Tahap "PREP BASAH" telah disimpan.'), findsOneWidget);
+
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      expect(results, [true], reason: 'the scanner counts it as done');
+      expect(find.text('open'), findsOneWidget);
+    });
+
+    testWidgets('stays when the sample already had a stage', (tester) async {
+      final results = await pumpLaunched(
+        tester,
+        before: sampleFixture(sampleIdent: null),
+        after: sampleFixture(),
+      );
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+
+      expectNoRenderError(tester, reason: 'the page is fetched again in place');
+      expect(find.text('Berhasil Diperbarui'), findsNothing);
+      expect(find.text('Simpan & Perbarui Tahap'), findsOneWidget);
+      expect(results, isEmpty);
+    });
+  });
+}
+
+/// Home's two tallies, kept off the network: the page refreshes them on a save.
+class _QuietWork extends MyWorkNotifier {
+  @override
+  Future<void> refresh() async {}
+}
+
+class _QuietTodo extends TodoNotifier {
+  @override
+  Future<void> refresh() async {}
 }

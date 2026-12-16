@@ -16,6 +16,7 @@ import { assignLabCodes } from "@/modules/lab/lib/samples/lab-code-assign";
 import { labDataChanged } from "@/modules/lab/lib/live/lab-data";
 import { enqueueOdooSync } from "@/modules/lab/lib/odoo/odoo-queue";
 import { refuseFinalized } from "@/modules/lab/lib/records/report-lock";
+import { advanceToReceived } from "@/modules/lab/lib/stages/stage-auto";
 import { plainNumber } from "@/modules/lab/lib/samples/sample-ident";
 import type { LabRecordDTO } from "@/modules/lab/types";
 
@@ -62,6 +63,9 @@ export const GET = route<{ code: string }>({ capability: "editSampleIdentity" },
  *
  * `dryRun` answers what the id would become and whether it is free, so the
  * form can warn while it is being filled in; nothing is written.
+ *
+ * Saved with a Sample ID, a sample on no stage yet is received with it
+ * (advanceToReceived): the preparator no longer scans it to DITERIMA apart.
  */
 export const PATCH = route<{ code: string }>(
   { capability: "editSampleIdentity" },
@@ -94,7 +98,6 @@ export const PATCH = route<{ code: string }>(
 
       if (dryRun) return { record: existing, sampleIdent: next, changed, clash };
       if (clash) throw new ApiError(identTakenMessage(next!, clash), 409);
-      if (!changed) return { record: existing, sampleIdent: next, changed, clash };
 
       if (identityChanged) {
         await tx.labRecord.update({
@@ -117,10 +120,13 @@ export const PATCH = route<{ code: string }>(
         await syncBargingSubs(tx, [existing.id], session.userId);
       }
       // Last, so they are named after the identity and the code just given.
-      await createSubs(tx, new Map([[existing.id, newSubs]]), session.userId);
+      if (newSubs.length > 0) await createSubs(tx, new Map([[existing.id, newSubs]]), session.userId);
       const saved = await tx.labRecord.findUniqueOrThrow({ where: { id: existing.id } });
+      // Saved again unchanged, a sample still waiting is received all the same.
+      const received =
+        saved.sampleIdent && saved.sampleId ? await advanceToReceived(tx, [saved.sampleId], session.userId) : [];
 
-      return { record: saved, sampleIdent: saved.sampleIdent, changed, clash: null };
+      return { record: saved, sampleIdent: saved.sampleIdent, changed: changed || received.length > 0, clash: null };
     });
 
     // The preparator's change shows on the dashboard straight away.

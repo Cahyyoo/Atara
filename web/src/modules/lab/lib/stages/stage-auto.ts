@@ -12,6 +12,10 @@ export const RESULTS_STAGE_KEY = "ANALYSIS";
 /** The log line an automatic move leaves, where a scan would leave the preparator's note. */
 export const RESULTS_STAGE_NOTE = "Otomatis: hasil assay disimpan";
 
+/** The stage a sample is in once its identity is filled in, and the line that move leaves. */
+export const RECEIVED_STAGE_KEY = "RECEIVED";
+export const RECEIVED_STAGE_NOTE = "Otomatis: identitas disimpan";
+
 /** Whether a set of changes (field name → anything) touches an assay result. */
 export function touchesAssay(changes: Record<string, unknown>): boolean {
   return ASSAY_KEYS.some((key) => key in changes);
@@ -58,6 +62,27 @@ export async function advanceToAnalysis(
   });
 
   return moveSamples(tx, samples, target, userId, RESULTS_STAGE_NOTE);
+}
+
+/**
+ * The preparator filling in a sample's identity on the phone: one that has
+ * not been on any stage yet is received with it, the scan to DITERIMA no
+ * longer a step of its own. One already on a stage stays there.
+ *
+ * Returns the ids of the samples moved.
+ */
+export async function advanceToReceived(
+  tx: Prisma.TransactionClient,
+  sampleIds: readonly string[],
+  userId: string
+): Promise<string[]> {
+  const target = (await loadStages()).find((stage) => stage.key === RECEIVED_STAGE_KEY);
+  if (!target || sampleIds.length === 0) return [];
+  const samples = await tx.sample.findMany({
+    where: { id: { in: [...sampleIds] }, currentStageId: null, deletedAt: null },
+    select: { id: true, currentStageId: true },
+  });
+  return moveSamples(tx, samples, target, userId, RECEIVED_STAGE_NOTE);
 }
 
 /**
