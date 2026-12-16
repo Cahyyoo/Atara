@@ -17,6 +17,7 @@ import 'package:atara/services/sample_cache_service.dart';
 import 'package:atara/theme/app_theme.dart';
 import 'package:atara/widgets/ios/inset_section.dart';
 import 'package:atara/widgets/ios/ios_button.dart';
+import 'package:atara/widgets/sample_history.dart';
 import 'package:atara/widgets/status_view.dart';
 
 import 'support/sample_fixtures.dart';
@@ -49,6 +50,11 @@ Future<void> pumpDetail(
   ThemeData? theme,
   Locale locale = const Locale('id'),
   String sampleCode = 'SMPL-2026-00001',
+  List<StageModel> stages = const [
+    StageModel(id: 'stage-1', name: 'Received', sequenceOrder: 1),
+    StageModel(id: 'stage-2', name: 'Drying', sequenceOrder: 2),
+    StageModel(id: 'stage-3', name: 'Analysis', sequenceOrder: 3),
+  ],
 }) async {
   SharedPreferences.setMockInitialValues({});
   if (cached != null) await SampleCacheService.save(cached);
@@ -57,15 +63,7 @@ Future<void> pumpDetail(
     ProviderScope(
       // A fixed workflow: the stage list is a second request, and this page
       // asks for it too.
-      overrides: [
-        stagesProvider.overrideWith(
-          (ref) async => const [
-            StageModel(id: 'stage-1', name: 'Received', sequenceOrder: 1),
-            StageModel(id: 'stage-2', name: 'Drying', sequenceOrder: 2),
-            StageModel(id: 'stage-3', name: 'Analysis', sequenceOrder: 3),
-          ],
-        ),
-      ],
+      overrides: [stagesProvider.overrideWith((ref) async => stages)],
       child: MaterialApp(
         locale: locale,
         theme: theme ?? AppTheme.light,
@@ -92,6 +90,8 @@ Future<void> pumpDetail(
               // of its own the moment it opened.
               identityPage: (code) =>
                   const Scaffold(body: Center(child: Text('identity form'))),
+              moisturePage: (code) =>
+                  const Scaffold(body: Center(child: Text('moisture form'))),
             ),
           ),
         ),
@@ -367,6 +367,61 @@ void main() {
         find.text('Isi Sample ID dulu sebelum memperbarui tahap.'),
         findsNothing,
       );
+    });
+  });
+
+  group('the MC section', () {
+    const keyed = [
+      StageModel(id: 'stage-r', key: 'RECEIVED', name: 'DITERIMA', sequenceOrder: 1),
+      StageModel(id: 'stage-wet', key: 'WET_PREP', name: 'PREP BASAH', sequenceOrder: 2),
+      StageModel(id: 'stage-dry', key: 'DRY_PREP', name: 'PREP KERING', sequenceOrder: 3),
+    ];
+    Future<void> tall(WidgetTester tester) async {
+      tester.view.physicalSize = const Size(400 * 3, 2400 * 3);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+    }
+
+    testWidgets('sits under the history once the sample is in PREP BASAH', (
+      tester,
+    ) async {
+      await tall(tester);
+      await pumpDetail(tester, served: sampleFixture(), stages: keyed);
+      await tester.pumpAndSettle();
+
+      expectNoRenderError(tester, reason: 'the section is one more card');
+      final history = tester.getBottomLeft(find.byType(SampleHistorySection));
+      final mc = tester.getTopLeft(find.text('Kadar air (MC)'));
+      expect(mc.dy, greaterThan(history.dy), reason: 'below the history');
+
+      await tester.tap(find.text('Kadar air (MC)'));
+      await tester.pumpAndSettle();
+      expect(find.text('moisture form'), findsOneWidget);
+    });
+
+    testWidgets('is not there before PREP BASAH', (tester) async {
+      await tall(tester);
+      await pumpDetail(
+        tester,
+        served: sampleFixture(withStage: false),
+        stages: keyed,
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Kadar air (MC)'), findsNothing);
+    });
+
+    testWidgets('is not offered from a cached copy alone', (tester) async {
+      await tall(tester);
+      await pumpDetail(
+        tester,
+        cached: sampleFixture(),
+        stages: keyed,
+        failWith: const ApiException('offline', kind: ApiErrorKind.unreachable),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Kadar air (MC)'), findsNothing);
     });
   });
 

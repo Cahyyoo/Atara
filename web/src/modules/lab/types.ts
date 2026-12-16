@@ -86,25 +86,6 @@ export interface LabRecordDTO {
   updatedAt: string;
 }
 
-/** One row of a pasted Wp/W0/Wd block, as the server found and checked it. */
-export interface WeightsPreviewRow {
-  line: number;
-  key: string;
-  status: "update" | "unchanged" | "unknown" | "ambiguous" | "invalid";
-  message?: string;
-  record?: { id: string; labCode: string | null; sampleIdent: string | null; sampleCode: string };
-  from?: { wp: number | null; w0: number | null; wd: number | null };
-  to?: { wp: number | null; w0: number | null; wd: number | null };
-  /** The moisture content the weighing comes to, once applied. */
-  mc?: number | null;
-}
-
-export interface WeightsPasteResult {
-  rows: WeightsPreviewRow[];
-  summary: { total: number; update: number; unchanged: number; unknown: number; invalid: number };
-  saved: number;
-}
-
 export interface LabRecordAuditDTO {
   id: string;
   changedAt: string;

@@ -4,9 +4,9 @@ import ExcelJS from "exceljs";
 import { prisma } from "@/core/lib/prisma";
 
 /**
- * The moisture-content weighing, end to end: typed in the record dialog,
- * pasted by Sample ID, and reported on the Formulir Analysis Result with the
- * analyst who entered the results. Against the real database; skipped when
+ * The moisture-content weighing, end to end: entered from the preparator's
+ * phone, only read in the record dialog, and reported on the Formulir Analysis
+ * Result with the analyst who entered the results. Against the real database; skipped when
  * there is none.
  */
 
@@ -17,7 +17,7 @@ vi.mock("@/core/lib/http/api-auth", () => ({
 }));
 
 const { PATCH: editRecord } = await import("@/app/api/(lab)/lab-records/[id]/route");
-const { POST: pasteWeights } = await import("@/app/api/(lab)/lab-records/weights/route");
+const { PATCH: phoneWeights } = await import("@/app/api/(lab)/samples/[code]/weights/route");
 const { GET: exportRecords } = await import("@/app/api/(lab)/lab-records/export/route");
 
 function json(url: string, method: string, body: unknown) {
@@ -123,41 +123,29 @@ describe.skipIf(!reachable)("the moisture-content weighing and the analysis form
     if (created.option) await prisma.masterOption.delete({ where: { id: created.option } });
   });
 
-  it("takes the weighing in the record dialog, but not one that cannot be", async () => {
-    const params = { params: Promise.resolve({ id: records[0].id }) };
-    const wrong = await editRecord(json(`/api/lab-records/${records[0].id}`, "PATCH", { wp: 579, w0: 2810, wd: 2900 }), params);
-    expect(wrong.status).toBe(422);
+  it("takes the weighing from the preparator's phone, but not one that cannot be", async () => {
+    const weigh = (no: number, body: unknown) =>
+      phoneWeights(json(`/api/samples/${tag}-${no}/weights`, "PATCH", body), { params: Promise.resolve({ code: `${tag}-${no}` }) });
 
-    const right = await editRecord(json(`/api/lab-records/${records[0].id}`, "PATCH", { wp: 579, w0: 2810, wd: 1922 }), params);
+    expect((await weigh(1, { wp: 579, w0: 2810, wd: 2900 })).status).toBe(422);
+
+    const right = await weigh(1, { wp: 579, w0: 2810, wd: 1922 });
     expect(right.status).toBe(200);
-    expect((await right.json()).data).toMatchObject({ wp: 579, w0: 2810, wd: 1922 });
+    expect((await right.json()).data).toMatchObject({ wp: 579, w0: 2810, wd: 1922, locked: false, ready: true });
     const audit = await prisma.labRecordAudit.findFirst({
       where: { labRecordId: records[0].id, changedById: session.userId },
     });
     expect(audit?.changes).toMatchObject({ wd: { from: null, to: 1922 } });
+
+    expect((await weigh(2, { wp: 564.5, w0: 3131.5, wd: 2276 })).status).toBe(200);
   });
 
-  it("checks a pasted block first, then saves only the rows that change something", async () => {
-    const rows = [
-      { line: 1, key: records[1].ident, wp: 564.5, w0: 3131.5, wd: 2276 },
-      { line: 2, key: `MOL/${tag}/999.1`, wp: 1, w0: 2, wd: 1.5 },
-      { line: 3, key: records[0].ident, wd: 3000 },
-    ];
-    const checked = await pasteWeights(json("/api/lab-records/weights", "POST", { rows, dryRun: true }));
-    expect(checked.status).toBe(200);
-    const preview = (await checked.json()).data;
-    expect(preview.rows.map((row: { status: string }) => row.status)).toEqual(["update", "unknown", "invalid"]);
-    expect(preview.rows[0].mc.toFixed(2)).toBe("33.33");
-    // Not found, but the numbers were read all the same.
-    expect(preview.rows[1].to).toEqual({ wp: 1, w0: 2, wd: 1.5 });
-    expect((await prisma.labRecord.findUniqueOrThrow({ where: { id: records[1].id } })).wp).toBeNull();
-
-    const saved = await pasteWeights(json("/api/lab-records/weights", "POST", { rows, dryRun: false }));
-    expect((await saved.json()).data.saved).toBe(1);
-    const stored = await prisma.labRecord.findUniqueOrThrow({ where: { id: records[1].id } });
-    expect([Number(stored.wp), Number(stored.w0), Number(stored.wd)]).toEqual([564.5, 3131.5, 2276]);
-    // The invalid row left the first record's weighing alone.
-    expect(Number((await prisma.labRecord.findUniqueOrThrow({ where: { id: records[0].id } })).wd)).toBe(1922);
+  it("does not let the record dialog change the weighing", async () => {
+    const params = { params: Promise.resolve({ id: records[0].id }) };
+    const edited = await editRecord(json(`/api/lab-records/${records[0].id}`, "PATCH", { wd: 2000, remarks: "kept" }), params);
+    expect(edited.status).toBe(200);
+    const stored = await prisma.labRecord.findUniqueOrThrow({ where: { id: records[0].id } });
+    expect([Number(stored.wd), stored.remarks]).toEqual([1922, "kept"]);
   });
 
   it("reports both on the Molore form, with the analyst, the lead time and the batch's average", async () => {

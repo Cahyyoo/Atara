@@ -23,8 +23,6 @@ export function useRecordDialogs(bulkLikely: boolean) {
    */
   const [bulkRecords, setBulkRecords] = useState<LabRecordListItemDTO[]>([]);
   const [bulkMinimized, setBulkMinimized] = useState(false);
-  const [weightsOpen, setWeightsOpen] = useState(false);
-  const [weightsMounted, setWeightsMounted] = useState(false);
   /** The row whose result history is open, if any. */
   const [historyOf, setHistoryOf] = useState<LabRecordListItemDTO | null>(null);
   const [historyMounted, setHistoryMounted] = useState(false);
@@ -68,11 +66,6 @@ export function useRecordDialogs(bulkLikely: boolean) {
     setEditing(record);
   }
 
-  function openWeights() {
-    setWeightsMounted(true);
-    setWeightsOpen(true);
-  }
-
   return {
     openId,
     closeRow: () => setOpenId(null),
@@ -86,10 +79,6 @@ export function useRecordDialogs(bulkLikely: boolean) {
     historyMounted,
     openHistory,
     closeHistory: () => setHistoryOf(null),
-    weightsOpen,
-    weightsMounted,
-    openWeights,
-    closeWeights: () => setWeightsOpen(false),
     bulkOpen,
     bulkMounted,
     bulkRecords,

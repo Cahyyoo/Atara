@@ -21,9 +21,9 @@ const { PATCH: editRecord } = await import("@/app/api/(lab)/lab-records/[id]/rou
 const { PATCH: bulk } = await import("@/app/api/(lab)/lab-records/bulk/route");
 const { PATCH: bulkIdentity } = await import("@/app/api/(lab)/lab-records/identity/route");
 const { POST: importSheet } = await import("@/app/api/(lab)/lab-records/import/route");
-const { POST: weights } = await import("@/app/api/(lab)/lab-records/weights/route");
 const { DELETE: removeSubs } = await import("@/app/api/(lab)/lab-records/subs/route");
 const { PATCH: sampleIdentity } = await import("@/app/api/(lab)/samples/[code]/identity/route");
+const { PATCH: sampleWeights } = await import("@/app/api/(lab)/samples/[code]/weights/route");
 const { POST: removeSamples } = await import("@/app/api/(lab)/samples/delete/route");
 
 function json(method: string, body: unknown) {
@@ -134,6 +134,7 @@ describe.skipIf(!reachable)("FINAL REPORT", () => {
       await answer(await bulk(json("PATCH", { records: [{ parentId: record.id, subCode: "+60", ni: 2 }] }))),
       await answer(await bulkIdentity(json("PATCH", { groups: [{ ids: [record.id], set: { sackCount: 9 } }] }))),
       await answer(await sampleIdentity(json("PATCH", { sackCount: 9 }), byCode(sample.sampleCode))),
+      await answer(await sampleWeights(json("PATCH", { wp: 579, w0: 2810, wd: 1922 }), byCode(sample.sampleCode))),
       await answer(await removeSubs(json("DELETE", { ids: [sub.id] }))),
       await answer(await removeSamples(json("POST", { ids: [sample.id] }))),
     ];
@@ -142,12 +143,9 @@ describe.skipIf(!reachable)("FINAL REPORT", () => {
       expect(body.code).toBe("finalized");
     }
 
-    // A pasted sheet and a weighing paste mark its rows instead.
+    // A pasted sheet marks its rows instead.
     const sheet = await answer(await importSheet(json("POST", { csv: `Sample ID\tNi\n${ident}\t2.5`, apply: false })));
     expect(sheet.body.data.rows[0]).toMatchObject({ status: "invalid", locked: true });
-    const weighed = await answer(await weights(json("POST", { rows: [{ line: 1, key: ident, wp: 579, w0: 2810, wd: 1922 }] })));
-    expect(weighed.body.data.rows[0].status).toBe("invalid");
-    expect(weighed.body.data.saved).toBe(0);
 
     const now = await prisma.labRecord.findUniqueOrThrow({ where: { id: record.id } });
     expect(now.remarks).toBe("before");

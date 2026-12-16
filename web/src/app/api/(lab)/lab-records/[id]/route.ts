@@ -3,8 +3,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/core/lib/prisma";
 import { jsonSuccess, ApiError } from "@/core/lib/http/api-response";
 import { route } from "@/core/lib/http/api-route";
-import { updateDatabaseRecordSchema } from "@/modules/lab/validation/records";
-import { weighingProblem } from "@/modules/lab/lib/records/mc";
+import { updateLabRecordSchema } from "@/modules/lab/validation/records";
 import { diffLabRecord, toLabRecordDTO } from "@/modules/lab/lib/records/lab-record";
 import {
   IDENTITY_FIELDS,
@@ -26,7 +25,8 @@ import { enqueueOdooSync } from "@/modules/lab/lib/odoo/odoo-queue";
 
 export const PATCH = route<{ id: string }>({ capability: "editDatabase" }, async ({ request, session, params }) => {
   const { id } = params;
-  const data = updateDatabaseRecordSchema.parse(await readJsonBody(request));
+  // Never the weighing: Wp, W0 and Wd are the preparator's, from the phone.
+  const data = updateLabRecordSchema.parse(await readJsonBody(request));
 
   // A deleted sample's record is not editable; it reads as missing,
   // which is what it is until someone restores it.
@@ -36,13 +36,6 @@ export const PATCH = route<{ id: string }>({ capability: "editDatabase" }, async
   if (!existing) {
     throw new ApiError("Sample record not found.", 404);
   }
-  // The weighing as it will stand, checked whole: a partial update can
-  // still leave Wd heavier than W0.
-  const weight = (key: "wp" | "w0" | "wd") =>
-    data[key] !== undefined ? data[key] : existing[key] === null ? null : Number(existing[key]);
-  const problem = weighingProblem(weight("wp"), weight("w0"), weight("wd"));
-  if (problem) throw new ApiError(problem, 422);
-
   // A control reading is of a reference sample: there is nothing to identify.
   if (existing.controlIdent && IDENTITY_FIELDS.some((field) => data[field] !== undefined)) {
     throw new ApiError("A control reading has no sample identity.", 422);

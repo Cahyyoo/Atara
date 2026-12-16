@@ -17,7 +17,7 @@ import {
 import { ASSAY_FIELDS, INSTRUMENT_FIELDS, type AssayField, type InstrumentField } from "@/modules/lab/lib/records/assay";
 import { isFinalized, isResultsLocked } from "@/modules/lab/lib/stages/stages";
 import { parseWitaInput, toWitaInputValue } from "@/core/lib/wita-time";
-import { moistureContent, weighingProblem } from "@/modules/lab/lib/records/mc";
+import { moistureContent } from "@/modules/lab/lib/records/mc";
 import { useMasterOptions } from "@/modules/lab/hooks/use-master-options";
 import {
   SampleIdentityFields,
@@ -35,15 +35,6 @@ type AssayInputs = Record<AssayField, string>;
 
 /** The moisture-content weighing: pan, pan with the wet sample, pan with the dried one. */
 const WEIGHTS = ["wp", "w0", "wd"] as const;
-type Weight = (typeof WEIGHTS)[number];
-
-/** A typed weight as a number, or null while it is blank or unreadable. */
-function weightOf(raw: string): number | null {
-  const text = raw.trim();
-  if (text === "") return null;
-  const value = Number(text);
-  return Number.isFinite(value) ? value : null;
-}
 
 function toInputs(record: LabRecordListItemDTO): AssayInputs {
   return ASSAY_FIELDS.reduce((accumulator, field) => {
@@ -128,13 +119,8 @@ function LabRecordForm({ record, canAddOption, onClose, onSaved }: LabRecordForm
     }
     return values;
   });
-  const [weights, setWeights] = useState<Record<Weight, string>>(() => ({
-    wp: record.wp?.toString() ?? "",
-    w0: record.w0?.toString() ?? "",
-    wd: record.wd?.toString() ?? "",
-  }));
-  const mc = moistureContent(weightOf(weights.wp), weightOf(weights.w0), weightOf(weights.wd));
-  const weighingIssue = weighingProblem(weightOf(weights.wp), weightOf(weights.w0), weightOf(weights.wd));
+  // Read only: the preparator weighs the sample and enters it from the phone.
+  const mc = moistureContent(record.wp, record.w0, record.wd);
   const [remarks, setRemarks] = useState(record.remarks ?? "");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -165,9 +151,6 @@ function LabRecordForm({ record, canAddOption, onClose, onSaved }: LabRecordForm
       for (const field of locked ? [] : ASSAY_FIELDS) {
         const raw = values[field.key].trim();
         payload[field.key] = raw === "" ? null : Number(raw);
-      }
-      for (const key of WEIGHTS) {
-        payload[key] = weightOf(weights[key]);
       }
 
       const response = await fetch(withBasePath(`/api/lab-records/${record.id}`), {
@@ -266,7 +249,8 @@ function LabRecordForm({ record, canAddOption, onClose, onSaved }: LabRecordForm
             ))}
 
             {/* The moisture-content weighing, as the Formulir Analysis
-                Result's TABEL MC reports it. MC itself is worked out. */}
+                Result's TABEL MC reports it. MC itself is worked out. Shown,
+                not edited: the preparator enters it from the mobile app. */}
             <div className="flex flex-col gap-3 rounded-lg border p-3">
               <div className="flex items-baseline justify-between gap-2">
                 <p className="text-sm font-medium">{tDatabase("mcSection")}</p>
@@ -279,24 +263,11 @@ function LabRecordForm({ record, canAddOption, onClose, onSaved }: LabRecordForm
                 {WEIGHTS.map((key) => (
                   <div key={key} className="flex flex-col gap-1.5">
                     <Label htmlFor={`mc-${key}`}>{tDatabase(key)}</Label>
-                    <Input
-                      id={`mc-${key}`}
-                      type="number"
-                      step="0.01"
-                      min={0}
-                      inputMode="decimal"
-                      placeholder="—"
-                      value={weights[key]}
-                      onChange={(event) =>
-                        setWeights((previous) => ({ ...previous, [key]: event.target.value }))
-                      }
-                    />
+                    <Input id={`mc-${key}`} readOnly placeholder="—" value={record[key]?.toString() ?? ""} />
                   </div>
                 ))}
               </div>
-              <p className={weighingIssue ? "text-xs text-destructive" : "text-xs text-muted-foreground"}>
-                {weighingIssue ? tDatabase("mcInvalid") : tDatabase("mcHint")}
-              </p>
+              <p className="text-xs text-muted-foreground">{tDatabase("mcFromPhone")}</p>
             </div>
           </div>
 
@@ -330,7 +301,7 @@ function LabRecordForm({ record, canAddOption, onClose, onSaved }: LabRecordForm
           <Button type="button" variant="outline" onClick={onClose} disabled={isSubmitting}>
             {tCommon("cancel")}
           </Button>
-          <Button type="submit" className="gap-2" disabled={isSubmitting || finalized || weighingIssue !== null}>
+          <Button type="submit" className="gap-2" disabled={isSubmitting || finalized}>
             {isSubmitting ? <IoReloadOutline className="size-4 animate-spin" /> : null}
             {t("save")}
           </Button>

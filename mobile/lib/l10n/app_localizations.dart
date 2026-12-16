@@ -2101,6 +2101,138 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'Alamat server diatur oleh admin di website. Hubungi admin bila masalah berlanjut.'**
   String get serverUnreachableAskAdmin;
+
+  /// No description provided for @mcSection.
+  ///
+  /// In id, this message translates to:
+  /// **'MC'**
+  String get mcSection;
+
+  /// No description provided for @mcOpen.
+  ///
+  /// In id, this message translates to:
+  /// **'Kadar air (MC)'**
+  String get mcOpen;
+
+  /// No description provided for @mcTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Kadar Air (MC)'**
+  String get mcTitle;
+
+  /// No description provided for @mcWeighing.
+  ///
+  /// In id, this message translates to:
+  /// **'Penimbangan'**
+  String get mcWeighing;
+
+  /// No description provided for @mcWp.
+  ///
+  /// In id, this message translates to:
+  /// **'Wp (cawan)'**
+  String get mcWp;
+
+  /// No description provided for @mcW0.
+  ///
+  /// In id, this message translates to:
+  /// **'W0 (basah)'**
+  String get mcW0;
+
+  /// No description provided for @mcDrySection.
+  ///
+  /// In id, this message translates to:
+  /// **'Penimbangan kering (Wd)'**
+  String get mcDrySection;
+
+  /// No description provided for @mcDryHelp.
+  ///
+  /// In id, this message translates to:
+  /// **'Timbang tiap 2 jam mulai W17. Bila dua penimbangan berturut-turut selisihnya 5 g atau kurang, penimbangan terakhir menjadi Wd.'**
+  String get mcDryHelp;
+
+  /// No description provided for @mcDryNext.
+  ///
+  /// In id, this message translates to:
+  /// **'Selisih {next} − {previous}: {diff} g, lebih dari 5 g. Timbang {after}.'**
+  String mcDryNext(String next, String previous, String diff, String after);
+
+  /// No description provided for @mcDrySettled.
+  ///
+  /// In id, this message translates to:
+  /// **'Selisih {next} − {previous}: {diff} g. Wd = {next}.'**
+  String mcDrySettled(String next, String previous, String diff);
+
+  /// No description provided for @mcResult.
+  ///
+  /// In id, this message translates to:
+  /// **'Hasil'**
+  String get mcResult;
+
+  /// No description provided for @mcWd.
+  ///
+  /// In id, this message translates to:
+  /// **'Wd (kering)'**
+  String get mcWd;
+
+  /// No description provided for @mcWdStored.
+  ///
+  /// In id, this message translates to:
+  /// **'Wd yang tersimpan tetap dipakai sampai penimbangan kering baru selesai.'**
+  String get mcWdStored;
+
+  /// No description provided for @mcValue.
+  ///
+  /// In id, this message translates to:
+  /// **'MC (%)'**
+  String get mcValue;
+
+  /// No description provided for @mcWetNotHeavier.
+  ///
+  /// In id, this message translates to:
+  /// **'W0 harus lebih berat dari Wp.'**
+  String get mcWetNotHeavier;
+
+  /// No description provided for @mcDryOutside.
+  ///
+  /// In id, this message translates to:
+  /// **'Wd harus di antara Wp dan W0.'**
+  String get mcDryOutside;
+
+  /// No description provided for @mcNotNumber.
+  ///
+  /// In id, this message translates to:
+  /// **'Ada berat yang tidak terbaca. Isi gram, mis. 564,5.'**
+  String get mcNotNumber;
+
+  /// No description provided for @mcSave.
+  ///
+  /// In id, this message translates to:
+  /// **'Simpan MC'**
+  String get mcSave;
+
+  /// No description provided for @mcSaved.
+  ///
+  /// In id, this message translates to:
+  /// **'MC tersimpan'**
+  String get mcSaved;
+
+  /// No description provided for @mcLocked.
+  ///
+  /// In id, this message translates to:
+  /// **'Sampel ini di FINAL REPORT; penimbangannya terkunci.'**
+  String get mcLocked;
+
+  /// No description provided for @mcNotReady.
+  ///
+  /// In id, this message translates to:
+  /// **'Penimbangan MC dibuka setelah sampel sampai di PREP BASAH.'**
+  String get mcNotReady;
+
+  /// No description provided for @mcOnlineOnly.
+  ///
+  /// In id, this message translates to:
+  /// **'Penimbangan MC disimpan langsung ke server, jadi perlu koneksi.'**
+  String get mcOnlineOnly;
 }
 
 class _AppLocalizationsDelegate

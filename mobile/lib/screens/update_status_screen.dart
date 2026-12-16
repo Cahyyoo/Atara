@@ -33,6 +33,7 @@ import '../widgets/server_address_notice.dart';
 import '../widgets/stage_picker.dart';
 import '../widgets/status_view.dart';
 import '../widgets/skeletons.dart';
+import 'moisture_screen.dart';
 import 'sample_identity_screen.dart';
 
 /// A sample, in one page: what the barcode says, its Sample ID and history,
@@ -48,6 +49,7 @@ class UpdateStatusScreen extends ConsumerStatefulWidget {
     required this.sampleCode,
     @visibleForTesting this.fetchSample,
     @visibleForTesting this.identityPage,
+    @visibleForTesting this.moisturePage,
   });
 
   final String sampleCode;
@@ -60,6 +62,9 @@ class UpdateStatusScreen extends ConsumerStatefulWidget {
   /// The identity form, swapped for a stand-in by a test: the real one makes
   /// its own request the moment it opens. Null in every production call site.
   final Widget Function(String sampleCode)? identityPage;
+
+  /// The MC weighing, swapped for a stand-in by a test, for the same reason.
+  final Widget Function(String sampleCode)? moisturePage;
 
   @override
   ConsumerState<UpdateStatusScreen> createState() => _UpdateStatusScreenState();
@@ -459,6 +464,25 @@ class _UpdateStatusScreenState extends ConsumerState<UpdateStatusScreen> {
     }
   }
 
+  /// The MC weighing, over this screen. Nothing on this page shows it, so
+  /// there is nothing to fetch again on the way back.
+  void _openMoisture() {
+    Navigator.of(context).push<bool>(
+      CupertinoPageRoute(
+        builder: (context) =>
+            widget.moisturePage?.call(widget.sampleCode) ??
+            MoistureScreen(sampleCode: widget.sampleCode),
+      ),
+    );
+  }
+
+  /// The MC section: from PREP BASAH on, where the sample is weighed, and only
+  /// on the server's answer, since the weighing is read and saved there.
+  bool _showsMoisture(SampleModel sample, List<StageModel>? stages) =>
+      !sample.isFromCache &&
+      stages != null &&
+      hasReachedStage(stages, sample.currentStage, wetPrepStageKey);
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -593,6 +617,22 @@ class _UpdateStatusScreenState extends ConsumerState<UpdateStatusScreen> {
         SampleSummaryCard(sample: sample, showIdent: false),
         SampleIdentityCard(sample: sample, onEdit: _openIdentity),
         SampleHistorySection(sample: sample),
+        if (_showsMoisture(sample, stagesAsync.valueOrNull))
+          InsetSection(
+            header: l10n.mcSection,
+            children: [
+              InsetRow(
+                title: l10n.mcOpen,
+                leading: Icon(
+                  CupertinoIcons.drop,
+                  size: 20,
+                  color: palette.accent,
+                ),
+                showChevron: true,
+                onTap: _openMoisture,
+              ),
+            ],
+          ),
       ],
       ..._buildStagePicker(l10n, stagesAsync),
       if (_isOverriding) _buildOverridePanel(l10n),

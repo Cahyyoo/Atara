@@ -60,31 +60,11 @@ const weightSchema = z.coerce
   .nullable()
   .optional();
 
-/** Wp, W0 and Wd: written by the Database role only, never by a results paste. */
-export const mcWeightsShape = { wp: weightSchema, w0: weightSchema, wd: weightSchema };
-
-/** The record dialog in the Sample Database: everything, the weighing included. */
-export const updateDatabaseRecordSchema = updateLabRecordSchema.extend(mcWeightsShape);
-
 /**
- * The Wp/W0/Wd paste: rows named by Sample ID, found on the server. A weight
- * left out keeps the stored one. `dryRun` only says what would change.
+ * Wp, W0 and Wd, from the preparator's phone: the weighing is theirs alone.
+ * The Database role reads it; the record dialog no longer sends it.
  */
-export const updateWeightsSchema = z.object({
-  rows: z
-    .array(
-      z.object({
-        line: z.number().int().min(1),
-        key: z.string().trim().min(1).max(191),
-        wp: z.number().min(0).max(100_000).optional(),
-        w0: z.number().min(0).max(100_000).optional(),
-        wd: z.number().min(0).max(100_000).optional(),
-      })
-    )
-    .min(1, "Nothing to save.")
-    .max(500, "Maximum 500 rows at a time."),
-  dryRun: z.boolean().default(false),
-});
+export const updateSampleWeightsSchema = z.object({ wp: weightSchema, w0: weightSchema, wd: weightSchema });
 
 export const LAB_RECORD_SORT_FIELDS = [
   "labCode",

@@ -140,13 +140,14 @@ describe.skipIf(!reachable)("results of a sample in REPORT", () => {
     expect(same.body.data.rows[0].status).toBe("unchanged");
   });
 
-  it("are not edited in the Sample Database, where remarks and weighing still are", async () => {
+  it("are not edited in the Sample Database, where remarks still are", async () => {
     const { record } = await reported();
     expect((await edit(record.id, { ni: 2 })).body.code).toBe("reported");
-    expect((await edit(record.id, { ni: 1.5, remarks: `${tag} note`, wp: 579, w0: 2810, wd: 1922 })).status).toBe(200);
+    // The weighing is sent along and left alone: it is the preparator's, from the phone.
+    expect((await edit(record.id, { ni: 1.5, remarks: `${tag} note`, wd: 1922 })).status).toBe(200);
     const now = await prisma.labRecord.findUniqueOrThrow({ where: { id: record.id } });
     expect(now.remarks).toBe(`${tag} note`);
-    expect(Number(now.wd)).toBe(1922);
+    expect(now.wd).toBeNull();
     expect(Number(now.ni)).toBe(1.5);
     expect((await save({ records: [{ id: record.id, remarks: `${tag} again` }] })).status).toBe(200);
   });

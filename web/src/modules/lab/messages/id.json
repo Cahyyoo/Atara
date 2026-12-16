@@ -384,21 +384,7 @@
     "derivedColumns": "MC & lead time",
     "sampleIdMissing": "Belum ada Sample ID",
     "mcSection": "Tabel MC",
-    "mcHint": "Bobot dalam gram. MC = (W0 − Wd) × 100 / (W0 − Wp).",
-    "mcInvalid": "W0 harus lebih berat dari Wp, dan Wd harus di antara Wp dan W0.",
-    "weights": {
-      "open": "Tempel Wp/W0/Wd",
-      "title": "Tempel Wp, W0 dan Wd",
-      "description": "Salin blok Sample ID, Wp, W0 dan Wd dari Excel (dengan atau tanpa baris judul), klik sel mana pun, lalu Ctrl+V — atau ketik langsung. Jumlah karung di Sample ID boleh tidak ditulis; sel bobot yang kosong tidak mengubah nilai yang sudah ada. Sel merah perlu diperbaiki, sel kuning akan menimpa bobot lama. Maksimal {max, number} baris sekaligus.",
-      "saved": "{count} data timbangan disimpan.",
-      "tooManyRows": "Blok yang ditempel melebihi {max, number} baris; baris setelahnya tidak dipakai. Simpan dulu, lalu tempel sisanya.",
-      "notNumber": "Bukan angka.",
-      "negative": "Bobot tidak boleh negatif.",
-      "noSampleId": "Sample ID belum diisi.",
-      "listedTwice": "Sampel ini ada lebih dari sekali di lembar.",
-      "notFoundHint": "Tidak ada sampel dengan Sample ID ini. Harus sama dengan Sample ID di database; jumlah karung boleh tidak ditulis.",
-      "ambiguousHint": "Tanpa jumlah karung, ini cocok dengan lebih dari satu sampel. Tambahkan jumlah karungnya."
-    }
+    "mcFromPhone": "Berat dalam gram, diisi preparator dari app mobile. MC = (W0 − Wd) × 100 / (W0 − Wp)."
   },
   "masterData": {
     "title": "Master Data",

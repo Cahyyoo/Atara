@@ -10,6 +10,7 @@ import 'package:flutter/foundation.dart'
 import '../models/announcement.dart';
 import '../models/login_result.dart';
 import '../models/master_option.dart';
+import '../models/moisture_weights.dart';
 import '../models/sample_identity.dart';
 import '../models/sample_model.dart';
 import '../models/stage_board.dart';
@@ -688,6 +689,42 @@ class ApiService {
         },
       );
       return IdentityCheck.fromJson(
+        response.data['data'] as Map<String, dynamic>,
+      );
+    } on DioException catch (error) {
+      throw _mapError(error);
+    }
+  }
+
+  /// A sample's moisture-content weighing, by barcode. Needs the server.
+  Future<MoistureWeights> getSampleWeights(String sampleCode) async {
+    try {
+      final response = await _dio.get(
+        '/samples/${Uri.encodeComponent(sampleCode)}/weights',
+      );
+      return MoistureWeights.fromJson(
+        response.data['data'] as Map<String, dynamic>,
+      );
+    } on DioException catch (error) {
+      throw _mapError(error);
+    }
+  }
+
+  /// Saves Wp, W0 and the settled Wd. A weight left null is not sent, and the
+  /// one stored stays. Refused before PREP BASAH, in FINAL REPORT, and for a
+  /// weighing that cannot be (Wd outside Wp..W0).
+  Future<MoistureWeights> updateSampleWeights({
+    required String sampleCode,
+    double? wp,
+    double? w0,
+    double? wd,
+  }) async {
+    try {
+      final response = await _dio.patch(
+        '/samples/${Uri.encodeComponent(sampleCode)}/weights',
+        data: {'wp': ?wp, 'w0': ?w0, 'wd': ?wd},
+      );
+      return MoistureWeights.fromJson(
         response.data['data'] as Map<String, dynamic>,
       );
     } on DioException catch (error) {

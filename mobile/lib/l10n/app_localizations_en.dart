@@ -1151,4 +1151,80 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get serverUnreachableAskAdmin =>
       'The server address is set by the administrator on the website. Contact the administrator if this keeps happening.';
+
+  @override
+  String get mcSection => 'MC';
+
+  @override
+  String get mcOpen => 'Moisture content (MC)';
+
+  @override
+  String get mcTitle => 'Moisture Content (MC)';
+
+  @override
+  String get mcWeighing => 'Weighing';
+
+  @override
+  String get mcWp => 'Wp (pan)';
+
+  @override
+  String get mcW0 => 'W0 (wet)';
+
+  @override
+  String get mcDrySection => 'Dry weighings (Wd)';
+
+  @override
+  String get mcDryHelp =>
+      'Weigh every 2 hours from W17. Once two weighings in a row are 5 g apart or less, the later one is Wd.';
+
+  @override
+  String mcDryNext(String next, String previous, String diff, String after) {
+    return '$next − $previous: $diff g, more than 5 g. Weigh $after.';
+  }
+
+  @override
+  String mcDrySettled(String next, String previous, String diff) {
+    return '$next − $previous: $diff g. Wd = $next.';
+  }
+
+  @override
+  String get mcResult => 'Result';
+
+  @override
+  String get mcWd => 'Wd (dry)';
+
+  @override
+  String get mcWdStored =>
+      'The stored Wd stands until a new set of dry weighings settles.';
+
+  @override
+  String get mcValue => 'MC (%)';
+
+  @override
+  String get mcWetNotHeavier => 'W0 must be heavier than Wp.';
+
+  @override
+  String get mcDryOutside => 'Wd must lie between Wp and W0.';
+
+  @override
+  String get mcNotNumber =>
+      'A weight could not be read. Enter grams, e.g. 564.5.';
+
+  @override
+  String get mcSave => 'Save MC';
+
+  @override
+  String get mcSaved => 'MC saved';
+
+  @override
+  String get mcLocked =>
+      'This sample is in FINAL REPORT; its weighing is locked.';
+
+  @override
+  String get mcNotReady =>
+      'The MC weighing opens once the sample reaches WET PREP.';
+
+  @override
+  String get mcOnlineOnly =>
+      'The MC weighing is saved straight to the server, so it needs a connection.';
 }

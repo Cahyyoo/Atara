@@ -118,7 +118,6 @@ export function LabRecordsTable({
         isAssay={isAssay}
         filters={filters}
         counts={query.counts}
-        showDeleted={showDeleted}
         columnPicker={
           <ColumnPicker
             visibleFields={columns.visibleFields}
@@ -138,7 +137,6 @@ export function LabRecordsTable({
         }}
         onPaste={onPaste}
         onImport={onImport}
-        onOpenWeights={dialogs.openWeights}
       />
 
       <InlineNotice tone="error">{query.error}</InlineNotice>

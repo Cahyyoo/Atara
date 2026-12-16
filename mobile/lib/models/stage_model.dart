@@ -54,6 +54,19 @@ int? preparatorStageLimit(List<StageModel> stages) {
   return null;
 }
 
+/// The stage a sample is weighed from for its moisture content: PREP BASAH.
+const wetPrepStageKey = 'WET_PREP';
+
+/// Whether [current] is the stage keyed [key] or past it. False while the
+/// sample is on no stage, or the list has no such stage.
+bool hasReachedStage(List<StageModel> stages, StageModel? current, String key) {
+  if (current == null) return false;
+  for (final stage in stages) {
+    if (stage.key == key) return current.sequenceOrder >= stage.sequenceOrder;
+  }
+  return false;
+}
+
 /// The stages a preparator may pick: up to [preparatorLastStageKey].
 List<StageModel> preparatorStages(List<StageModel> stages) {
   final limit = preparatorStageLimit(stages);

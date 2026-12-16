@@ -384,21 +384,7 @@
     "derivedColumns": "MC & lead time",
     "sampleIdMissing": "No Sample ID yet",
     "mcSection": "MC table",
-    "mcHint": "Weights in grams. MC = (W0 − Wd) × 100 / (W0 − Wp).",
-    "mcInvalid": "W0 must be heavier than Wp, and Wd must lie between Wp and W0.",
-    "weights": {
-      "open": "Paste Wp/W0/Wd",
-      "title": "Paste Wp, W0 and Wd",
-      "description": "Copy a block of Sample ID, Wp, W0 and Wd from Excel (with or without its header row), click any box and press Ctrl+V — or type straight in. The sack count in the Sample ID may be left out; a blank weight box keeps the one already stored. Red boxes need fixing, yellow ones replace a stored weight. At most {max, number} rows at a time.",
-      "saved": "{count, plural, one {# weighing} other {# weighings}} saved.",
-      "tooManyRows": "The pasted block runs past {max, number} rows; the rows after that were left out. Save first, then paste the rest.",
-      "notNumber": "Not a number.",
-      "negative": "A weight cannot be negative.",
-      "noSampleId": "No Sample ID yet.",
-      "listedTwice": "This sample is on the sheet more than once.",
-      "notFoundHint": "No sample has this Sample ID. It must match the Sample ID in the database; the sack count may be left out.",
-      "ambiguousHint": "Without the sack count this fits more than one sample. Add the sack count."
-    }
+    "mcFromPhone": "Weights in grams, entered by the preparator from the mobile app. MC = (W0 − Wd) × 100 / (W0 − Wp)."
   },
   "masterData": {
     "title": "Master Data",

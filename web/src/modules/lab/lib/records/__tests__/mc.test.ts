@@ -1,7 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { leadTimeHours, moistureContent, smRatio, stageMoments, weighingProblem } from "@/modules/lab/lib/records/mc";
-import { WEIGHTS_SHEET_KEYS, weightsHeader } from "@/modules/lab/lib/records/weights-paste";
-import { spreadPaste } from "@/modules/lab/lib/records/sheet-paste";
 
 /** The figures the Formulir Analysis Result works out, checked against the lab's own sheet. */
 
@@ -87,42 +85,3 @@ describe("weighingProblem", () => {
   });
 });
 
-describe("pasting weighings into the sheet", () => {
-  const target = (start = { row: 0, col: 0 }) => ({
-    visible: [...WEIGHTS_SHEET_KEYS],
-    known: [...WEIGHTS_SHEET_KEYS],
-    start,
-    rawDates: true,
-    readHeader: weightsHeader,
-  });
-  const cells = (text: string, start?: { row: number; col: number }) =>
-    spreadPaste(text, target(start)).writes.map(({ row, key, value }) => `${row}:${key}=${value}`);
-
-  it("lays a block without a header down from the box it was pasted into", () => {
-    expect(cells("MOL/SAP/A4/PA11/B78/779.1\t564.5\t3131.5\t2276\n")).toEqual([
-      "0:sampleIdent=MOL/SAP/A4/PA11/B78/779.1",
-      "0:wp=564.5",
-      "0:w0=3131.5",
-      "0:wd=2276",
-    ]);
-    expect(cells("583,5\t3073,5", { row: 2, col: 1 })).toEqual(["2:wp=583,5", "2:w0=3073,5"]);
-  });
-
-  it("finds the columns by their header, in any order, and takes Wo and Lab Code", () => {
-    expect(cells("Wd\tSample ID\tW0\tWp\n2276,0\tA/1\t3.131,5\t564,5\n")).toEqual([
-      "0:wd=2276,0",
-      "0:sampleIdent=A/1",
-      "0:w0=3.131,5",
-      "0:wp=564,5",
-    ]);
-    expect(weightsHeader(["Lab Code", "Wo"])).toEqual([
-      { index: 0, key: "sampleIdent" },
-      { index: 1, key: "w0" },
-    ]);
-    expect(weightsHeader(["A/1", "564.5"])).toBeNull();
-  });
-
-  it("leaves a blank weight out, so the stored one stays", () => {
-    expect(cells("A/1\t564.5\t\t2276")).toEqual(["0:sampleIdent=A/1", "0:wp=564.5", "0:wd=2276"]);
-  });
-});

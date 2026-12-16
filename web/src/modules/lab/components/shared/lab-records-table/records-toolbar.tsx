@@ -21,27 +21,23 @@ export function RecordsToolbar({
   isAssay,
   filters,
   counts,
-  showDeleted,
   columnPicker,
   buildParams,
   setError,
   onFiltersChange,
   onPaste,
   onImport,
-  onOpenWeights,
 }: {
   access: LabRecordsAccess;
   isAssay: boolean;
   filters: LabRecordFilterValues;
   counts: { missing: number; present: number } | null;
-  showDeleted: boolean;
   columnPicker: ReactNode;
   buildParams: () => URLSearchParams;
   setError: (error: string | null) => void;
   onFiltersChange: (updates: Record<string, string | null>) => void;
   onPaste?: (records: LabRecordListItemDTO[]) => void;
   onImport?: () => void;
-  onOpenWeights: () => void;
 }) {
   const t = useTranslations("database");
   const { exportSubs, setExportSubs, exportPlace, setExportPlace, handleExport, handlePreview } = useRecordsExport({
@@ -83,12 +79,6 @@ export function RecordsToolbar({
             <Button data-tour="assay-import" variant="outline" className="gap-2" onClick={onImport}>
               <IoCloudUploadOutline className="size-4" />
               {t("importFile")}
-            </Button>
-          ) : null}
-          {!isAssay && access.canEdit && !showDeleted ? (
-            <Button variant="outline" className="gap-2" onClick={onOpenWeights}>
-              <IoClipboardOutline className="size-4" />
-              {t("weights.open")}
             </Button>
           ) : null}
           {!isAssay && access.canExport ? (

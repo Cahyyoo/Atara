@@ -23,12 +23,6 @@ const RecordHistoryDialog = dynamic(
   { ssr: false }
 );
 
-/** Wp/W0/Wd pasted from a sheet: the Database role's optional shortcut. */
-const PasteWeightsDialog = dynamic(
-  () => import("@/modules/lab/components/database/weights-sheet/weights-sheet-dialog").then((m) => m.PasteWeightsDialog),
-  { ssr: false }
-);
-
 const BulkIdentityDialog = dynamic(
   () => import("@/modules/lab/components/database/bulk-identity-dialog").then((m) => m.BulkIdentityDialog),
   { ssr: false }
@@ -78,10 +72,6 @@ export function RecordDialogs({
           onClose={dialogs.closeEditing}
           onSaved={onSaved}
         />
-      ) : null}
-
-      {dialogs.weightsMounted ? (
-        <PasteWeightsDialog open={dialogs.weightsOpen} onClose={dialogs.closeWeights} onSaved={onReload} />
       ) : null}
 
       {dialogs.bulkMounted ? (

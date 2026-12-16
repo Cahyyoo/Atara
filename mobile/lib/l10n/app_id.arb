@@ -552,5 +552,56 @@
   "updateCorrupted": "File unduhan rusak. Silakan unduh lagi.",
   "updateInstallFailed": "Pemasang aplikasi Android tidak bisa dibuka.",
   "updateClose": "Tutup",
-  "serverUnreachableAskAdmin": "Alamat server diatur oleh admin di website. Hubungi admin bila masalah berlanjut."
+  "serverUnreachableAskAdmin": "Alamat server diatur oleh admin di website. Hubungi admin bila masalah berlanjut.",
+  "mcSection": "MC",
+  "mcOpen": "Kadar air (MC)",
+  "mcTitle": "Kadar Air (MC)",
+  "mcWeighing": "Penimbangan",
+  "mcWp": "Wp (cawan)",
+  "mcW0": "W0 (basah)",
+  "mcDrySection": "Penimbangan kering (Wd)",
+  "mcDryHelp": "Timbang tiap 2 jam mulai W17. Bila dua penimbangan berturut-turut selisihnya 5 g atau kurang, penimbangan terakhir menjadi Wd.",
+  "mcDryNext": "Selisih {next} − {previous}: {diff} g, lebih dari 5 g. Timbang {after}.",
+  "@mcDryNext": {
+    "placeholders": {
+      "next": {
+        "type": "String"
+      },
+      "previous": {
+        "type": "String"
+      },
+      "diff": {
+        "type": "String"
+      },
+      "after": {
+        "type": "String"
+      }
+    }
+  },
+  "mcDrySettled": "Selisih {next} − {previous}: {diff} g. Wd = {next}.",
+  "@mcDrySettled": {
+    "placeholders": {
+      "next": {
+        "type": "String"
+      },
+      "previous": {
+        "type": "String"
+      },
+      "diff": {
+        "type": "String"
+      }
+    }
+  },
+  "mcResult": "Hasil",
+  "mcWd": "Wd (kering)",
+  "mcWdStored": "Wd yang tersimpan tetap dipakai sampai penimbangan kering baru selesai.",
+  "mcValue": "MC (%)",
+  "mcWetNotHeavier": "W0 harus lebih berat dari Wp.",
+  "mcDryOutside": "Wd harus di antara Wp dan W0.",
+  "mcNotNumber": "Ada berat yang tidak terbaca. Isi gram, mis. 564,5.",
+  "mcSave": "Simpan MC",
+  "mcSaved": "MC tersimpan",
+  "mcLocked": "Sampel ini di FINAL REPORT; penimbangannya terkunci.",
+  "mcNotReady": "Penimbangan MC dibuka setelah sampel sampai di PREP BASAH.",
+  "mcOnlineOnly": "Penimbangan MC disimpan langsung ke server, jadi perlu koneksi."
 }

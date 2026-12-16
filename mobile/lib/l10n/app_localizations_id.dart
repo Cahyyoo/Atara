@@ -1153,4 +1153,79 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get serverUnreachableAskAdmin =>
       'Alamat server diatur oleh admin di website. Hubungi admin bila masalah berlanjut.';
+
+  @override
+  String get mcSection => 'MC';
+
+  @override
+  String get mcOpen => 'Kadar air (MC)';
+
+  @override
+  String get mcTitle => 'Kadar Air (MC)';
+
+  @override
+  String get mcWeighing => 'Penimbangan';
+
+  @override
+  String get mcWp => 'Wp (cawan)';
+
+  @override
+  String get mcW0 => 'W0 (basah)';
+
+  @override
+  String get mcDrySection => 'Penimbangan kering (Wd)';
+
+  @override
+  String get mcDryHelp =>
+      'Timbang tiap 2 jam mulai W17. Bila dua penimbangan berturut-turut selisihnya 5 g atau kurang, penimbangan terakhir menjadi Wd.';
+
+  @override
+  String mcDryNext(String next, String previous, String diff, String after) {
+    return 'Selisih $next − $previous: $diff g, lebih dari 5 g. Timbang $after.';
+  }
+
+  @override
+  String mcDrySettled(String next, String previous, String diff) {
+    return 'Selisih $next − $previous: $diff g. Wd = $next.';
+  }
+
+  @override
+  String get mcResult => 'Hasil';
+
+  @override
+  String get mcWd => 'Wd (kering)';
+
+  @override
+  String get mcWdStored =>
+      'Wd yang tersimpan tetap dipakai sampai penimbangan kering baru selesai.';
+
+  @override
+  String get mcValue => 'MC (%)';
+
+  @override
+  String get mcWetNotHeavier => 'W0 harus lebih berat dari Wp.';
+
+  @override
+  String get mcDryOutside => 'Wd harus di antara Wp dan W0.';
+
+  @override
+  String get mcNotNumber =>
+      'Ada berat yang tidak terbaca. Isi gram, mis. 564,5.';
+
+  @override
+  String get mcSave => 'Simpan MC';
+
+  @override
+  String get mcSaved => 'MC tersimpan';
+
+  @override
+  String get mcLocked => 'Sampel ini di FINAL REPORT; penimbangannya terkunci.';
+
+  @override
+  String get mcNotReady =>
+      'Penimbangan MC dibuka setelah sampel sampai di PREP BASAH.';
+
+  @override
+  String get mcOnlineOnly =>
+      'Penimbangan MC disimpan langsung ke server, jadi perlu koneksi.';
 }

@@ -37,6 +37,11 @@ export const LAB_CAPABILITIES = {
    * with the bag in hand, where the parts are read off the label.
    */
   editSampleIdentity: ["DATABASE", "PREPARATOR"],
+  /**
+   * The moisture-content weighing (Wp, W0, Wd), from the mobile app. The
+   * preparator's alone: the Database role reads it and no longer changes it.
+   */
+  editMoisture: ["PREPARATOR"],
 
   /** Generate Barcode and Reprint Labels, and the print button on a sample. */
   generateSamples: ["DATABASE"],
