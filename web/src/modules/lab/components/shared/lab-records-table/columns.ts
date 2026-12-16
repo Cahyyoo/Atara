@@ -1,10 +1,10 @@
 import {
   ASSAY_FIELDS,
   INSTRUMENT_FIELDS,
-  formatAssayValue,
   type AssayField,
   type InstrumentField,
 } from "@/modules/lab/lib/records/assay";
+import { formatMarkedAssay } from "@/modules/lab/lib/records/below-limit";
 import { formatWitaMinute } from "@/core/lib/wita-time";
 import { moistureContent } from "@/modules/lab/lib/records/mc";
 import type { LabRecordListItemDTO } from "@/modules/lab/types";
@@ -62,9 +62,10 @@ export const DEFAULT_PAGE_SIZE = "25";
 /** The most a bulk change takes at once, and the most one page can hold. */
 export const MATCH_LIMIT = 200;
 
-export function formatAssay(value: number | null): string {
+export function formatAssay(value: number | null, below = false): string {
   // Two places at least, as the table always showed; a trace element keeps its own.
-  return value === null ? "—" : formatAssayValue(value, 2);
+  // Below the detection limit it reads "<0.01".
+  return value === null ? "—" : formatMarkedAssay(value, below, 2);
 }
 
 /** MC, %, from the record's own weighing. */

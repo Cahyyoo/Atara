@@ -3,6 +3,7 @@ import { ASSAY_FIELDS } from "@/modules/lab/lib/records/assay";
 import { fieldForHeader, TEXT_FIELDS } from "@/modules/lab/lib/records/paste-columns";
 import { readMeasurementFinished } from "@/modules/lab/lib/records/measurement-time";
 import { parseNumber } from "@/core/lib/number-parse";
+import { markBelow } from "@/modules/lab/lib/records/below-limit";
 
 /**
  * Reading a sheet of results -- pasted from Excel or uploaded as a CSV -- into
@@ -115,6 +116,12 @@ export function readImportCell(
           ? `${key}: "${cell}" is in the future, so it cannot be when a measurement finished. Check whether the sheet writes the month or the day first.`
           : `${key}: "${cell}" is not a date this import can read without guessing.`,
     };
+  }
+
+  // Below the detection limit: "<0.01", read and kept with its "<".
+  const below = cell.startsWith("<") ? parseNumber(cell.slice(1).trim()) : undefined;
+  if (below !== undefined) {
+    return below === null ? { error: `${key}: "${cell}" is not a number.` } : { value: markBelow(below) };
   }
 
   // Comma decimals and thousands separators included: "1,86" is 1.86.

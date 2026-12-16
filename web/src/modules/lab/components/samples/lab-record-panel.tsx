@@ -4,6 +4,7 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { Card, CardContent, CardHeader, CardTitle } from "@/core/components/ui/card";
 import { Badge } from "@/core/components/ui/badge";
 import { ASSAY_FIELDS, formatAssayValue } from "@/modules/lab/lib/records/assay";
+import { formatMarkedAssay } from "@/modules/lab/lib/records/below-limit";
 import { moistureContent } from "@/modules/lab/lib/records/mc";
 import { LabRecordIdentity } from "@/modules/lab/components/samples/lab-record-identity";
 import { prisma } from "@/core/lib/prisma";
@@ -37,8 +38,8 @@ function isAssay(key: string): boolean {
 }
 
 /** At least three places, as the lab reports; more when the result has them (Zn 0.0303). */
-function formatAssay(value: number | null): string {
-  return value === null ? "—" : formatAssayValue(value, 3);
+function formatAssay(value: number | null, below: boolean): string {
+  return value === null ? "—" : formatMarkedAssay(value, below, 3);
 }
 
 interface LabRecordPanelProps {
@@ -115,7 +116,7 @@ export async function LabRecordPanel({
     return key;
   }
 
-  function formatChange(key: string, value: number | string | null): string {
+  function formatChange(key: string, value: number | string | boolean | null): string {
     if (value === null || value === "") return "—";
 
     // A retired option keeps its code; one deleted outright leaves only the id,
@@ -124,7 +125,7 @@ export async function LabRecordPanel({
       return codeById.get(value) ?? value;
     }
     if (key === "measurementFinished") return formatWitaDateTime(String(value)) ?? String(value);
-    if (typeof value !== "number") return value;
+    if (typeof value !== "number") return String(value);
     // Counts and running numbers are integers: "25.000" reads as a thousand.
     return isAssay(key) ? formatAssayValue(value, 3) : String(value);
   }
@@ -172,7 +173,7 @@ export async function LabRecordPanel({
                 <div key={field.key} className="rounded-lg border px-3 py-2">
                   <p className="text-xs text-muted-foreground">{field.label}</p>
                   <p className="tabular-nums text-sm font-semibold">
-                    {formatAssay(record[field.key])}
+                    {formatAssay(record[field.key], record.belowLimit?.includes(field.key) ?? false)}
                   </p>
                 </div>
               ))}

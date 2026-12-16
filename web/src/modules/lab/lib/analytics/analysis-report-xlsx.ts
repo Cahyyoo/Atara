@@ -310,7 +310,10 @@ function writeRecord(
     }
 
     const format = value instanceof Date ? DATE_TIME : numberFormat(column);
-    if (format) cell.numFmt = format;
+    // Below the detection limit: the number stays a number, so the batch
+    // average still counts it, and reads "<0.01".
+    const below = typeof value === "number" && record.belowLimit?.includes(column.key);
+    if (format) cell.numFmt = below ? `"<"${format}` : format;
     cell.alignment =
       column.key === "rowNo" || value instanceof Date || column.band === "lead"
         ? { horizontal: "center" }

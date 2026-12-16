@@ -1,6 +1,7 @@
 /** Input schemas for lab records: results, weights, the record list, history and imports. */
 import { z } from "zod";
 import { MAX_ASSAY_DECIMALS, fitsAssayDecimals } from "@/modules/lab/lib/records/assay";
+import { BELOW_LIMIT, markBelow, readBelowLimit } from "@/modules/lab/lib/records/below-limit";
 import { identityFieldsShape, subCodeSchema } from "@/modules/lab/validation/samples";
 
 /**
@@ -13,12 +14,30 @@ export type SubFilter = (typeof SUB_FILTERS)[number];
 
 const TOO_PRECISE = `At most ${MAX_ASSAY_DECIMALS} decimal places.`;
 
-const percentageSchema = z.coerce
-  .number()
-  .min(0, "Value cannot be negative.")
-  .max(100, "Percentage cannot exceed 100.")
-  // The column would round an eleventh decimal away without a word.
-  .refine(fitsAssayDecimals, TOO_PRECISE)
+/**
+ * A result, or one read below the detection limit: "<0.01" passes the same
+ * bounds as 0.01 and travels on as "<0.01" (below-limit.ts).
+ */
+function orBelowLimit(figure: z.ZodType<number, unknown>) {
+  return z.union([
+    z
+      .string()
+      .regex(BELOW_LIMIT)
+      .transform((text) => readBelowLimit(text)!)
+      .pipe(figure as z.ZodType<number, number>)
+      .transform(markBelow),
+    figure,
+  ]);
+}
+
+const percentageSchema = orBelowLimit(
+  z.coerce
+    .number()
+    .min(0, "Value cannot be negative.")
+    .max(100, "Percentage cannot exceed 100.")
+    // The column would round an eleventh decimal away without a word.
+    .refine(fitsAssayDecimals, TOO_PRECISE)
+)
   .nullable()
   .optional();
 
@@ -42,7 +61,7 @@ export const updateLabRecordSchema = z.object({
   zn: percentageSchema,
   // The instrument's own total. Not a percentage of anything, so it is allowed
   // past 100 rather than being rejected when a run reports an odd figure.
-  sum: z.coerce.number().min(0).max(1000).refine(fitsAssayDecimals, TOO_PRECISE).nullable().optional(),
+  sum: orBelowLimit(z.coerce.number().min(0).max(1000).refine(fitsAssayDecimals, TOO_PRECISE)).nullable().optional(),
   measurementMethod: z.string().trim().max(191).nullable().optional(),
   solutionId: z.string().trim().max(191).nullable().optional(),
   measurementFinished: z.coerce.date().nullable().optional(),

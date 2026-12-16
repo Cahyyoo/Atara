@@ -28,6 +28,8 @@ const IDENTITY_VIEW = [
   "sackCount",
   "hasSampleIdent",
   "identHidden",
+  // Whether the phone shows the MC section for it.
+  "needsMc",
 ] as const satisfies readonly (keyof VisibleLabRecord)[];
 
 function identityView(record: VisibleLabRecord) {

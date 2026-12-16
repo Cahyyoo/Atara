@@ -3,6 +3,7 @@ import "server-only";
 import type { LabRecord } from "@prisma/client";
 import { prisma } from "@/core/lib/prisma";
 import { ASSAY_FIELDS } from "@/modules/lab/lib/records/assay";
+import { belowLimitKeys, markBelow } from "@/modules/lab/lib/records/below-limit";
 import { plainNumber } from "@/modules/lab/lib/samples/sample-ident";
 import { idCursorArgs, num, pagedById, when, type BackupSection } from "@/core/lib/sheets/backup-kit";
 import type { SheetRow } from "@/core/lib/sheets/xlsx";
@@ -43,7 +44,12 @@ export const backupSection: BackupSection = {
       sackCount: record?.sackCount ?? null,
       sampleIdent: record?.sampleIdent ?? null,
       ...Object.fromEntries(
-        ASSAY_FIELDS.map((field) => [field.key, num(record?.[field.key])])
+        ASSAY_FIELDS.map((field) => {
+          const value = num(record?.[field.key]);
+          // Below the detection limit it is kept as read: "<0.01".
+          const below = value !== null && belowLimitKeys(record).includes(field.key);
+          return [field.key, below ? markBelow(value) : value];
+        })
       ),
       measurementMethod: record?.measurementMethod ?? null,
       solutionId: record?.solutionId ?? null,

@@ -54,6 +54,8 @@ export type ReportValue = string | number | Date | null;
 
 export interface ReportRecord {
   id: string;
+  /** The assay keys read below the detection limit: still numbers, shown "<0.01". */
+  belowLimit?: readonly string[];
   /** The sub-sample's parent, so it can follow it. */
   parentId: string | null;
   /** The place code: MOL, LAM. */

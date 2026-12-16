@@ -878,6 +878,12 @@ class AppLocalizationsId extends AppLocalizations {
   String get subControl => 'Sub Control';
 
   @override
+  String get mcCheck => 'MC';
+
+  @override
+  String get mcCheckHelp => 'Timbang kadar air sampel ini';
+
+  @override
   String get subSamplesHelp =>
       'Sub sampel lain hanya berlaku untuk sampel ini.';
 

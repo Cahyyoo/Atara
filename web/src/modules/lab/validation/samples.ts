@@ -46,6 +46,8 @@ export const updateSampleIdentitySchema = z
     ...identityFieldsShape,
     /** Sub-samples to make under it, by code. */
     subs: z.array(subCodeSchema).max(50).optional(),
+    /** Whether the preparator weighs its moisture content: the form's MC box. */
+    needsMc: z.boolean().optional(),
     dryRun: z.boolean().default(false),
   })
   .strict();

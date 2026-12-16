@@ -11,6 +11,7 @@ import 'package:atara/models/sample_model.dart';
 import 'package:atara/providers/master_options_provider.dart';
 import 'package:atara/screens/sample_identity_screen.dart';
 import 'package:atara/theme/app_theme.dart';
+import 'package:atara/widgets/ios/inset_section.dart';
 
 /// The identity form, answered without a server: it previews the Sample ID as
 /// it is typed, warns when another sample already holds it, and refuses to save
@@ -238,9 +239,63 @@ void main() {
     expect(calls, isEmpty);
   });
 
+  group('the MC box', () {
+    Finder mcIcon(IconData icon) => find.descendant(
+      of: find.ancestor(of: find.text('MC'), matching: find.byType(InsetRow)),
+      matching: find.byIcon(icon),
+    );
+
+    testWidgets('is ticked to begin with, and unticking it is a change', (
+      tester,
+    ) async {
+      final calls = await _pump(
+        tester,
+        sample: _sample(placeId: 'p1', ident: 'MOL/A4'),
+      );
+      expect(find.text('Timbang kadar air sampel ini'), findsOneWidget);
+      expect(mcIcon(CupertinoIcons.checkmark_square_fill), findsOneWidget);
+      expect(find.text('Belum ada yang diubah.'), findsOneWidget);
+
+      await tester.tap(find.text('MC'));
+      await tester.pump();
+      expect(mcIcon(CupertinoIcons.square), findsOneWidget);
+      expect(find.text('Belum ada yang diubah.'), findsNothing);
+      // Checked with the server first, like any other change.
+      await tester.pump(const Duration(milliseconds: 450));
+      expect(calls.single.dryRun, isTrue);
+      expect(calls.single.identity.needsMc, isFalse);
+
+      await tester.tap(find.text('Simpan Sample ID'));
+      await tester.pump();
+      expect(calls.last.dryRun, isFalse);
+      expect(calls.last.identity.needsMc, isFalse);
+      await tester.pumpAndSettle(const Duration(seconds: 3));
+    });
+
+    testWidgets('a second tap ticks it again, leaving nothing to save', (
+      tester,
+    ) async {
+      await _pump(tester, sample: _sample(placeId: 'p1', ident: 'MOL/A4'));
+      await tester.tap(find.text('MC'));
+      await tester.pump();
+      await tester.tap(find.text('MC'));
+      await tester.pump(const Duration(milliseconds: 450));
+      expect(mcIcon(CupertinoIcons.checkmark_square_fill), findsOneWidget);
+      expect(find.text('Belum ada yang diubah.'), findsOneWidget);
+    });
+  });
+
   group('sub-samples', () {
-    final ticked = find.byIcon(CupertinoIcons.checkmark_square_fill);
-    final unticked = find.byIcon(CupertinoIcons.square);
+    // The Sub Control box alone: the MC box beside it has the same icons.
+    Finder subControlIcon(IconData icon) => find.descendant(
+      of: find.ancestor(
+        of: find.text('Sub Control'),
+        matching: find.byType(InsetRow),
+      ),
+      matching: find.byIcon(icon),
+    );
+    final ticked = subControlIcon(CupertinoIcons.checkmark_square_fill);
+    final unticked = subControlIcon(CupertinoIcons.square);
 
     /// Types [code] into the dialog behind "Tambah sub sampel lain".
     Future<void> addOwn(WidgetTester tester, String code) async {

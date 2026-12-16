@@ -32,7 +32,7 @@ function isAssay(key: string): boolean {
 }
 
 /** Assays to three places or more, as stored; counts as whole numbers; times on the lab's clock. */
-function formatValue(key: string, value: number | string | null): string {
+function formatValue(key: string, value: number | string | boolean | null): string {
   if (value === null || value === "") return "—";
   if (key === "measurementFinished") return formatWitaDateTime(String(value)) ?? String(value);
   if (typeof value === "number" && isAssay(key)) return formatAssayValue(value, 3);

@@ -73,7 +73,7 @@ export function useResultsEntry(records: LabRecordListItemDTO[], onDone: (change
   const invalid = useMemo(
     () =>
       records.flatMap((record, rowIndex) =>
-        values[record.id] ? rowProblems(values[record.id]).map((problem) => ({ ...problem, rowIndex })) : []
+        values[record.id] ? rowProblems(values[record.id], record).map((problem) => ({ ...problem, rowIndex })) : []
       ),
     [records, values]
   );

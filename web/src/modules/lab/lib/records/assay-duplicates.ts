@@ -1,4 +1,5 @@
 import { ASSAY_FIELDS, MAX_ASSAY_DECIMALS } from "@/modules/lab/lib/records/assay";
+import { readBelowLimit } from "@/modules/lab/lib/records/below-limit";
 
 /**
  * Results that read exactly like another sample's.
@@ -25,7 +26,8 @@ type AssayValues = Partial<Record<string, number | string | null | undefined>>;
 /** How a value is stored: to ten decimals, as the DECIMAL(14,10) columns hold it. */
 export function assayValue(value: number | string | null | undefined): number | null {
   if (value === null || value === undefined || value === "") return null;
-  const number = typeof value === "number" ? value : Number(value);
+  // "<0.01" is compared by its figure, as it is stored.
+  const number = typeof value === "string" ? (readBelowLimit(value) ?? Number(value)) : Number(value);
   return Number.isFinite(number) ? Number(number.toFixed(MAX_ASSAY_DECIMALS)) : null;
 }
 

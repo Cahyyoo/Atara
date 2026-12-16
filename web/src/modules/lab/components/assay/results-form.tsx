@@ -7,7 +7,7 @@ import { AssayInput, InstrumentInput, RemarksInput } from "@/modules/lab/compone
 import {
   cellId,
   isRowDirty,
-  numberProblem,
+  cellProblem,
   type CellField,
   type CellProblem,
   type InstrumentColumn,
@@ -17,6 +17,7 @@ import {
 import { rowName } from "@/modules/lab/components/assay/entry-rows";
 import { inSelection } from "@/core/hooks/use-grid-selection";
 import type { AssayFieldSpec } from "@/modules/lab/lib/records/assay";
+import { BLANK_NI_MAX } from "@/modules/lab/lib/records/below-limit";
 import { cn } from "@/core/lib/utils";
 import type { LabRecordListItemDTO } from "@/modules/lab/types";
 import { IoCheckmarkCircle } from "react-icons/io5";
@@ -71,6 +72,7 @@ export function ResultsForm({
       notNumber: () => t("cell.notNumber"),
       outOfRange: (max) => t("cell.outOfRange", { max }),
       tooManyDecimals: () => t("cell.tooManyDecimals"),
+      blankNi: () => t("cell.blankNi", { max: BLANK_NI_MAX }),
     }),
     [t]
   );
@@ -125,7 +127,7 @@ export function ResultsForm({
             */}
             <div className="grid grid-cols-2 gap-x-3 gap-y-2 sm:grid-cols-3 lg:grid-cols-6">
               {columns.map((field, col) => {
-                const problem = numberProblem(row[field.key], field.max);
+                const problem = cellProblem(row[field.key], field, record);
                 return (
                   <div key={field.key} className="flex flex-col gap-1">
                     <Label htmlFor={cellId(rowIndex, field.key)} className="text-xs font-normal text-muted-foreground">

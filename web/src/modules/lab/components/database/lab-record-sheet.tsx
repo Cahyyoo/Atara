@@ -11,7 +11,8 @@ import {
   DialogTitle,
 } from "@/core/components/ui/dialog";
 import { StatusBadge } from "@/modules/lab/components/samples/status-badge";
-import { ASSAY_FIELDS, INSTRUMENT_FIELDS, formatAssayValue } from "@/modules/lab/lib/records/assay";
+import { ASSAY_FIELDS, INSTRUMENT_FIELDS } from "@/modules/lab/lib/records/assay";
+import { formatMarkedAssay } from "@/modules/lab/lib/records/below-limit";
 import { formatWitaDateTime } from "@/core/lib/wita-time";
 import { stageLabel } from "@/modules/lab/lib/stages/stages";
 import { cn } from "@/core/lib/utils";
@@ -105,7 +106,7 @@ export function LabRecordSheet({
                             value === null ? "text-muted-foreground" : "font-medium"
                           )}
                         >
-                          {value === null ? "—" : formatAssayValue(value, 0)}
+                          {value === null ? "—" : formatMarkedAssay(value, record.belowLimit?.includes(field.key) ?? false, 0)}
                         </dd>
                       </div>
                     );

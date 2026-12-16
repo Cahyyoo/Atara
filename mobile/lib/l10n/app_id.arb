@@ -414,6 +414,8 @@
   },
   "sampleIdUnchanged": "Belum ada yang diubah.",
   "subControl": "Sub Control",
+  "mcCheck": "MC",
+  "mcCheckHelp": "Timbang kadar air sampel ini",
   "subSamplesHelp": "Sub sampel lain hanya berlaku untuk sampel ini.",
   "subSamplesAdd": "Tambah sub sampel lain",
   "subSamplesAddHint": "Kode sub sampel",

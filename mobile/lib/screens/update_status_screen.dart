@@ -480,6 +480,8 @@ class _UpdateStatusScreenState extends ConsumerState<UpdateStatusScreen> {
   /// on the server's answer, since the weighing is read and saved there.
   bool _showsMoisture(SampleModel sample, List<StageModel>? stages) =>
       !sample.isFromCache &&
+      // Unticked on the identity form: this sample is not weighed.
+      sample.identity?.needsMc != false &&
       stages != null &&
       hasReachedStage(stages, sample.currentStage, wetPrepStageKey);
 

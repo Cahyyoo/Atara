@@ -160,6 +160,35 @@ describe("typing results for the ticked samples", () => {
     expect(document.activeElement).toBe(ni);
   });
 
+  it("takes a result below the detection limit, and sends it with its <", async () => {
+    const user = userEvent.setup({ delay: null });
+    show(vi.fn(), [record(1, { co: 0.01, belowLimit: ["co"] }), record(2)]);
+
+    expect(cell("NKL-2026-00001", "Co").value).toBe("<0.01");
+    const ni = cell("NKL-2026-00001", "Ni");
+    await user.type(ni, "<0,02");
+    expect(ni.getAttribute("aria-invalid")).not.toBe("true");
+    await user.keyboard("{Control>}s{/Control}");
+
+    await waitFor(() => expect(saves).toHaveLength(1));
+    expect(saves[0].records[0]).toMatchObject({ id: "r1", ni: "<0.02", co: "<0.01" });
+  });
+
+  it("will not save a BLANK whose Ni is over 0.5", async () => {
+    const user = userEvent.setup({ delay: null });
+    show(vi.fn(), [record(1, { sampleIdent: "MOL/LIM/BLANK/1" }), record(2)]);
+
+    const ni = cell("NKL-2026-00001", "Ni");
+    await user.type(ni, "0,6");
+    expect(ni.getAttribute("aria-invalid")).toBe("true");
+    await user.click(screen.getByRole("button", { name: /Save 1 row/ }));
+    expect(saves).toHaveLength(0);
+
+    await user.clear(ni);
+    await user.type(ni, "0.5");
+    expect(ni.getAttribute("aria-invalid")).not.toBe("true");
+  });
+
   it("moves down with Enter, up with Shift+Enter, and undoes a cell with Esc", async () => {
     const user = userEvent.setup({ delay: null });
     show();

@@ -16,11 +16,18 @@ import { TableSkeleton } from "@/core/components/ui/table-skeleton";
 import {
   ASSAY_FIELDS,
   INSTRUMENT_FIELDS,
-  MAX_ASSAY_DECIMALS,
   type AssayField,
   type AssayFieldSpec,
   type InstrumentField,
 } from "@/modules/lab/lib/records/assay";
+import { BLANK_NI_MAX, markBelow } from "@/modules/lab/lib/records/below-limit";
+import {
+  cellProblem,
+  normaliseNumber,
+  numberProblem,
+  rowProblems,
+  type CellProblem,
+} from "@/modules/lab/components/assay/cell-problems";
 import { toWitaInputValue } from "@/core/lib/wita-time";
 import { cn } from "@/core/lib/utils";
 import type { LabRecordListItemDTO } from "@/modules/lab/types";
@@ -38,7 +45,9 @@ export function toRowValues(record: LabRecordListItemDTO): RowValues {
   const values = {} as RowValues;
   for (const field of ASSAY_FIELDS) {
     const value = record[field.key];
-    values[field.key] = value === null ? "" : String(value);
+    // A result read below the detection limit shows its "<".
+    values[field.key] =
+      value === null ? "" : record.belowLimit?.includes(field.key) ? markBelow(value) : String(value);
   }
   for (const field of INSTRUMENT_FIELDS) {
     const value = record[field.key];
@@ -62,37 +71,8 @@ export function isRowDirty(original: RowValues, current: RowValues): boolean {
   return ALL_CELL_FIELDS.some((field) => original[field] !== current[field]);
 }
 
-/**
- * A typed number, as the server wants it.
- *
- * Commas are accepted as the decimal mark: it is what an Indonesian keyboard
- * and an Indonesian spreadsheet produce, and the old number box turned
- * "1,86" into an empty value that then saved as no result at all.
- */
-export function normaliseNumber(raw: string): string {
-  return raw.trim().replace(",", ".");
-}
-
-export type CellProblem = "notNumber" | "outOfRange" | "tooManyDecimals";
-
-/** What is wrong with a typed value, or null. Empty is fine: it means "no result". */
-export function numberProblem(raw: string, max: number): CellProblem | null {
-  const value = normaliseNumber(raw);
-  if (value === "") return null;
-  if (!/^\d+(\.\d+)?$/.test(value)) return "notNumber";
-  // The column holds ten decimals; an eleventh would be rounded away silently.
-  if ((value.split(".")[1]?.length ?? 0) > MAX_ASSAY_DECIMALS) return "tooManyDecimals";
-  if (Number(value) > max) return "outOfRange";
-  return null;
-}
-
-/** Every invalid cell in a row, in column order. */
-export function rowProblems(row: RowValues): { field: AssayField; problem: CellProblem }[] {
-  return ASSAY_FIELDS.flatMap((field) => {
-    const problem = numberProblem(row[field.key], field.max);
-    return problem ? [{ field: field.key, problem }] : [];
-  });
-}
+// The rules for a typed cell live apart; the grid's importers still find them here.
+export { cellProblem, normaliseNumber, numberProblem, rowProblems, type CellProblem };
 
 export function cellId(rowIndex: number, field: CellField): string {
   return `cell-${rowIndex}-${field}`;
@@ -180,7 +160,7 @@ const ResultRow = memo(function ResultRow({
         </div>
       </TableCell>
       {columns.map((field, col) => {
-        const problem = numberProblem(row[field.key], field.max);
+        const problem = cellProblem(row[field.key], field, record);
         return (
           <TableCell key={field.key} className="p-1">
             <AssayInput
@@ -280,6 +260,7 @@ export function ResultsGrid({
       notNumber: () => t("cell.notNumber"),
       outOfRange: (max) => t("cell.outOfRange", { max }),
       tooManyDecimals: () => t("cell.tooManyDecimals"),
+      blankNi: () => t("cell.blankNi", { max: BLANK_NI_MAX }),
     }),
     [t]
   );

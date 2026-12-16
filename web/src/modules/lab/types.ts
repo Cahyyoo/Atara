@@ -61,6 +61,8 @@ export interface LabRecordDTO {
   co2: number | null;
   zn: number | null;
   sum: number | null;
+  /** The assay keys read below the detection limit: shown "<0.01". */
+  belowLimit: string[];
   measurementMethod: string | null;
   solutionId: string | null;
   measurementFinished: string | null;
@@ -70,6 +72,8 @@ export interface LabRecordDTO {
   wp: number | null;
   w0: number | null;
   wd: number | null;
+  /** Whether the preparator weighs this sample's moisture content. */
+  needsMc: boolean;
   placeId: string | null;
   rockTypeId: string | null;
   nonProdId: string | null;
@@ -90,7 +94,7 @@ export interface LabRecordAuditDTO {
   id: string;
   changedAt: string;
   changedBy: { id: string; name: string; email: string };
-  changes: Record<string, { from: number | string | null; to: number | string | null }>;
+  changes: Record<string, { from: number | string | boolean | null; to: number | string | boolean | null }>;
   reason: string | null;
   /** Set when the change was to one of the sample's sub-samples. */
   subCode?: string | null;
@@ -103,7 +107,7 @@ export interface RecordHistoryEntry {
   changedBy: string;
   reason: string | null;
   /** Master options already read back as their codes. */
-  changes: Record<string, { from: number | string | null; to: number | string | null }>;
+  changes: Record<string, { from: number | string | boolean | null; to: number | string | boolean | null }>;
   record: {
     id: string;
     labCode: string | null;
@@ -182,7 +186,7 @@ export interface ImportPreviewRow {
   sampleCode?: string;
   /** "create": a sub-sample of a matched record, made when the import is applied. */
   status: "update" | "create" | "unchanged" | "unknown" | "invalid";
-  changes: Record<string, { from: number | string | null; to: number | string | null }>;
+  changes: Record<string, { from: number | string | boolean | null; to: number | string | boolean | null }>;
   /** On a new sub-sample, its code: "-20". */
   subCode?: string;
   /** A reading of a reference sample, checking the XRF: it has no sample to match. */

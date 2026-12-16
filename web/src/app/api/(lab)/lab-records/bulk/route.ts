@@ -19,6 +19,7 @@ import { DUPLICATE_BLOCKED_CODE, DUPLICATE_REFUSAL } from "@/modules/lab/lib/rec
 import { TITLE_REFUSAL, bargingTitleIds } from "@/modules/lab/lib/records/barging-rules";
 import { assignLabCodes } from "@/modules/lab/lib/samples/lab-code-assign";
 import { advanceToAnalysis, touchesAssay } from "@/modules/lab/lib/stages/stage-auto";
+import { BLANK_NI_CODE, BLANK_NI_REFUSAL, blankNiTooHigh, splitMarks } from "@/modules/lab/lib/records/below-limit";
 import type { BulkDuplicate } from "@/modules/lab/types";
 
 type UpdateValues = Record<string, unknown>;
@@ -27,8 +28,8 @@ function touchesIdentity(values: UpdateValues): boolean {
   return IDENTITY_FIELDS.some((field) => values[field] !== undefined);
 }
 
-const valueSelect = { ...labRecordValueSelect, labCode: true, parentId: true } satisfies Prisma.LabRecordSelect;
-type Existing = LabRecordValues & { labCode: string | null; parentId: string | null };
+const valueSelect = { ...labRecordValueSelect, labCode: true, parentId: true, controlIdent: true } satisfies Prisma.LabRecordSelect;
+type Existing = LabRecordValues & { labCode: string | null; parentId: string | null; controlIdent: string | null };
 
 /** A row of the request, its record (if it exists yet) and the values to write. */
 interface Planned {
@@ -60,6 +61,15 @@ async function refuseDuplicates(planned: Planned[]) {
     samples,
   }));
   throw new ApiError(DUPLICATE_REFUSAL, 409, DUPLICATE_BLOCKED_CODE, { duplicates } satisfies { duplicates: BulkDuplicate[] });
+}
+
+/** A BLANK reading more than 0.5 Ni was contaminated: nothing saves it. */
+function refuseBlankNi(planned: Planned[], parentIdents: Map<string, string | null>) {
+  const ids = planned.flatMap((entry) => {
+    const record = entry.record ?? { sampleIdent: parentIdents.get(entry.sub!.parentId) ?? null };
+    return blankNiTooHigh(record, entry.values.ni) ? [entry.record?.id ?? null] : [];
+  });
+  if (ids.length > 0) throw new ApiError(BLANK_NI_REFUSAL, 422, BLANK_NI_CODE, { ids });
 }
 
 export const PATCH = route({ capability: "enterResults" }, async ({ request, session }) => {
@@ -107,7 +117,7 @@ export const PATCH = route({ capability: "enterResults" }, async ({ request, ses
   const parents = parentIds.length
     ? await prisma.labRecord.findMany({
         where: { id: { in: parentIds }, parentId: null, ...ACTIVE_SAMPLE_RELATION },
-        select: { id: true },
+        select: { id: true, sampleIdent: true },
     })
     : [];
   if (parents.length !== parentIds.length) {
@@ -151,6 +161,7 @@ export const PATCH = route({ capability: "enterResults" }, async ({ request, ses
       touchesAssay(diffLabRecord(entry.record, entry.values as Parameters<typeof diffLabRecord>[1]))
   );
   if (onTitle) throw new ApiError(TITLE_REFUSAL, 422);
+  refuseBlankNi(planned, new Map(parents.map((parent) => [parent.id, parent.sampleIdent])));
 
   // Replacing a result that is already there is a decision, not a side
   // effect of a paste: it needs the request to say so. Asked twice: here, so
@@ -179,7 +190,9 @@ export const PATCH = route({ capability: "enterResults" }, async ({ request, ses
     entries.flatMap((entry) => {
       if (!entry.record) return [];
       const changes = diffLabRecord(entry.record, entry.values as Parameters<typeof diffLabRecord>[1]);
-      return Object.keys(changes).length === 0 ? [] : [{ id: entry.record.id, values: entry.values, changes }];
+      return Object.keys(changes).length === 0
+        ? []
+        : [{ id: entry.record.id, record: entry.record, values: entry.values, changes }];
     });
 
   // A reported sample's results are final. Asked twice as well, for the same reason.
@@ -242,7 +255,7 @@ export const PATCH = route({ capability: "enterResults" }, async ({ request, ses
           if (Object.keys(changes).length === 0) continue;
           await tx.labRecord.update({
             where: { id: sub.id },
-            data: { ...(entry.values as Prisma.LabRecordUncheckedUpdateInput), updatedById: session.userId },
+            data: { ...(splitMarks(entry.values, subNow) as Prisma.LabRecordUncheckedUpdateInput), updatedById: session.userId },
           });
           await tx.labRecordAudit.create({
             data: {
@@ -258,7 +271,11 @@ export const PATCH = route({ capability: "enterResults" }, async ({ request, ses
         for (const entry of changed) {
           await tx.labRecord.update({
             where: { id: entry.id },
-            data: { ...(entry.values as Prisma.LabRecordUncheckedUpdateInput), updatedById: session.userId },
+            data: {
+              // "<0.01" is written as 0.01, with its "<" kept in belowLimit.
+              ...(splitMarks(entry.values, entry.record) as Prisma.LabRecordUncheckedUpdateInput),
+              updatedById: session.userId,
+            },
           });
         }
         if (changed.length > 0) {

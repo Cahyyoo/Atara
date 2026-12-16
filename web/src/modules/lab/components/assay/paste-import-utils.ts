@@ -12,6 +12,6 @@ export const STATUS_ORDER: Record<ImportPreviewRow["status"], number> = {
   unchanged: 4,
 };
 
-export function formatValue(value: number | string | null): string {
+export function formatValue(value: number | string | boolean | null): string {
   return value === null || value === "" ? "—" : String(value);
 }

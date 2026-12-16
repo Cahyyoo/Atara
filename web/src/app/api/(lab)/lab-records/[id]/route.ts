@@ -22,6 +22,7 @@ import { TITLE_REFUSAL, bargingTitleIds } from "@/modules/lab/lib/records/bargin
 import { assignLabCodes } from "@/modules/lab/lib/samples/lab-code-assign";
 import { advanceToAnalysis, touchesAssay } from "@/modules/lab/lib/stages/stage-auto";
 import { enqueueOdooSync } from "@/modules/lab/lib/odoo/odoo-queue";
+import { BLANK_NI_CODE, BLANK_NI_REFUSAL, blankNiTooHigh, splitMarks } from "@/modules/lab/lib/records/below-limit";
 
 export const PATCH = route<{ id: string }>({ capability: "editDatabase" }, async ({ request, session, params }) => {
   const { id } = params;
@@ -61,6 +62,9 @@ export const PATCH = route<{ id: string }>({ capability: "editDatabase" }, async
       if (holder) throw new ApiError(identTakenMessage(sampleIdent, holder), 409);
     }
     const payload = sampleIdent === undefined ? data : { ...data, sampleIdent };
+    // A BLANK reading more than 0.5 Ni was contaminated: nothing saves it.
+    const identity = { controlIdent: existing.controlIdent, sampleIdent: sampleIdent ?? existing.sampleIdent };
+    if (blankNiTooHigh(identity, payload.ni)) throw new ApiError(BLANK_NI_REFUSAL, 422, BLANK_NI_CODE);
 
     const changes = diffLabRecord(existing, payload);
     const hasChanges = Object.keys(changes).length > 0;
@@ -83,9 +87,11 @@ export const PATCH = route<{ id: string }>({ capability: "editDatabase" }, async
       }
     }
 
+    // "<0.01" is written as 0.01, with its "<" kept in belowLimit.
+    const written = splitMarks(payload, existing) as Prisma.LabRecordUncheckedUpdateInput;
     const updated = await tx.labRecord.update({
       where: { id },
-      data: hasChanges ? { ...payload, updatedById: session.userId } : payload,
+      data: hasChanges ? { ...written, updatedById: session.userId } : written,
     });
 
     if (hasChanges) {

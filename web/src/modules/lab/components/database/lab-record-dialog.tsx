@@ -15,6 +15,7 @@ import {
   DialogTitle,
 } from "@/core/components/ui/dialog";
 import { ASSAY_FIELDS, INSTRUMENT_FIELDS, type AssayField, type InstrumentField } from "@/modules/lab/lib/records/assay";
+import { markBelow } from "@/modules/lab/lib/records/below-limit";
 import { isFinalized, isResultsLocked } from "@/modules/lab/lib/stages/stages";
 import { parseWitaInput, toWitaInputValue } from "@/core/lib/wita-time";
 import { moistureContent } from "@/modules/lab/lib/records/mc";
@@ -39,7 +40,9 @@ const WEIGHTS = ["wp", "w0", "wd"] as const;
 function toInputs(record: LabRecordListItemDTO): AssayInputs {
   return ASSAY_FIELDS.reduce((accumulator, field) => {
     const value = record[field.key];
-    accumulator[field.key] = value === null ? "" : String(value);
+    // Below the detection limit it reads, and saves back, as "<0.01".
+    accumulator[field.key] =
+      value === null ? "" : record.belowLimit?.includes(field.key) ? markBelow(value) : String(value);
     return accumulator;
   }, {} as AssayInputs);
 }
@@ -150,7 +153,7 @@ function LabRecordForm({ record, canAddOption, onClose, onSaved }: LabRecordForm
       }
       for (const field of locked ? [] : ASSAY_FIELDS) {
         const raw = values[field.key].trim();
-        payload[field.key] = raw === "" ? null : Number(raw);
+        payload[field.key] = raw === "" ? null : raw.startsWith("<") ? raw : Number(raw);
       }
 
       const response = await fetch(withBasePath(`/api/lab-records/${record.id}`), {
@@ -277,10 +280,8 @@ function LabRecordForm({ record, canAddOption, onClose, onSaved }: LabRecordForm
                 <Label htmlFor={`assay-${field.key}`}>{field.label}</Label>
                 <Input
                   id={`assay-${field.key}`}
-                  type="number"
-                  step="0.001"
-                  min={0}
-                  max={field.max}
+                  // Text, not a number box: "<0.01" is a result too.
+                  inputMode="decimal"
                   placeholder="—"
                   disabled={locked}
                   value={values[field.key]}

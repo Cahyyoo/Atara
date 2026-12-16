@@ -876,6 +876,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get subControl => 'Sub Control';
 
   @override
+  String get mcCheck => 'MC';
+
+  @override
+  String get mcCheckHelp => 'Weigh this sample\'s moisture content';
+
+  @override
   String get subSamplesHelp => 'Other sub-samples are for this sample only.';
 
   @override

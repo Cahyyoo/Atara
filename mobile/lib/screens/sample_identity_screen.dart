@@ -94,6 +94,10 @@ class _SampleIdentityScreenState extends ConsumerState<SampleIdentityScreen> {
   /// "Sub Control": every sub-sample on the lab admin's list, or none of them.
   bool _subControl = false;
 
+  /// "MC": whether the sample's moisture content is weighed. Ticked unless
+  /// someone unticked it before.
+  bool _needsMc = true;
+
   /// The sub-samples typed for this sample alone, never added to the list.
   final Set<String> _ownSubs = {};
 
@@ -151,6 +155,7 @@ class _SampleIdentityScreenState extends ConsumerState<SampleIdentityScreen> {
       final identity = snapshot.identity;
       _initial = identity;
       _initialIdent = snapshot.sampleIdent;
+      _needsMc = identity.needsMc;
       _existingSubs = snapshot.subs;
       // The lab admin may have changed the lists since they were fetched.
       ref.invalidate(masterOptionsProvider);
@@ -223,6 +228,7 @@ class _SampleIdentityScreenState extends ConsumerState<SampleIdentityScreen> {
       sequenceNo: sequence.isEmpty ? null : sequence,
       sampleNo: _numberOf(_NumberField.sampleNo),
       sackCount: _numberOf(_NumberField.sackCount),
+      needsMc: _needsMc,
     );
   }
 
@@ -249,6 +255,7 @@ class _SampleIdentityScreenState extends ConsumerState<SampleIdentityScreen> {
     if (_newSubs.isNotEmpty) return true;
     final current = _current;
     if (current == null || _initial == null) return _initial != null;
+    if (current.needsMc != _initial!.needsMc) return true;
     final a = current.toPayload();
     final b = _initial!.toPayload();
     return a.keys.any((key) => a[key] != b[key]);
@@ -322,6 +329,11 @@ class _SampleIdentityScreenState extends ConsumerState<SampleIdentityScreen> {
       _saveError = null;
       _subControl = !_subControl;
     });
+  }
+
+  void _toggleNeedsMc() {
+    _needsMc = !_needsMc;
+    _changed();
   }
 
   /// A sub-sample that is not on the list, for this sample alone.
@@ -514,6 +526,21 @@ class _SampleIdentityScreenState extends ConsumerState<SampleIdentityScreen> {
         InsetSection(
           footer: l10n.subSamplesHelp,
           children: [
+            Semantics(
+              checked: _needsMc,
+              child: InsetRow(
+                title: l10n.mcCheck,
+                subtitle: l10n.mcCheckHelp,
+                leading: Icon(
+                  _needsMc
+                      ? CupertinoIcons.checkmark_square_fill
+                      : CupertinoIcons.square,
+                  size: 22,
+                  color: _needsMc ? palette.accent : palette.tertiaryLabel,
+                ),
+                onTap: _toggleNeedsMc,
+              ),
+            ),
             if (!_isBarging && listedSubs.isNotEmpty)
               Semantics(
                 checked: allThere || _subControl,

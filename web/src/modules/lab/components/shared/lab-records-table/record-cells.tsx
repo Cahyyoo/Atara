@@ -80,7 +80,7 @@ export function RecordCells({
           key={key}
           className={cn("overflow-hidden text-right tabular-nums", value === null && "text-muted-foreground/60")}
         >
-          {formatAssay(value)}
+          {formatAssay(value, record.belowLimit?.includes(assay.key))}
         </TableCell>
       );
     }

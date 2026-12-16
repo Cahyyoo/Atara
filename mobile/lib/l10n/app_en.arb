@@ -374,6 +374,8 @@
   "sampleIdClash": "This Sample ID is already used by {sampleCode}.",
   "sampleIdUnchanged": "Nothing changed yet.",
   "subControl": "Sub Control",
+  "mcCheck": "MC",
+  "mcCheckHelp": "Weigh this sample's moisture content",
   "subSamplesHelp": "Other sub-samples are for this sample only.",
   "subSamplesAdd": "Add another sub-sample",
   "subSamplesAddHint": "Sub-sample code",

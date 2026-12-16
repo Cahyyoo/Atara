@@ -20,6 +20,10 @@ class SampleIdentity {
   final int? sampleNo;
   final int? sackCount;
 
+  /// Whether the preparator weighs this sample's moisture content (MC). Not
+  /// part of the Sample ID; ticked unless someone unticked it.
+  final bool needsMc;
+
   const SampleIdentity({
     required this.labRecordId,
     this.labCode,
@@ -32,6 +36,7 @@ class SampleIdentity {
     this.sequenceNo,
     this.sampleNo,
     this.sackCount,
+    this.needsMc = true,
   });
 
   /// Null unless this is a whole lab record.
@@ -69,6 +74,8 @@ class SampleIdentity {
           : null,
       sampleNo: number('sampleNo'),
       sackCount: number('sackCount'),
+      // A server from before the MC box sends nothing: every sample needed it.
+      needsMc: json['needsMc'] != false,
     );
   }
 
@@ -101,6 +108,7 @@ class SampleIdentity {
       'sequenceNo': sequenceNo,
       'sampleNo': sampleNo,
       'sackCount': sackCount,
+      'needsMc': needsMc,
     };
   }
 }

@@ -6,6 +6,7 @@ import {
   type InstrumentField,
 } from "@/modules/lab/lib/records/assay";
 import { parseWitaInput } from "@/core/lib/wita-time";
+import { markBelow, readBelowLimit } from "@/modules/lab/lib/records/below-limit";
 import type { Overwrite } from "@/modules/lab/lib/records/overwrite";
 import { duplicateGroups, type DuplicateGroup } from "@/modules/lab/lib/records/assay-duplicates";
 import type { BulkDuplicate, LabRecordListItemDTO } from "@/modules/lab/types";
@@ -26,7 +27,9 @@ export function toPayload(id: string, row: RowValues): Record<string, string | n
   const record: Record<string, string | number | null> = { id };
   for (const field of ASSAY_FIELDS) {
     const raw = normaliseNumber(row[field.key]);
-    record[field.key] = raw === "" ? null : Number(raw);
+    // "<0.01" goes as text; the server keeps the figure and the "<".
+    const below = raw.startsWith("<") ? readBelowLimit(raw) : null;
+    record[field.key] = raw === "" ? null : below !== null ? markBelow(below) : Number(raw);
   }
   for (const field of INSTRUMENT_FIELDS) {
     const raw = row[field.key].trim();

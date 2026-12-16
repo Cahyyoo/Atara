@@ -1610,6 +1610,18 @@ abstract class AppLocalizations {
   /// **'Sub Control'**
   String get subControl;
 
+  /// No description provided for @mcCheck.
+  ///
+  /// In id, this message translates to:
+  /// **'MC'**
+  String get mcCheck;
+
+  /// No description provided for @mcCheckHelp.
+  ///
+  /// In id, this message translates to:
+  /// **'Timbang kadar air sampel ini'**
+  String get mcCheckHelp;
+
   /// No description provided for @subSamplesHelp.
   ///
   /// In id, this message translates to:

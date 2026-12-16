@@ -3,6 +3,7 @@ import { toShiftDateInputValue } from "@/modules/lab/lib/stages/shift-date";
 import { parseDayInput } from "@/core/lib/wita-time";
 import { searchIdentForms } from "@/modules/lab/lib/samples/sample-ident";
 import { BARGING_MARKER_CODES, compareSubCodes } from "@/modules/lab/lib/samples/barging-subs";
+import { belowLimitKeys, withMarks } from "@/modules/lab/lib/records/below-limit";
 import type { LabRecordDTO } from "@/modules/lab/types";
 import type { IdentFilter, LabResultFilter } from "@/modules/lab/validation/records";
 
@@ -39,6 +40,7 @@ export function toLabRecordDTO(record: LabRecord): LabRecordDTO {
     co2: toNumber(record.co2),
     zn: toNumber(record.zn),
     sum: toNumber(record.sum),
+    belowLimit: belowLimitKeys(record),
     measurementMethod: record.measurementMethod,
     solutionId: record.solutionId,
     measurementFinished: record.measurementFinished?.toISOString() ?? null,
@@ -46,6 +48,7 @@ export function toLabRecordDTO(record: LabRecord): LabRecordDTO {
     wp: toNumber(record.wp),
     w0: toNumber(record.w0),
     wd: toNumber(record.wd),
+    needsMc: record.needsMc,
     placeId: record.placeId,
     rockTypeId: record.rockTypeId,
     nonProdId: record.nonProdId,
@@ -230,8 +233,8 @@ export function toLabRecordListItem(record: IncludedRecord, leadTimes?: Readonly
 }
 
 export interface LabRecordChange {
-  from: number | string | null;
-  to: number | string | null;
+  from: number | string | boolean | null;
+  to: number | string | boolean | null;
 }
 
 /**
@@ -259,6 +262,8 @@ export const labRecordValueSelect = {
   co2: true,
   zn: true,
   sum: true,
+  // The "<" beside a result: a diff compares "<0.01", not 0.01 (below-limit.ts).
+  belowLimit: true,
   measurementMethod: true,
   solutionId: true,
   measurementFinished: true,
@@ -292,18 +297,20 @@ export type LabRecordValues = Prisma.LabRecordGetPayload<{ select: typeof labRec
  * compare by identity, so two equal timestamps would otherwise look like a
  * change on every save and fill the audit trail with edits nobody made.
  */
-function comparable(value: unknown): number | string | null {
+function comparable(value: unknown): number | string | boolean | null {
   if (value == null) return null;
   if (value instanceof Prisma.Decimal) return Number(value);
   if (value instanceof Date) return value.toISOString();
-  return value as number | string;
+  return value as number | string | boolean;
 }
 
 export function diffLabRecord(
   existing: LabRecordValues,
-  update: Record<string, number | string | Date | null | undefined>
+  update: Record<string, number | string | boolean | Date | null | undefined>
 ): Record<string, LabRecordChange> {
-  const current = existing as unknown as Record<string, unknown>;
+  // A result read below the limit compares as "<0.01": adding or dropping the
+  // "<" is a change, logged as such.
+  const current = withMarks(existing) as unknown as Record<string, unknown>;
   const changes: Record<string, LabRecordChange> = {};
 
   for (const [key, value] of Object.entries(update)) {

@@ -21,7 +21,8 @@ import Link from "next/link";
 import { Fragment } from "react";
 import { bargingGroupOf, compareSubCodes } from "@/modules/lab/lib/samples/barging-subs";
 import { subSamplePath } from "@/modules/lab/lib/samples/sample-ident";
-import { ASSAY_FIELDS, formatAssayValue } from "@/modules/lab/lib/records/assay";
+import { ASSAY_FIELDS } from "@/modules/lab/lib/records/assay";
+import { belowLimitKeys, formatMarkedAssay } from "@/modules/lab/lib/records/below-limit";
 import { IoCalendarOutline, IoHourglassOutline, IoLayersOutline, IoPersonOutline } from "react-icons/io5";
 import { leadTimeHours, stageMoments } from "@/modules/lab/lib/records/mc";
 
@@ -272,7 +273,8 @@ export default async function SampleDetailPage({
                       const value = sub[key];
                       return (
                         <span key={key}>
-                          {field.shortLabel} {value === null ? "—" : formatAssayValue(Number(value), 3)}
+                          {field.shortLabel}{" "}
+                          {value === null ? "—" : formatMarkedAssay(Number(value), belowLimitKeys(sub).includes(key), 3)}
                         </span>
                       );
                     })}

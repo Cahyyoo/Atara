@@ -186,6 +186,9 @@ model LabRecord {
   zn    Decimal? @db.Decimal(14, 10)
   /// The instrument's own total, stored as reported rather than recomputed.
   sum   Decimal? @db.Decimal(14, 10)
+  /// The assay keys read below the detection limit ("<0.01"): the number is
+  /// kept in its column, this list remembers the "<" (below-limit.ts).
+  belowLimit Json? @map("below_limit")
 
   /// The field identity, chosen from master data and typed in. Nullable because
   /// a sample exists from the moment its barcode is generated, long before
@@ -221,7 +224,11 @@ model LabRecord {
   /// Which X-ray instrument read it ("S2 PUMA"). Entered with the results.
   xrayInstrument      String?   @map("xray_instrument")
 
-  /// The moisture-content weighing, entered by the Database role: the pan
+  /// Whether the preparator weighs this sample's moisture content; ticked
+  /// unless they untick it when entering the identity.
+  needsMc Boolean @default(true) @map("needs_mc")
+
+  /// The moisture-content weighing, entered by the preparator: the pan
   /// (Wp), pan with the wet sample (W0) and pan with the dried sample (Wd), in
   /// grams. MC = (W0 - Wd) * 100 / (W0 - Wp), computed rather than stored.
   wp Decimal? @map("mc_wp") @db.Decimal(10, 2)

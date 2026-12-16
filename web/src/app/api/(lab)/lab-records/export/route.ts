@@ -7,6 +7,7 @@ import { route } from "@/core/lib/http/api-route";
 import { labRecordExportGate } from "@/modules/lab/lib/gates";
 import { exportResponse, EXPORT_ROW_LIMIT } from "@/core/lib/sheets/export-response";
 import { ASSAY_FIELDS } from "@/modules/lab/lib/records/assay";
+import { markBelow } from "@/modules/lab/lib/records/below-limit";
 import { buildLabRecordWhere, labRecordInclude, toLabRecordDTO } from "@/modules/lab/lib/records/lab-record";
 import { formatWitaDateTime } from "@/core/lib/wita-time";
 import { loadStages } from "@/modules/lab/lib/stages/stages-cache";
@@ -42,6 +43,12 @@ const OPTION_COLUMNS = {
 /** A moment as the lab's wall clock, for a spreadsheet cell: Excel has no timezones. */
 function witaCell(at: Date): Date {
   return new Date(at.getTime() + 8 * 60 * 60 * 1000);
+}
+
+/** A cell as text shows it: a result read below the detection limit is "<0.01". */
+function marked(record: ReportRecord, key: string): ReportValue {
+  const value = record.cells[key] ?? null;
+  return typeof value === "number" && record.belowLimit?.includes(key) ? markBelow(value) : value;
 }
 
 /** Who entered each record's results: the latest change by an analyst's account. */
@@ -219,6 +226,7 @@ async function exportLabRecords(request: NextRequest) {
             shiftDate: record.shiftDate,
             sampleNo: record.sampleNo,
             label: record.sampleIdent ?? record.labCode ?? sample.sampleCode,
+            belowLimit: record.belowLimit,
             cells,
             visits,
           });
@@ -256,7 +264,7 @@ async function exportLabRecords(request: NextRequest) {
                   : number
                 : column.key === "preparator"
                   ? (analysts?.get(record.id) ?? null)
-                  : (record.cells[column.key] ?? null);
+                  : marked(record, column.key);
             return [column.key, value instanceof Date ? formatWitaDateTime(value) : value];
           })
         );
@@ -286,7 +294,8 @@ async function exportLabRecords(request: NextRequest) {
           for (const record of ordered) {
             const isSub = Boolean(record.parentId);
             if (!isSub) number += 1;
-            yield { ...(record.cells as SheetRow), rowNo: isSub ? null : number };
+            const marks = Object.fromEntries((record.belowLimit ?? []).map((key) => [key, marked(record, key)]));
+            yield { ...(record.cells as SheetRow), ...marks, rowNo: isSub ? null : number };
           }
         },
       });

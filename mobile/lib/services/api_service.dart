@@ -684,6 +684,7 @@ class ApiService {
         '/samples/${Uri.encodeComponent(sampleCode)}/identity',
         data: {
           ...identity.toPayload(),
+          'needsMc': identity.needsMc,
           if (subs.isNotEmpty) 'subs': subs,
           'dryRun': dryRun,
         },

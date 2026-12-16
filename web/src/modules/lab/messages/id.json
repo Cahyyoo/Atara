@@ -444,7 +444,8 @@
     "cell": {
       "notNumber": "Isi dengan angka, mis. 1,86",
       "outOfRange": "Nilai harus antara 0 dan {max}",
-      "tooManyDecimals": "Maksimal 10 angka di belakang koma"
+      "tooManyDecimals": "Maksimal 10 angka di belakang koma",
+      "blankNi": "Ni sampel BLANK tidak boleh lebih dari {max}"
     },
     "unsaved": {
       "title": "{count} baris belum disimpan",

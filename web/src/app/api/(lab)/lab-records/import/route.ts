@@ -27,6 +27,7 @@ import { enqueueOdooSync } from "@/modules/lab/lib/odoo/odoo-queue";
 import { isFinalized, isResultsLocked } from "@/modules/lab/lib/stages/stages";
 import { advanceToAnalysis, touchesAssay } from "@/modules/lab/lib/stages/stage-auto";
 import { ensureControlReading, loadControlReadings, type ControlReading } from "@/modules/lab/lib/records/control-readings-server";
+import { BLANK_NI_REFUSAL, blankNiTooHigh, splitMarks } from "@/modules/lab/lib/records/below-limit";
 
 type Values = Record<string, number | string | Date | null>;
 type DiffInput = Parameters<typeof diffLabRecord>[0];
@@ -174,6 +175,11 @@ export const POST = route({ capability: "enterResults" }, async ({ request, sess
       }
       raw[field.key] = cell.value;
     }
+
+    // A BLANK -- the XRF's blank reading, a BLANK sample or a sub of one --
+    // reading more than 0.5 Ni was contaminated: the row cannot be saved.
+    const blankOf = match.status === "unknown" ? { controlIdent: reading!.ident } : (target ?? {});
+    if (!badCell && blankNiTooHigh(blankOf, raw.ni)) badCell = { message: BLANK_NI_REFUSAL, field: "ni" };
 
     if (badCell) {
       preview.push({ line, labCode: key, sampleCode, status: "invalid", changes: {}, ...badCell });
@@ -329,7 +335,9 @@ export const POST = route({ capability: "enterResults" }, async ({ request, sess
             changes = diffLabRecord(record, entry.values);
             if (Object.keys(changes).length === 0) continue;
           }
-          await tx.labRecord.update({ where: { id }, data: { ...entry.values, updatedById: session.userId } });
+          // "<0.01" is written as 0.01, with its "<" kept in belowLimit.
+          const data = { ...splitMarks(entry.values, now), updatedById: session.userId };
+          await tx.labRecord.update({ where: { id }, data: data as Prisma.LabRecordUncheckedUpdateInput });
           audits.push({
             labRecordId: id,
             changedById: session.userId,

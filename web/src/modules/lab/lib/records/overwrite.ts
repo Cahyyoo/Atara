@@ -1,4 +1,5 @@
 import { ASSAY_FIELDS } from "@/modules/lab/lib/records/assay";
+import { withMarks } from "@/modules/lab/lib/records/below-limit";
 
 /**
  * Replacing an assay result that is already there.
@@ -69,9 +70,11 @@ export function findOverwrites(
   update: Record<string, unknown>
 ): Overwrite[] {
   const overwrites: Overwrite[] = [];
+  // "<0.01" stored and 0.01 pasted are different readings.
+  const marked = withMarks(current);
   for (const field of RESULT_KEYS) {
     if (update[field] === undefined) continue;
-    const from = plain(current[field]);
+    const from = plain(marked[field]);
     const to = plain(update[field]);
     if (from !== null && !same(from, to)) overwrites.push({ field, from, to });
   }

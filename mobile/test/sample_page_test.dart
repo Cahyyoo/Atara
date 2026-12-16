@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:atara/l10n/app_localizations.dart';
+import 'package:atara/models/sample_identity.dart';
 import 'package:atara/models/sample_model.dart';
 import 'package:atara/models/stage_model.dart';
 import 'package:atara/providers/my_work_provider.dart';
@@ -404,6 +405,32 @@ void main() {
       await pumpDetail(
         tester,
         served: sampleFixture(withStage: false),
+        stages: keyed,
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Kadar air (MC)'), findsNothing);
+    });
+
+    testWidgets('is not there when the MC box was unticked', (tester) async {
+      // Wide: the identity card's rows need the room in the test font.
+      tester.view.physicalSize = const Size(900 * 3, 2400 * 3);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      final served = sampleFixture();
+      await pumpDetail(
+        tester,
+        served: SampleModel(
+          id: served.id,
+          sampleCode: served.sampleCode,
+          sampleIdent: served.sampleIdent,
+          identity: const SampleIdentity(labRecordId: 'rec-1', needsMc: false),
+          status: served.status,
+          currentStage: served.currentStage,
+          createdByName: served.createdByName,
+          updatedAt: served.updatedAt,
+          logs: served.logs,
+        ),
         stages: keyed,
       );
       await tester.pumpAndSettle();
