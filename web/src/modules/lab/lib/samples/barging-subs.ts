@@ -59,6 +59,22 @@ export function isBargingTitle(record: { subs?: readonly { subCode: string | nul
   return record.subs?.some((sub) => BARGING_MARKER_CODES.includes(sub.subCode ?? "")) ?? false;
 }
 
+/**
+ * When a barging title counts as measured, having no time of its own: its
+ * first sub with one, DEFAULT then ORI then MC. For showing only -- the
+ * title itself still holds nothing.
+ */
+export function bargingMeasuredAt<T>(record: {
+  subs?: readonly { subCode: string | null; measurementFinished: T | null }[];
+}): T | null {
+  if (!isBargingTitle(record)) return null;
+  for (const code of BARGING_SUB_CODES) {
+    const at = record.subs!.find((sub) => sub.subCode === code)?.measurementFinished;
+    if (at != null) return at;
+  }
+  return null;
+}
+
 /** Sub-samples in the order they are listed: the nine as above, then the rest by code. */
 export function compareSubCodes(a: string | null, b: string | null): number {
   const place = (code: string | null) => {

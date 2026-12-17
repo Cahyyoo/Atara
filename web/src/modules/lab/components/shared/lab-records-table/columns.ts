@@ -7,6 +7,7 @@ import {
 import { formatMarkedAssay } from "@/modules/lab/lib/records/below-limit";
 import { formatWitaMinute } from "@/core/lib/wita-time";
 import { moistureContent } from "@/modules/lab/lib/records/mc";
+import { bargingMeasuredAt } from "@/modules/lab/lib/samples/barging-subs";
 import type { LabRecordListItemDTO } from "@/modules/lab/types";
 import { IDENT_DEFAULT, type LabRecordFilterValues } from "@/modules/lab/components/shared/lab-record-filters";
 import { cn } from "@/core/lib/utils";
@@ -84,7 +85,8 @@ export function formatInstrument(
   record: LabRecordListItemDTO,
   field: (typeof INSTRUMENT_FIELDS)[number]
 ): string {
-  const value = record[field.key];
+  // A barging title has no time of its own: it shows its subs'.
+  const value = field.key === "measurementFinished" ? (record.measurementFinished ?? bargingMeasuredAt(record)) : record[field.key];
   if (value == null || value === "") return "—";
   // On the lab's clock, like everywhere else this timestamp is shown — the
   // browser's own zone would read eight hours out and say nothing. To the

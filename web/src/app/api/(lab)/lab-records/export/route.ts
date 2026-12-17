@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { prisma } from "@/core/lib/prisma";
 import { listLabRecordsQuerySchema } from "@/modules/lab/validation/records";
 import { plainNumber } from "@/modules/lab/lib/samples/sample-ident";
+import { bargingMeasuredAt } from "@/modules/lab/lib/samples/barging-subs";
 import { handleApiError, ApiError, jsonSuccess } from "@/core/lib/http/api-response";
 import { route } from "@/core/lib/http/api-route";
 import { labRecordExportGate } from "@/modules/lab/lib/gates";
@@ -181,7 +182,10 @@ async function exportLabRecords(request: NextRequest) {
             measurementMethod: record.measurementMethod,
             xrayInstrument: record.xrayInstrument,
             solutionId: record.solutionId,
-            measurementFinished: formatWitaDateTime(record.measurementFinished),
+            // A barging title has no time of its own: it shows its subs', as the table does.
+            measurementFinished: formatWitaDateTime(
+              record.measurementFinished ?? (record.id === row.id ? bargingMeasuredAt(row) : null)
+            ),
             mcDate: wetAt ? (xlsx ? witaCell(wetAt) : formatWitaDateTime(wetAt)) : null,
             wp: record.wp,
             w0: record.w0,

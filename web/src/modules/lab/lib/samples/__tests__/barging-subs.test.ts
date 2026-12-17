@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   BARGING_SUB_CODES,
   bargingGroupOf,
+  bargingMeasuredAt,
   compareSubCodes,
   isBargingCodeOutOfRange,
   isBargingTitle,
@@ -32,6 +33,29 @@ describe("a barging sample's sub-samples", () => {
     // A sub called (1) may be any sample's: the ORI and MC ones tell a barging sample.
     expect(isBargingTitle({ subs: [{ subCode: "1" }, { subCode: "2" }] })).toBe(false);
     expect(isBargingTitle({})).toBe(false);
+  });
+});
+
+describe("when a barging title counts as measured", () => {
+  // The nine, each measured at the time given here (null: not yet).
+  const title = (times: Partial<Record<string, string>>) => ({
+    subs: BARGING_SUB_CODES.map((subCode) => ({ subCode, measurementFinished: times[subCode] ?? null })),
+  });
+
+  it("is its first default sub's time, then the next one's", () => {
+    expect(bargingMeasuredAt(title({ "1": "T1", "2": "T2", "ORI-1": "TO" }))).toBe("T1");
+    expect(bargingMeasuredAt(title({ "2": "T2", "3": "T3", "ORI-1": "TO" }))).toBe("T2");
+  });
+
+  it("falls back to ORI, then to MC", () => {
+    expect(bargingMeasuredAt(title({ "ORI-2": "TO", "MC-1": "TM" }))).toBe("TO");
+    expect(bargingMeasuredAt(title({ "MC-3": "TM" }))).toBe("TM");
+  });
+
+  it("is none when no sub is measured, or the sample is no barging one", () => {
+    expect(bargingMeasuredAt(title({}))).toBeNull();
+    expect(bargingMeasuredAt({ subs: [{ subCode: "1", measurementFinished: "T1" }] })).toBeNull();
+    expect(bargingMeasuredAt({})).toBeNull();
   });
 });
 
