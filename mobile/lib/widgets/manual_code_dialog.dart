@@ -1,6 +1,8 @@
 import 'package:flutter/cupertino.dart';
 
 import '../l10n/app_localizations.dart';
+import '../services/api_exception.dart';
+import '../services/api_service.dart';
 import '../services/sample_code.dart';
 import '../theme/app_theme.dart';
 
@@ -9,16 +11,29 @@ import '../theme/app_theme.dart';
 /// Returns the tidied code, or null if the preparator backed out. The caller does
 /// the same thing with it as the scanner does with a decoded QR: hand it to
 /// [UpdateStatusScreen] and let that screen say whether it exists.
-Future<String?> showManualCodeDialog(BuildContext context) {
+///
+/// A Lab Code (SPR.QLAB...) is taken too, read off the label: it is looked up
+/// here and its sample's barcode returned, so the caller only ever sees one.
+/// [findByLabCode] stands in for that look-up in tests.
+Future<String?> showManualCodeDialog(
+  BuildContext context, {
+  Future<String> Function(String labCode)? findByLabCode,
+}) {
   return showCupertinoDialog<String>(
     context: context,
     barrierDismissible: true,
-    builder: (context) => const _ManualCodeDialog(),
+    builder: (context) => _ManualCodeDialog(
+      findByLabCode: findByLabCode ??
+          (code) async =>
+              (await ApiService.instance.getSampleByCode(code)).sampleCode,
+    ),
   );
 }
 
 class _ManualCodeDialog extends StatefulWidget {
-  const _ManualCodeDialog();
+  const _ManualCodeDialog({required this.findByLabCode});
+
+  final Future<String> Function(String labCode) findByLabCode;
 
   /// What iOS makes an alert, and what CupertinoAlertDialog used internally.
   static const double _width = 270;
@@ -31,19 +46,43 @@ class _ManualCodeDialogState extends State<_ManualCodeDialog> {
   final _controller = TextEditingController();
   String? _error;
 
+  /// While a Lab Code is being looked up.
+  bool _finding = false;
+
   @override
   void dispose() {
     _controller.dispose();
     super.dispose();
   }
 
-  void _submit() {
+  Future<void> _submit() async {
+    if (_finding) return;
+    final l10n = AppLocalizations.of(context)!;
     final code = normaliseSampleCode(_controller.text);
     if (code.isEmpty) {
-      setState(() => _error = AppLocalizations.of(context)!.manualEntryRequired);
+      setState(() => _error = l10n.manualEntryRequired);
       return;
     }
-    Navigator.of(context).pop(code);
+    if (!isLabCode(code)) {
+      Navigator.of(context).pop(code);
+      return;
+    }
+
+    setState(() => _finding = true);
+    try {
+      final sampleCode = await widget.findByLabCode(code);
+      if (mounted) Navigator.of(context).pop(sampleCode);
+    } on ApiException catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _finding = false;
+        _error = error.isNotFound
+            ? l10n.manualEntryLabCodeNotFound(code)
+            : error.isOffline
+                ? l10n.manualEntryLabCodeOffline
+                : error.message;
+      });
+    }
   }
 
   @override
@@ -97,7 +136,7 @@ class _ManualCodeDialogState extends State<_ManualCodeDialog> {
                   onChanged: (_) {
                     if (_error != null) setState(() => _error = null);
                   },
-                  placeholder: 'SMPL-2026-00001',
+                  placeholder: 'SPR.QLAB.20261216.001',
                   placeholderStyle: AppText.body.copyWith(
                     color: palette.tertiaryLabel,
                     fontFamily: AppText.monoFamily,
@@ -153,11 +192,13 @@ class _ManualCodeDialogState extends State<_ManualCodeDialog> {
                 ),
                 Container(width: 0.5, color: palette.separator),
                 Expanded(
-                  child: _DialogAction(
-                    label: l10n.manualEntryContinue,
-                    isDefault: true,
-                    onPressed: _submit,
-                  ),
+                  child: _finding
+                      ? const Center(child: CupertinoActivityIndicator())
+                      : _DialogAction(
+                          label: l10n.manualEntryContinue,
+                          isDefault: true,
+                          onPressed: _submit,
+                        ),
                 ),
               ],
             ),

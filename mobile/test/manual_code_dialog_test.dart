@@ -2,6 +2,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:atara/l10n/app_localizations.dart';
+import 'package:atara/services/api_exception.dart';
 import 'package:atara/widgets/manual_code_dialog.dart';
 /// The dialog is identified by the field it exists to offer, not by its
 /// widget class -- that class changed once already when its backdrop blur was
@@ -16,7 +17,11 @@ class DialogHost {
 
 /// The dialog is the whole feature, and it only exists once it is opened — so
 /// it is opened here rather than trusted to a static check.
-Future<DialogHost> openDialog(WidgetTester tester, {Locale locale = const Locale('id')}) async {
+Future<DialogHost> openDialog(
+  WidgetTester tester, {
+  Locale locale = const Locale('id'),
+  Future<String> Function(String labCode)? findByLabCode,
+}) async {
   final host = DialogHost();
   var opened = false;
 
@@ -31,7 +36,10 @@ Future<DialogHost> openDialog(WidgetTester tester, {Locale locale = const Locale
             child: ElevatedButton(
               onPressed: () async {
                 opened = true;
-                host.result = await showManualCodeDialog(context);
+                host.result = await showManualCodeDialog(
+                  context,
+                  findByLabCode: findByLabCode,
+                );
                 host.closed = true;
               },
               child: const Text('open'),
@@ -53,7 +61,10 @@ void main() {
     await openDialog(tester);
 
     expect(find.text('Masukkan Kode Sampel'), findsOneWidget);
-    expect(find.text('Pakai ini kalau kamera bermasalah atau labelnya rusak.'), findsOneWidget);
+    expect(
+      find.text('Kode SPR.QLAB atau SMPL. Pakai ini kalau kamera bermasalah atau labelnya rusak.'),
+      findsOneWidget,
+    );
     expect(find.byType(CupertinoTextField), findsOneWidget);
   });
 
@@ -104,6 +115,76 @@ void main() {
     expect(host.closed, isTrue);
     // Typed and then thought better of it: nothing is opened.
     expect(host.result, isNull);
+  });
+
+  group('a Lab Code', () {
+    testWidgets('is looked up, and its sample\'s barcode returned', (tester) async {
+      final asked = <String>[];
+      final host = await openDialog(
+        tester,
+        findByLabCode: (code) async {
+          asked.add(code);
+          return 'SMPL-2026-00010';
+        },
+      );
+
+      await tester.enterText(find.byType(CupertinoTextField), ' spr.qlab.20261216.005 ');
+      await tester.tap(find.text('Lanjut'));
+      await tester.pumpAndSettle();
+
+      expect(asked, ['SPR.QLAB.20261216.005']);
+      expect(dialogOpen, findsNothing);
+      expect(host.result, 'SMPL-2026-00010');
+    });
+
+    testWidgets('that is not there is said so, and the dialog stays open', (tester) async {
+      final host = await openDialog(
+        tester,
+        findByLabCode: (code) async =>
+            throw const ApiException('Sample not found.', statusCode: 404, kind: ApiErrorKind.server),
+      );
+
+      await tester.enterText(find.byType(CupertinoTextField), 'SPR.QLAB.20261216.999');
+      await tester.tap(find.text('Lanjut'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Kode lab SPR.QLAB.20261216.999 tidak ditemukan.'), findsOneWidget);
+      expect(dialogOpen, findsOneWidget);
+      expect(host.closed, isFalse);
+    });
+
+    testWidgets('needs a connection to be looked up', (tester) async {
+      await openDialog(
+        tester,
+        findByLabCode: (code) async =>
+            throw const ApiException('No connection.', kind: ApiErrorKind.unreachable),
+      );
+
+      await tester.enterText(find.byType(CupertinoTextField), 'SPR.QLAB.20261216.005');
+      await tester.tap(find.text('Lanjut'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Mencari kode lab butuh koneksi internet.'), findsOneWidget);
+      expect(dialogOpen, findsOneWidget);
+    });
+
+    testWidgets('is not looked up when a barcode is typed', (tester) async {
+      var looked = false;
+      final host = await openDialog(
+        tester,
+        findByLabCode: (code) async {
+          looked = true;
+          return '';
+        },
+      );
+
+      await tester.enterText(find.byType(CupertinoTextField), 'SMPL-2026-10');
+      await tester.tap(find.text('Lanjut'));
+      await tester.pumpAndSettle();
+
+      expect(looked, isFalse);
+      expect(host.result, 'SMPL-2026-00010');
+    });
   });
 
   testWidgets('reads in English too', (tester) async {

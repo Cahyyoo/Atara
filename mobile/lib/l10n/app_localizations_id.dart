@@ -322,13 +322,22 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get manualEntryHelp =>
-      'Pakai ini kalau kamera bermasalah atau labelnya rusak.';
+      'Kode SPR.QLAB atau SMPL. Pakai ini kalau kamera bermasalah atau labelnya rusak.';
 
   @override
   String get manualEntryRequired => 'Kode sampel wajib diisi.';
 
   @override
   String get manualEntryContinue => 'Lanjut';
+
+  @override
+  String manualEntryLabCodeNotFound(Object code) {
+    return 'Kode lab $code tidak ditemukan.';
+  }
+
+  @override
+  String get manualEntryLabCodeOffline =>
+      'Mencari kode lab butuh koneksi internet.';
 
   @override
   String get offlineUnknownTitle => 'Sampel belum tersimpan di HP';

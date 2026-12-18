@@ -155,9 +155,16 @@
   },
   "manualEntry": "Ketik kode sampel",
   "manualEntryTitle": "Masukkan Kode Sampel",
-  "manualEntryHelp": "Pakai ini kalau kamera bermasalah atau labelnya rusak.",
+  "manualEntryHelp": "Kode SPR.QLAB atau SMPL. Pakai ini kalau kamera bermasalah atau labelnya rusak.",
   "manualEntryRequired": "Kode sampel wajib diisi.",
   "manualEntryContinue": "Lanjut",
+  "manualEntryLabCodeNotFound": "Kode lab {code} tidak ditemukan.",
+  "@manualEntryLabCodeNotFound": {
+    "placeholders": {
+      "code": {}
+    }
+  },
+  "manualEntryLabCodeOffline": "Mencari kode lab butuh koneksi internet.",
   "offlineUnknownTitle": "Sampel belum tersimpan di HP",
   "offlineUnknownBody": "Tidak ada sinyal, jadi tahap saat ini tidak diketahui. Anda tetap bisa mencatat tahapnya — server akan memeriksa urutannya saat terkirim.",
   "cachedNotice": "Data tersimpan di HP; tahapnya mungkin sudah berubah di server.",

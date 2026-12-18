@@ -323,13 +323,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get manualEntryHelp =>
-      'Use this when the camera is unavailable or the label is damaged.';
+      'An SPR.QLAB or SMPL code. Use this when the camera is unavailable or the label is damaged.';
 
   @override
   String get manualEntryRequired => 'A sample code is required.';
 
   @override
   String get manualEntryContinue => 'Continue';
+
+  @override
+  String manualEntryLabCodeNotFound(Object code) {
+    return 'Lab code $code was not found.';
+  }
+
+  @override
+  String get manualEntryLabCodeOffline =>
+      'Looking up a lab code needs an internet connection.';
 
   @override
   String get offlineUnknownTitle => 'This sample is not stored on the phone';

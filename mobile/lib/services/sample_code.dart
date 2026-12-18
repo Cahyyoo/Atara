@@ -37,3 +37,8 @@ String normaliseSampleCode(String input) {
   // recognise would turn a typo into a different sample's code.
   return compact;
 }
+
+/// Whether a tidied code is a Lab Code (SPR.QLAB.20261216.005) rather than a
+/// barcode. The phone cannot open a sample by it: it is looked up first, and
+/// the barcode it belongs to is what everything after works with.
+bool isLabCode(String code) => code.startsWith('SPR.QLAB.');

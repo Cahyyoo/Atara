@@ -62,4 +62,12 @@ void main() {
       expect(normaliseSampleCode('what is this'), 'WHATISTHIS');
     });
   });
+
+  group('isLabCode', () {
+    test('tells a Lab Code, once tidied, from a barcode', () {
+      expect(isLabCode(normaliseSampleCode(' spr.qlab.20261216.005 ')), isTrue);
+      expect(isLabCode(normaliseSampleCode('smpl-2026-31')), isFalse);
+      expect(isLabCode('SPR.QLAB'), isFalse);
+    });
+  });
 }

@@ -641,7 +641,7 @@ abstract class AppLocalizations {
   /// No description provided for @manualEntryHelp.
   ///
   /// In id, this message translates to:
-  /// **'Pakai ini kalau kamera bermasalah atau labelnya rusak.'**
+  /// **'Kode SPR.QLAB atau SMPL. Pakai ini kalau kamera bermasalah atau labelnya rusak.'**
   String get manualEntryHelp;
 
   /// No description provided for @manualEntryRequired.
@@ -655,6 +655,18 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'Lanjut'**
   String get manualEntryContinue;
+
+  /// No description provided for @manualEntryLabCodeNotFound.
+  ///
+  /// In id, this message translates to:
+  /// **'Kode lab {code} tidak ditemukan.'**
+  String manualEntryLabCodeNotFound(Object code);
+
+  /// No description provided for @manualEntryLabCodeOffline.
+  ///
+  /// In id, this message translates to:
+  /// **'Mencari kode lab butuh koneksi internet.'**
+  String get manualEntryLabCodeOffline;
 
   /// No description provided for @offlineUnknownTitle.
   ///

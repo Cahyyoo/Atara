@@ -5,6 +5,7 @@ import { can } from "@/core/lib/auth/permissions";
 import { toLabRecordDTO } from "@/modules/lab/lib/records/lab-record";
 import { plainNumber } from "@/modules/lab/lib/samples/sample-ident";
 import { ACTIVE_SAMPLE } from "@/modules/lab/lib/samples/soft-delete";
+import { LAB_CODE_PREFIX } from "@/modules/lab/lib/samples/lab-code";
 import { hidesSampleIdent, visibleLabRecord, type VisibleLabRecord } from "@/modules/lab/lib/settings/ident-visibility";
 
 /**
@@ -37,11 +38,13 @@ function identityView(record: VisibleLabRecord) {
 }
 
 export const GET = route<{ code: string }>({ capability: "viewDashboard" }, async ({ params, session }) => {
-  const { code } = params;
+  const code = decodeURIComponent(params.code);
 
   const sample = await prisma.sample.findFirst({
     where: {
-      sampleCode: decodeURIComponent(code),
+      // A preparator may type the Lab Code off the label instead of the
+      // barcode's own: found by its sample's record, never a sub's.
+      ...(code.startsWith(`${LAB_CODE_PREFIX}.`) ? { labRecord: { is: { labCode: code } } } : { sampleCode: code }),
       // A deleted sample is only there for the roles that may see deletions.
       ...(can(session, "viewDeletedRecords") ? {} : ACTIVE_SAMPLE),
     },
