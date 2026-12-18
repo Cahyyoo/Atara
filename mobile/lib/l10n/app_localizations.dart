@@ -1364,12 +1364,6 @@ abstract class AppLocalizations {
   /// **'Pilih password baru untuk akun Anda. Perangkat lain yang sedang masuk akan dikeluarkan.'**
   String get changePasswordBody;
 
-  /// No description provided for @changePasswordForcedBody.
-  ///
-  /// In id, this message translates to:
-  /// **'Password Anda dibuat oleh admin dan dipakai bersama. Ganti dulu sebelum memakai aplikasi.'**
-  String get changePasswordForcedBody;
-
   /// No description provided for @changePasswordSubmit.
   ///
   /// In id, this message translates to:
@@ -1429,12 +1423,6 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'Itu bukan password Anda saat ini.'**
   String get passwordCurrentWrong;
-
-  /// No description provided for @passwordIsRoleDefault.
-  ///
-  /// In id, this message translates to:
-  /// **'Itu password default peran Anda. Pilih password Anda sendiri.'**
-  String get passwordIsRoleDefault;
 
   /// No description provided for @passwordTooManyAttempts.
   ///
@@ -1925,7 +1913,7 @@ abstract class AppLocalizations {
   /// No description provided for @forgotPasswordBody.
   ///
   /// In id, this message translates to:
-  /// **'Kata sandi direset oleh admin lab. Hubungi admin, lalu masuk dengan kata sandi sementara yang diberikan.'**
+  /// **'Hubungi admin lab. Admin akan mengatur kata sandi baru untuk Anda.'**
   String get forgotPasswordBody;
 
   /// No description provided for @understood.

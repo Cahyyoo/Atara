@@ -4,7 +4,7 @@ import { ApiError } from "@/core/lib/http/api-response";
 import { loadSession, type SessionState } from "@/core/lib/auth/session-user";
 import { can, type Capability } from "@/core/lib/auth/permissions";
 import { isCrossOriginWrite } from "@/core/lib/http/same-origin";
-import { PASSWORD_CHANGE_REQUIRED_CODE, SESSION_ENDED_CODE, SESSION_REPLACED_CODE } from "@/core/lib/auth/session-codes";
+import { SESSION_ENDED_CODE, SESSION_REPLACED_CODE } from "@/core/lib/auth/session-codes";
 
 /**
  * The refusal for a session another device took over, with what to tell the
@@ -40,15 +40,8 @@ export function sessionEndedError(state: Extract<SessionState, { status: "ended"
 /**
  * Verifies the caller's token and re-reads its session and account. See
  * `loadSession`.
- *
- * A web session whose password an administrator chose is refused everything
- * until it is replaced, except what replacing it takes (`allowPasswordChange`:
- * changing it, knowing who is signed in, the session check, signing out).
  */
-export async function requireSession(
-  request: NextRequest,
-  { allowPasswordChange = false }: { allowPasswordChange?: boolean } = {}
-): Promise<SessionPayload> {
+export async function requireSession(request: NextRequest): Promise<SessionPayload> {
   // Before the token is even read: a write sent from another origin is
   // refused whoever it would have run as. See same-origin.ts.
   if (isCrossOriginWrite(request)) {
@@ -69,9 +62,6 @@ export async function requireSession(
   }
   if (!state) {
     throw new ApiError("This session is no longer valid. Please sign in again.", 401);
-  }
-  if (state.mustChangePassword && !allowPasswordChange) {
-    throw new ApiError("Change your password before continuing.", 403, PASSWORD_CHANGE_REQUIRED_CODE);
   }
 
   return { ...session, role: state.role, department: state.department, client: state.client };

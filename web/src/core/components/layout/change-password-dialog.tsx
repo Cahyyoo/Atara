@@ -15,7 +15,7 @@ import {
 } from "@/core/components/ui/dialog";
 import { InlineNotice } from "@/core/components/ui/inline-notice";
 import { toast } from "@/core/components/ui/toast";
-import { ROLE_DEFAULT_PASSWORD_CODE, WRONG_PASSWORD_CODE } from "@/core/lib/auth/session-codes";
+import { WRONG_PASSWORD_CODE } from "@/core/lib/auth/session-codes";
 import type { ApiResult } from "@/core/types";
 import { IoReloadOutline } from "react-icons/io5";
 import { withBasePath } from "@/core/lib/http/base-path";
@@ -72,11 +72,7 @@ export function ChangePasswordDialog({
 
       if (!result.success) {
         setError(
-          result.code === WRONG_PASSWORD_CODE
-            ? t("wrongCurrent")
-            : result.code === ROLE_DEFAULT_PASSWORD_CODE
-              ? t("roleDefault")
-              : result.error || tCommon("networkError")
+          result.code === WRONG_PASSWORD_CODE ? t("wrongCurrent") : result.error || tCommon("networkError")
         );
         return;
       }

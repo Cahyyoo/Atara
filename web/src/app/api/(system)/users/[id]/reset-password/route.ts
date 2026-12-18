@@ -1,17 +1,18 @@
+import bcrypt from "bcryptjs";
 import { prisma } from "@/core/lib/prisma";
 import { jsonSuccess, ApiError } from "@/core/lib/http/api-response";
 import { route } from "@/core/lib/http/api-route";
 import { requireManagedUser } from "@/modules/system/lib/managed-user";
 import { USER_SELECT } from "@/modules/system/lib/user";
-import { roleDefaultHash } from "@/modules/system/lib/role-password";
+import { readJsonBody } from "@/core/lib/http/api-request";
+import { setUserPasswordSchema } from "@/modules/system/validation";
 import { endUserSessions } from "@/core/lib/auth/user-session";
 import { recordSignIn, SignInOutcome } from "@/core/lib/auth/sign-in-audit";
 
 /**
- * A forgotten password: put the account back on its role's default, which
- * its owner then has to replace on their next sign-in. A lockout is cleared
- * with it, and every device still signed in is signed out -- the default is
- * a password other people know.
+ * A forgotten password: the administrator types a new one and tells its
+ * owner. A lockout is cleared with it, and every device still signed in is
+ * signed out -- whoever had the old password is out with it.
  *
  * Not for an administrator's own account: they change theirs like anybody,
  * with the current one.
@@ -23,13 +24,13 @@ export const POST = route<{ id: string }>({ capability: "manageUsers" }, async (
     throw new ApiError("Change your own password from your account menu instead.", 400);
   }
 
-  const target = await requireManagedUser(session, id);
+  await requireManagedUser(session, id);
+  const body = setUserPasswordSchema.parse(await readJsonBody(request));
 
   const user = await prisma.user.update({
     where: { id },
     data: {
-      password: await roleDefaultHash(target.role),
-      mustChangePassword: true,
+      password: await bcrypt.hash(body.password, 10),
       failedLoginAttempts: 0,
       lockedUntil: null,
     },

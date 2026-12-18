@@ -737,10 +737,6 @@ class AppLocalizationsId extends AppLocalizations {
       'Pilih password baru untuk akun Anda. Perangkat lain yang sedang masuk akan dikeluarkan.';
 
   @override
-  String get changePasswordForcedBody =>
-      'Password Anda dibuat oleh admin dan dipakai bersama. Ganti dulu sebelum memakai aplikasi.';
-
-  @override
   String get changePasswordSubmit => 'Simpan Password';
 
   @override
@@ -774,10 +770,6 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get passwordCurrentWrong => 'Itu bukan password Anda saat ini.';
-
-  @override
-  String get passwordIsRoleDefault =>
-      'Itu password default peran Anda. Pilih password Anda sendiri.';
 
   @override
   String get passwordTooManyAttempts =>
@@ -1060,7 +1052,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get forgotPasswordBody =>
-      'Kata sandi direset oleh admin lab. Hubungi admin, lalu masuk dengan kata sandi sementara yang diberikan.';
+      'Hubungi admin lab. Admin akan mengatur kata sandi baru untuk Anda.';
 
   @override
   String get understood => 'Mengerti';

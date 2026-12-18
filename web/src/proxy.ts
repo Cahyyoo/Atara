@@ -18,7 +18,6 @@ const PROTECTED_PREFIXES = [
   "/users",
   "/admin",
   "/help",
-  "/change-password",
 ];
 
 export async function proxy(request: NextRequest) {
@@ -67,6 +66,5 @@ export const config = {
     "/users/:path*",
     "/admin/:path*",
     "/help/:path*",
-    "/change-password",
   ],
 };

@@ -1,4 +1,4 @@
-/** Input schemas of the system module: accounts, announcements, default passwords. */
+/** Input schemas of the system module: accounts and announcements. */
 import { z } from "zod";
 import { DEPARTMENTS, ROLES } from "@/core/lib/auth/permissions";
 import { passwordSchema } from "@/core/lib/validation";
@@ -36,7 +36,7 @@ export const updateAnnouncementSchema = z
   });
 
 /**
- * A new account starts on its role's default password; nobody types one here.
+ * A new account, with the password the administrator gives its owner.
  *
  * The department may be left out when the role fits only one the caller can
  * give (a lab admin's staff are all LAB). Which pairs the caller may create
@@ -47,11 +47,12 @@ export const createUserSchema = z.object({
   email: z.string().trim().email("Invalid email address."),
   role: z.enum(ROLES).default("PREPARATOR"),
   department: z.enum(DEPARTMENTS).nullable().optional(),
+  password: passwordSchema,
 });
 
 /**
- * No password: an administrator only ever resets one to the role's default
- * (`POST /api/users/[id]/reset-password`), and their own is changed like
+ * No password: an administrator sets somebody else's with
+ * `POST /api/users/[id]/reset-password`, and their own is changed like
  * anybody's, with the current one.
  */
 export const updateUserSchema = z.object({
@@ -63,9 +64,8 @@ export const updateUserSchema = z.object({
   unlock: z.boolean().optional(),
 });
 
-/** An administrator setting a role's default password. */
-export const rolePasswordSchema = z.object({
-  role: z.enum(ROLES),
+/** An administrator setting a forgotten password to one they type. */
+export const setUserPasswordSchema = z.object({
   password: passwordSchema,
 });
 

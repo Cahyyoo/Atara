@@ -92,17 +92,16 @@ describe("LoginForm", () => {
     await waitFor(() => expect(replace).toHaveBeenCalledWith("/home"));
   });
 
-  it("goes to change the password first when an administrator chose it", async () => {
+  it("goes straight to where it was headed, even on a password an administrator set", async () => {
     const user = userEvent.setup();
     searchParams.set("next", "/assay");
-    mockLogin({ success: true, data: { mustChangePassword: true } });
     renderForm();
 
     await user.type(screen.getByLabelText("Email"), "new@atara.local");
     await user.type(screen.getByLabelText("Kata Sandi"), "Given1234!");
     await user.click(screen.getByRole("button", { name: "Masuk" }));
 
-    await waitFor(() => expect(replace).toHaveBeenCalledWith("/change-password?next=%2Fassay"));
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/assay"));
   });
 
   it("refuses to follow an off-site next parameter", async () => {

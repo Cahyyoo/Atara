@@ -17,13 +17,6 @@ export type SessionState =
       status: "active";
       role: Role;
       department: Department | null;
-      /**
-       * The password an administrator chose has to be replaced first, on the
-       * web and on the phone alike. It matters most on the phone: preparators
-       * are handed their role's shared default, and they are the people who
-       * work from a phone all day.
-       */
-      mustChangePassword: boolean;
       /** The slot the session sits in: the website, or the mobile app. */
       client: "WEB" | "MOBILE";
     }
@@ -53,7 +46,7 @@ export const loadSession = cache(
         endedReason: true,
         replacedById: true,
         client: true,
-        user: { select: { isActive: true, role: true, department: true, mustChangePassword: true } },
+        user: { select: { isActive: true, role: true, department: true } },
       },
     });
 
@@ -64,7 +57,6 @@ export const loadSession = cache(
         status: "active",
         role: session.user.role,
         department: session.user.department,
-        mustChangePassword: session.user.mustChangePassword,
         client: session.client,
       };
     }

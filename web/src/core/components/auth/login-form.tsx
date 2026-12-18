@@ -57,14 +57,12 @@ export function LoginForm() {
           ? t("passwordChangedNotice")
           : null;
 
-  function finish(mustChangePassword = false) {
+  function finish() {
     // Never redirect off-site on someone else's say-so.
     const next = safeRedirectPath(searchParams.get("next"));
-    // A password an administrator chose is replaced first; the app layout
-    // would send them there anyway, this saves the detour.
     // Replaced, not pushed: Back from the app must not land on a sign-in form
     // for somebody who is signed in.
-    router.replace(mustChangePassword ? `/change-password?next=${encodeURIComponent(next)}` : next);
+    router.replace(next);
     router.refresh();
   }
 
@@ -102,7 +100,7 @@ export function LoginForm() {
         return;
       }
 
-      finish(result.data?.mustChangePassword === true);
+      finish();
     } catch {
       setError(tCommon("networkError"));
     } finally {

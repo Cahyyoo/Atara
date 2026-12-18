@@ -735,10 +735,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Choose a new password for your account. Every other device signed in will be signed out.';
 
   @override
-  String get changePasswordForcedBody =>
-      'Your password was set by an administrator and is shared. Replace it before using the app.';
-
-  @override
   String get changePasswordSubmit => 'Save Password';
 
   @override
@@ -772,10 +768,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get passwordCurrentWrong => 'That is not your current password.';
-
-  @override
-  String get passwordIsRoleDefault =>
-      'That is your role\'s default password. Choose one of your own.';
 
   @override
   String get passwordTooManyAttempts =>
@@ -1057,7 +1049,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get forgotPasswordBody =>
-      'Passwords are reset by the lab admin. Ask them, then sign in with the temporary password they give you.';
+      'Ask the lab admin. They will set a new password for you.';
 
   @override
   String get understood => 'Got it';

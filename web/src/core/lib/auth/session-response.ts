@@ -44,12 +44,10 @@ export async function issueSessionResponse(
   const sessionId = await startSession(user.id, headers);
 
   // Read here rather than asked of every caller: the department, which the
-  // token carries beside the role, and whether the password an administrator
-  // chose has to be replaced first, so the browser can go straight there.
-  // The phone ignores the latter for now.
+  // token carries beside the role.
   const account = await prisma.user.findUnique({
     where: { id: user.id },
-    select: { mustChangePassword: true, department: true },
+    select: { department: true },
   });
   const department = account?.department ?? null;
 
@@ -64,7 +62,6 @@ export async function issueSessionResponse(
 
   const response = jsonSuccess({
     ...extra,
-    mustChangePassword: account?.mustChangePassword ?? false,
     token,
     user: { id: user.id, name: user.name, email: user.email, role: user.role, department },
   });

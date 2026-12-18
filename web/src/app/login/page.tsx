@@ -8,7 +8,7 @@ import { LoginLocaleSwitch } from "@/core/components/auth/login-locale-switch";
 import { APP_NAME } from "@/core/lib/app/brand";
 import { IoAppsOutline, IoServerOutline, IoShieldCheckmarkOutline } from "react-icons/io5";
 import { BrandMark } from "@/core/components/layout/brand-mark";
-import { getActiveSession, mustChangePassword } from "@/core/lib/http/page-auth";
+import { getActiveSession } from "@/core/lib/http/page-auth";
 import { safeRedirectPath } from "@/core/lib/auth/safe-redirect";
 
 // Asks the database who is signed in, so it can never be served from a cache.
@@ -32,7 +32,6 @@ export default async function LoginPage({
    * back here: a loop instead of the form with its notice.
    */
   if (await getActiveSession()) {
-    if (await mustChangePassword()) redirect("/change-password");
     const { next } = await searchParams;
     redirect(safeRedirectPath(typeof next === "string" ? next : null));
   }

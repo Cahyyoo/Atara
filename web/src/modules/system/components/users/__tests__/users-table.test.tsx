@@ -49,32 +49,20 @@ function renderTable() {
   );
 }
 
-/** Which roles have a default password, as the server reports it. */
-let defaultsSet = ["PREPARATOR"];
-
 beforeEach(() => {
-  defaultsSet = ["PREPARATOR"];
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string, init?: RequestInit) => {
-      if (url === "/api/admin/role-passwords") {
-        return {
-          ok: true,
-          json: async () => ({
-            success: true,
-            data: ["ADMIN", "DATABASE", "ANALISIS", "PREPARATOR"].map((role) => ({
-              role,
-              isSet: defaultsSet.includes(role),
-              updatedAt: null,
-              updatedBy: null,
-            })),
-          }),
-        };
-      }
       if (url.endsWith("/reset-password") && init?.method === "POST") {
         return {
           ok: true,
-          json: async () => ({ success: true, data: { ...USERS[1], mustChangePassword: true } }),
+          json: async () => ({ success: true, data: USERS[1] }),
+        };
+      }
+      if (url === "/api/users" && init?.method === "POST") {
+        return {
+          ok: true,
+          json: async () => ({ success: true, data: { ...BASE, id: "new", name: "New Person", email: "new@atara.local" } }),
         };
       }
       return {
@@ -162,52 +150,81 @@ describe("UsersTable", () => {
     expect(within(dialog).getByRole("button", { name: "Wajibkan Authenticator" })).toBeTruthy();
   });
 
-  it("resets somebody else's password to the role default, after a confirmation", async () => {
+  it("sets a new password the administrator types for somebody else", async () => {
     const user = userEvent.setup();
     renderTable();
     await user.click(await screen.findByRole("button", { name: "Aksi lain untuk Field Preparator" }));
-    await user.click(await screen.findByRole("menuitem", { name: "Reset ke password default" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Atur password baru" }));
 
     const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByText(/Field Preparator dikembalikan ke password default role Preparator/)).toBeTruthy();
-    await user.click(within(dialog).getByRole("button", { name: "Reset password" }));
+    expect(within(dialog).getByText(/Ketik password baru untuk Field Preparator/)).toBeTruthy();
+    await user.type(within(dialog).getByLabelText("Password"), "NewOne1234!");
+    await user.type(within(dialog).getByLabelText("Ulangi password"), "NewOne1234!");
+    await user.click(within(dialog).getByRole("button", { name: "Simpan password" }));
 
-    expect(fetch).toHaveBeenCalledWith("/api/users/op/reset-password", { method: "POST" });
-    expect(await within(await row("Field Preparator")).findByText("Wajib ganti password")).toBeTruthy();
+    expect(fetch).toHaveBeenCalledWith("/api/users/op/reset-password", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ password: "NewOne1234!" }),
+    });
   });
 
-  it("does not offer a reset on one's own account", async () => {
+  it("will not send a new password that was typed differently twice", async () => {
+    const user = userEvent.setup();
+    renderTable();
+    await user.click(await screen.findByRole("button", { name: "Aksi lain untuk Field Preparator" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Atur password baru" }));
+
+    const dialog = await screen.findByRole("dialog");
+    await user.type(within(dialog).getByLabelText("Password"), "NewOne1234!");
+    await user.type(within(dialog).getByLabelText("Ulangi password"), "NewOne9999!");
+    await user.click(within(dialog).getByRole("button", { name: "Simpan password" }));
+
+    expect(await within(dialog).findByText("Password tidak sama.")).toBeTruthy();
+    expect(fetch).not.toHaveBeenCalledWith("/api/users/op/reset-password", expect.anything());
+  });
+
+  it("does not offer it on one's own account", async () => {
     const user = userEvent.setup();
     renderTable();
     await user.click(await screen.findByRole("button", { name: "Aksi lain untuk Main Admin" }));
     await screen.findByRole("menuitem", { name: "Kelola Authenticator…" });
-    expect(screen.queryByRole("menuitem", { name: "Reset ke password default" })).toBeNull();
+    expect(screen.queryByRole("menuitem", { name: "Atur password baru" })).toBeNull();
   });
 });
 
 describe("Adding a user", () => {
-  it("asks for no password: the account starts on the role default", async () => {
+  it("sends the password the administrator typed", async () => {
     const user = userEvent.setup();
     renderTable();
     await user.click(await screen.findByRole("button", { name: "Tambah Pengguna" }));
 
     const dialog = await screen.findByRole("dialog");
-    expect(dialog.querySelector('input[type="password"]')).toBeNull();
-    expect(await within(dialog).findByText(/password default role Preparator/)).toBeTruthy();
-    expect((within(dialog).getByRole("button", { name: "Buat Pengguna" }) as HTMLButtonElement).disabled).toBe(false);
+    await user.type(within(dialog).getByLabelText("Nama"), "New Person");
+    await user.type(within(dialog).getByLabelText("Email"), "new@atara.local");
+    await user.type(within(dialog).getByLabelText("Password"), "Typed1234!");
+    await user.type(within(dialog).getByLabelText("Ulangi password"), "Typed1234!");
+    await user.click(within(dialog).getByRole("button", { name: "Buat Pengguna" }));
+
+    const call = vi.mocked(fetch).mock.calls.find(([url, init]) => url === "/api/users" && init?.method === "POST");
+    expect(JSON.parse(String(call?.[1]?.body))).toMatchObject({ email: "new@atara.local", password: "Typed1234!" });
   });
 
-  it("will not create an account for a role without a default", async () => {
-    defaultsSet = [];
+  it("will not create an account with a short password", async () => {
     const user = userEvent.setup();
     renderTable();
     await user.click(await screen.findByRole("button", { name: "Tambah Pengguna" }));
 
     const dialog = await screen.findByRole("dialog");
-    expect(await within(dialog).findByText("Role Preparator belum punya password default.")).toBeTruthy();
-    expect(
-      within(dialog).getByRole("link", { name: "Atur di bagian bawah halaman ini" }).getAttribute("href")
-    ).toBe("#role-passwords");
-    expect((within(dialog).getByRole("button", { name: "Buat Pengguna" }) as HTMLButtonElement).disabled).toBe(true);
+    await user.type(within(dialog).getByLabelText("Nama"), "New Person");
+    await user.type(within(dialog).getByLabelText("Email"), "new@atara.local");
+    await user.type(within(dialog).getByLabelText("Password"), "short");
+    await user.type(within(dialog).getByLabelText("Ulangi password"), "short");
+    // The browser's own minimum would stop the submit before the form does.
+    (dialog.querySelector("form") as HTMLFormElement).noValidate = true;
+    await user.click(within(dialog).getByRole("button", { name: "Buat Pengguna" }));
+
+    expect(await within(dialog).findByText("Password minimal 8 karakter.")).toBeTruthy();
+    expect(vi.mocked(fetch).mock.calls.some(([url, init]) => url === "/api/users" && init?.method === "POST")).toBe(false);
   });
 });

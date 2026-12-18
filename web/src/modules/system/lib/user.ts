@@ -2,7 +2,6 @@ import type { Prisma } from "@prisma/client";
 
 /** Every user response goes through this select, so the password hash can never leak. */
 export const USER_SELECT = {
-  mustChangePassword: true,
   id: true,
   name: true,
   email: true,

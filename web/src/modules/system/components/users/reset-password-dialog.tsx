@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/core/components/ui/button";
 import {
@@ -18,11 +18,12 @@ import type { ApiResult } from "@/core/types";
 import type { UserDTO } from "@/modules/system/types";
 import { IoReloadOutline } from "react-icons/io5";
 import { withBasePath } from "@/core/lib/http/base-path";
+import { PasswordFields, passwordProblem } from "@/modules/system/components/users/password-fields";
 
 /**
- * A forgotten password: the account goes back to its role's default, every
- * device it is signed in on is signed out, and its owner replaces the default
- * on their next sign-in. Confirmed by name, since it signs somebody out.
+ * A forgotten password: the administrator types a new one and hands it over.
+ * Every device the account is signed in on is signed out. The dialog names the
+ * person, since it signs them out.
  */
 export function ResetPasswordDialog({
   target,
@@ -33,19 +34,38 @@ export function ResetPasswordDialog({
   onClose: () => void;
   onReset: (user: UserDTO) => void;
 }) {
-  const t = useTranslations("users.resetDefault");
+  const t = useTranslations("users.setPassword");
   const tDialog = useTranslations("users.dialog");
   const tCommon = useTranslations("common");
+  const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isResetting, setIsResetting] = useState(false);
 
-  async function reset() {
+  function close() {
+    setPassword("");
+    setConfirm("");
+    setError(null);
+    onClose();
+  }
+
+  async function reset(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
     if (!target) return;
+    const problem = passwordProblem(password, confirm);
+    if (problem) {
+      setError(tDialog(problem));
+      return;
+    }
     setError(null);
     setIsResetting(true);
 
     try {
-      const response = await fetch(withBasePath(`/api/users/${target.id}/reset-password`), { method: "POST" });
+      const response = await fetch(withBasePath(`/api/users/${target.id}/reset-password`), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password }),
+      });
       const result: ApiResult<UserDTO> = await response.json();
 
       if (!result.success) {
@@ -55,7 +75,7 @@ export function ResetPasswordDialog({
 
       toast(t("done", { name: target.name }));
       onReset(result.data);
-      onClose();
+      close();
     } catch {
       setError(tCommon("networkError"));
     } finally {
@@ -68,14 +88,13 @@ export function ResetPasswordDialog({
       open={target !== null}
       onOpenChange={(open) => {
         if (!open && !isResetting) {
-          setError(null);
-          onClose();
+          close();
         }
       }}
     >
       <DialogContent className="sm:max-w-sm">
         {target ? (
-          <>
+          <form onSubmit={reset} className="flex flex-col gap-4">
             <DialogHeader>
               <DialogTitle>{t("title")}</DialogTitle>
               <DialogDescription>
@@ -86,24 +105,26 @@ export function ResetPasswordDialog({
               </DialogDescription>
             </DialogHeader>
 
+            <PasswordFields
+              idSuffix="set-password"
+              password={password}
+              confirm={confirm}
+              onPasswordChange={setPassword}
+              onConfirmChange={setConfirm}
+            />
+
             <InlineNotice tone="error">{error}</InlineNotice>
 
             <DialogFooter>
-              <Button type="button" variant="outline" disabled={isResetting} onClick={onClose}>
+              <Button type="button" variant="outline" disabled={isResetting} onClick={close}>
                 {tCommon("cancel")}
               </Button>
-              <Button
-                type="button"
-                variant="destructive"
-                className="gap-2"
-                disabled={isResetting}
-                onClick={reset}
-              >
+              <Button type="submit" className="gap-2" disabled={isResetting}>
                 {isResetting ? <IoReloadOutline className="size-4 animate-spin" /> : null}
                 {t("action")}
               </Button>
             </DialogFooter>
-          </>
+          </form>
         ) : null}
       </DialogContent>
     </Dialog>

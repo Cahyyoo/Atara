@@ -4,7 +4,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { getLocale } from "next-intl/server";
 import { DEFAULT_LOCALE, isLocale } from "@/core/i18n/config";
 import { messagesFor } from "@/core/i18n/catalogue";
-import { getActiveSession, mustChangePassword, signInPath } from "@/core/lib/http/page-auth";
+import { getActiveSession, signInPath } from "@/core/lib/http/page-auth";
 
 /**
  * The wall-monitor view, outside the app shell: no sidebar, no header, and
@@ -16,9 +16,6 @@ export default async function TvLayout({ children }: { children: ReactNode }) {
   const session = await getActiveSession();
   if (!session) {
     redirect(await signInPath());
-  }
-  if (await mustChangePassword()) {
-    redirect("/change-password");
   }
   const locale = await getLocale();
   return (

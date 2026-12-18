@@ -273,14 +273,7 @@
       "sameAsCurrent": "Password baru harus berbeda dari yang sekarang.",
       "wrongCurrent": "Password saat ini salah.",
       "done": "Password diganti.",
-      "doneWithSignOut": "Password diganti. {count} perangkat lain dikeluarkan.",
-      "roleDefault": "Itu password default role. Pilih password Anda sendiri."
-    },
-    "forceChange": {
-      "title": "Ganti password Anda",
-      "description": "Demi keamanan, ganti password yang diberikan admin sebelum melanjutkan. Ini hanya perlu dilakukan sekali.",
-      "submit": "Simpan & lanjutkan",
-      "signOut": "Keluar"
+      "doneWithSignOut": "Password diganti. {count} perangkat lain dikeluarkan."
     }
   },
   "announcements": {

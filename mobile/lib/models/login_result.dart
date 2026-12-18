@@ -78,14 +78,7 @@ sealed class LoginResult {
         }
         throw _unreadable();
       }
-      return LoginSession(
-        token: token,
-        // The server sends the flag next to the user object, not inside it,
-        // so it is folded in here and everything downstream reads one object.
-        user: user.copyWith(
-          mustChangePassword: data['mustChangePassword'] == true,
-        ),
-      );
+      return LoginSession(token: token, user: user);
     }
 
     final challenge = data['challenge'];

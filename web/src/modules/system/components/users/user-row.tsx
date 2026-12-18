@@ -78,12 +78,6 @@ export function UserRow({
           <span aria-hidden className={cn("size-1.5 rounded-full", status.dot)} />
           {t(status.key)}
         </span>
-        {/* Still on the password an administrator gave them. */}
-        {user.mustChangePassword ? (
-          <Badge variant="outline" className="ml-2" title={t("mustChangeHint")}>
-            {t("mustChange")}
-          </Badge>
-        ) : null}
       </TableCell>
       {/* Every second factor the account has, side by side on
           one line: which one somebody signs in with is theirs to

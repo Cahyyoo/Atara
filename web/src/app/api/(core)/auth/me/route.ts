@@ -6,7 +6,7 @@ export async function GET(request: NextRequest) {
   try {
     // requireSession rather than a bare token decode, so a deactivated account
     // stops reporting itself as signed in.
-    const session = await requireSession(request, { allowPasswordChange: true });
+    const session = await requireSession(request);
     return jsonSuccess({ user: session });
   } catch (error) {
     return handleApiError(error);

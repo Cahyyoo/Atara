@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale } from "next-intl/server";
-import { getActiveSession, mustChangePassword, signInPath } from "@/core/lib/http/page-auth";
+import { getActiveSession, signInPath } from "@/core/lib/http/page-auth";
 import { AppShell } from "@/core/components/layout/app-shell";
 import { prisma } from "@/core/lib/prisma";
 import { loadActiveAnnouncements } from "@/modules/system/lib/announcements";
@@ -12,10 +12,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const session = await getActiveSession();
   if (!session) {
     redirect(await signInPath());
-  }
-  // A password an administrator chose is replaced before anything else.
-  if (await mustChangePassword()) {
-    redirect("/change-password");
   }
 
   // Both small: a cached list of a few banners, and one column by primary key.

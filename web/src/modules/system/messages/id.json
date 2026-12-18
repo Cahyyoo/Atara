@@ -26,9 +26,13 @@
       "emailPlaceholder": "nama@atara.local",
       "create": "Buat Pengguna",
       "save": "Simpan Perubahan",
-      "defaultPasswordNote": "Akun memakai password default role {role}. User wajib menggantinya saat login pertama.",
-      "noRoleDefault": "Role {role} belum punya password default.",
-      "noRoleDefaultLink": "Atur di bagian bawah halaman ini"
+      "password": "Password",
+      "confirmPassword": "Ulangi password",
+      "passwordHint": "Minimal 8 karakter. Berikan password ini ke user.",
+      "showPassword": "Tampilkan password",
+      "hidePassword": "Sembunyikan password",
+      "tooShort": "Password minimal 8 karakter.",
+      "mismatch": "Password tidak sama."
     },
     "verification": "Verifikasi",
     "moreActions": "Aksi lain untuk {name}",
@@ -58,15 +62,13 @@
         "PASSWORD_CHANGED": "password diubah"
       }
     },
-    "mustChange": "Wajib ganti password",
-    "mustChangeHint": "Akun ini masih memakai password dari admin (default role), dan akan diminta menggantinya saat login berikutnya.",
-    "resetDefault": {
+    "setPassword": {
       "menuLabel": "Password",
-      "menuItem": "Reset ke password default",
-      "title": "Reset ke password default",
-      "confirm": "Password {name} dikembalikan ke password default role {role}. Semua perangkat yang sedang login akan dikeluarkan, dan ia wajib mengganti password saat login berikutnya.",
-      "action": "Reset password",
-      "done": "Password {name} direset ke default."
+      "menuItem": "Atur password baru",
+      "title": "Atur password baru",
+      "confirm": "Ketik password baru untuk {name} ({role}), lalu berikan ke orangnya. Semua perangkat yang sedang login dengan akun ini akan dikeluarkan.",
+      "action": "Simpan password",
+      "done": "Password {name} sudah diganti."
     },
     "department": "Departemen",
     "adminsTitle": "Akun Admin",
@@ -112,30 +114,7 @@
   },
   "admin": {
     "title": "Administrasi",
-    "subtitle": "Pengumuman di atas semua halaman, dan backup lengkap data seluruh modul.",
-    "rolePasswords": {
-      "title": "Password default per role",
-      "description": "Setiap akun baru memakai password default role-nya, dan password yang lupa direset ke password ini. User wajib menggantinya saat login berikutnya.",
-      "set": "Sudah diatur",
-      "notSet": "Belum diatur",
-      "notSetHint": "Akun dengan role ini belum bisa dibuat atau direset.",
-      "setAt": "Diperbarui {when} oleh {by}",
-      "setAction": "Atur",
-      "change": "Ganti",
-      "editFor": "Atur password default untuk {role}",
-      "note": "Disimpan terenkripsi dan tidak bisa dilihat lagi. Perubahan hanya berlaku untuk akun baru dan reset berikutnya; akun yang masih memakai default lama tetap memakainya.",
-      "dialogTitle": "Password default {role}",
-      "dialogDescription": "Catat di tempat aman untuk diberikan ke user baru: setelah disimpan, password ini tidak bisa ditampilkan lagi.",
-      "password": "Password default",
-      "confirm": "Ulangi password default",
-      "hint": "Minimal 8 karakter.",
-      "show": "Tampilkan password",
-      "hide": "Sembunyikan password",
-      "tooShort": "Password minimal 8 karakter.",
-      "mismatch": "Password tidak sama.",
-      "save": "Simpan",
-      "saved": "Password default {role} disimpan."
-    }
+    "subtitle": "Pengumuman di atas semua halaman, dan backup lengkap data seluruh modul."
   },
   "announcements": {
     "title": "Pengumuman",
@@ -204,7 +183,7 @@
         "steps": {
           "1": "Tambah pengguna dengan perannya (dan departemennya, untuk Super Admin); Ubah untuk mengganti peran, reset password, membuka kunci, atau menonaktifkan.",
           "2": "Dari menu ⋯: daftarkan wajah, wajibkan aplikasi authenticator, atau lihat perangkat yang sedang masuk.",
-          "3": "Password default setiap peran diatur di bagian bawah halaman ini."
+          "3": "Kalau user lupa password, buka menu ⋯ lalu Atur password baru, dan berikan password itu ke user."
         },
         "tip": "Reset password mengeluarkan orang itu dari semua perangkat, jadi pakai bila password mungkin diketahui orang lain."
       },

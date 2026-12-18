@@ -15,6 +15,6 @@ import { route } from "@/core/lib/http/api-route";
  * another tab has signed in since -- perhaps as somebody else -- and reloads
  * rather than go on showing the old account over the new one's requests.
  */
-export const GET = route({ allowPasswordChange: true }, async ({ session }) => {
+export const GET = route({}, async ({ session }) => {
   return jsonSuccess({ ok: true, sessionId: session.sessionId });
 });

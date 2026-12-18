@@ -16,33 +16,26 @@ const readPageSession = cache(
   async (): Promise<{
     session: SessionPayload | null;
     signInReason: string | null;
-    mustChangePassword: boolean;
   }> => {
     const session = await getSessionFromCookies();
-    if (!session) return { session: null, signInReason: null, mustChangePassword: false };
+    if (!session) return { session: null, signInReason: null };
 
     const state = await loadSession(session.sessionId, session.userId);
     if (state?.status === "active") {
       return {
         session: { ...session, role: state.role, department: state.department },
         signInReason: null,
-        mustChangePassword: state.mustChangePassword,
       };
     }
     if (state?.status === "replaced") {
-      return { session: null, signInReason: SIGN_IN_REASON.replaced, mustChangePassword: false };
+      return { session: null, signInReason: SIGN_IN_REASON.replaced };
     }
     if (state?.status === "ended") {
-      return { session: null, signInReason: SIGN_IN_REASON[state.reason], mustChangePassword: false };
+      return { session: null, signInReason: SIGN_IN_REASON[state.reason] };
     }
-    return { session: null, signInReason: null, mustChangePassword: false };
+    return { session: null, signInReason: null };
   }
 );
-
-/** Whether the signed-in person has to replace the password an administrator chose. */
-export async function mustChangePassword(): Promise<boolean> {
-  return (await readPageSession()).mustChangePassword;
-}
 
 /**
  * Session for server components, with the role re-read from the database so a
@@ -73,9 +66,6 @@ export async function requireCapabilityPage(capability: Capability): Promise<Ses
   if (!session) {
     redirect(await signInPath());
   }
-  if (await mustChangePassword()) {
-    redirect("/change-password");
-  }
   if (!can(session, capability)) {
     redirect(HOME_PATH);
   }
@@ -87,9 +77,6 @@ export async function requireSessionPage(): Promise<SessionPayload> {
   const session = await getActiveSession();
   if (!session) {
     redirect(await signInPath());
-  }
-  if (await mustChangePassword()) {
-    redirect("/change-password");
   }
   return session;
 }

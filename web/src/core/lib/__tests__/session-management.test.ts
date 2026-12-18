@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
-import { guard, ANY_SESSION_EVEN_PASSWORD_CHANGE } from "@/core/testing/guards";
+import { guard } from "@/core/testing/guards";
 import { changePasswordSchema } from "@/core/lib/validation";
 import { endSessionById, endUserSessions } from "@/core/lib/auth/user-session";
 import { loadSession } from "@/core/lib/auth/session-user";
@@ -46,7 +46,7 @@ describe("where it is enforced", () => {
 
   it("checks the current password, keeps this device, and ends the others", () => {
     const route = read("app", "api", "(core)", "auth", "password", "route.ts");
-    expect(route).toMatch(ANY_SESSION_EVEN_PASSWORD_CHANGE);
+    expect(route).toContain("route({}");
     expect(route).toContain("bcrypt.compare(body.currentPassword");
     expect(route).toContain('endUserSessions(session.userId, "PASSWORD_CHANGED"');
     expect(route).toContain("exceptSessionId: session.sessionId");
@@ -55,7 +55,7 @@ describe("where it is enforced", () => {
     expect(route).not.toContain(", 401");
   });
 
-  it("signs a user out everywhere when an admin resets their password", () => {
+  it("signs a user out everywhere when an admin sets a new password for them", () => {
     expect(read("app", "api", "(system)", "users", "[id]", "reset-password", "route.ts")).toContain(
       'endUserSessions(id, "ADMIN_ENDED"'
     );
@@ -113,7 +113,6 @@ describe.skipIf(!reachable)("ending sessions (database)", () => {
       status: "active",
       role: "PREPARATOR",
       department: "LAB" as const,
-      mustChangePassword: false,
       client: "WEB",
     });
     expect(await loadSession(phone, userId)).toMatchObject({

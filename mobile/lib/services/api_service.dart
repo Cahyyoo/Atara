@@ -145,18 +145,6 @@ class ApiService {
               await SessionService.clearSession();
               onUnauthorized?.call(notice);
             }
-
-            // Not a dead session: a live one the server will not serve until
-            // its password is replaced. The stored flag should already say
-            // so, but it is set at sign-in and an administrator can reset a
-            // password long after -- so the refusal itself is believed.
-            if (error.response?.statusCode == 403) {
-              final body = error.response?.data;
-              if (body is Map && body['code'] == 'password-change-required') {
-                await SessionService.setMustChangePassword(true);
-                onPasswordChangeRequired?.call();
-              }
-            }
           } catch (_) {
             // Housekeeping. Failing at it must not swallow the server's own
             // answer, and must never leave the chain without a `next` — see
@@ -195,9 +183,6 @@ class ApiService {
   /// which is the one sign-out the preparator did not cause and needs telling
   /// about.
   void Function(SignedOutNotice? notice)? onUnauthorized;
-
-  /// The server refused a live session until its password is replaced.
-  void Function()? onPasswordChangeRequired;
 
   /// `X-Atara-Device`: which kind of phone, so the OTHER phone can be told
   /// what took its place. Null anywhere else, and the header is then omitted.

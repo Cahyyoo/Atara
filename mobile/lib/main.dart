@@ -12,7 +12,6 @@ import 'providers/pending_scans_provider.dart';
 import 'providers/session_provider.dart';
 import 'providers/settings_provider.dart';
 import 'providers/theme_provider.dart';
-import 'screens/change_password_screen.dart';
 import 'screens/home_shell.dart';
 import 'screens/login_screen.dart';
 import 'screens/onboarding_screen.dart';
@@ -324,7 +323,7 @@ class _SplashGateState extends State<SplashGate> {
 }
 
 /// Which top-level screen the app is on. The key of [AuthGate]'s switcher.
-enum _Gate { loading, onboarding, login, changePassword, home }
+enum _Gate { loading, onboarding, login, home }
 
 class AuthGate extends ConsumerWidget {
   const AuthGate({super.key});
@@ -426,13 +425,6 @@ class AuthGate extends ConsumerWidget {
     // line.
     final user = session.valueOrNull;
     if (user == null) return (_Gate.login, const LoginScreen());
-
-    // Signed in, but on a password an administrator chose -- the one every
-    // Preparator is handed. The server refuses this session everything until it
-    // is replaced, so Home would only be a screen full of refusals.
-    if (user.mustChangePassword) {
-      return (_Gate.changePassword, const ChangePasswordScreen(forced: true));
-    }
 
     return (_Gate.home, const HomeShell());
   }

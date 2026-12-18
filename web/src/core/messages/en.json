@@ -273,14 +273,7 @@
       "sameAsCurrent": "The new password must be different from the current one.",
       "wrongCurrent": "That is not your current password.",
       "done": "Password changed.",
-      "doneWithSignOut": "Password changed. {count, plural, one {# other device was} other {# other devices were}} signed out.",
-      "roleDefault": "That is the role's default password. Choose one of your own."
-    },
-    "forceChange": {
-      "title": "Change your password",
-      "description": "For your security, replace the password an administrator gave you before you continue. You will only need to do this once.",
-      "submit": "Save and continue",
-      "signOut": "Sign out"
+      "doneWithSignOut": "Password changed. {count, plural, one {# other device was} other {# other devices were}} signed out."
     }
   },
   "announcements": {

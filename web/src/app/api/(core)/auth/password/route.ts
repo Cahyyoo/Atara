@@ -7,8 +7,7 @@ import { readJsonBody } from "@/core/lib/http/api-request";
 import { consumeAttempt, resetAttempts } from "@/core/lib/http/rate-limit";
 import { recordSignIn, SignInOutcome } from "@/core/lib/auth/sign-in-audit";
 import { endUserSessions } from "@/core/lib/auth/user-session";
-import { ROLE_DEFAULT_PASSWORD_CODE, WRONG_PASSWORD_CODE } from "@/core/lib/auth/session-codes";
-import { isRoleDefault } from "@/modules/system/lib/role-password";
+import { WRONG_PASSWORD_CODE } from "@/core/lib/auth/session-codes";
 
 /** Guesses at the current password from a session somebody left open. */
 const PASSWORD_CHANGE_LIMIT = { limit: 5, windowMs: 15 * 60 * 1000 };
@@ -25,7 +24,7 @@ const PASSWORD_CHANGE_LIMIT = { limit: 5, windowMs: 15 * 60 * 1000 };
  * since a password is usually changed because somebody else may know it. The
  * device the change was made on stays signed in.
  */
-export const POST = route({ allowPasswordChange: true }, async ({ request, session }) => {
+export const POST = route({}, async ({ request, session }) => {
   const limitKey = `password:${session.userId}`;
   if (!consumeAttempt(limitKey, PASSWORD_CHANGE_LIMIT)) {
     throw new ApiError("Too many attempts. Please wait a few minutes.", 429);
@@ -35,7 +34,7 @@ export const POST = route({ allowPasswordChange: true }, async ({ request, sessi
 
   const user = await prisma.user.findUnique({
     where: { id: session.userId },
-    select: { password: true, role: true },
+    select: { password: true },
   });
   if (!user) {
     throw new ApiError("User not found.", 404);
@@ -43,19 +42,10 @@ export const POST = route({ allowPasswordChange: true }, async ({ request, sessi
   if (!(await bcrypt.compare(body.currentPassword, user.password))) {
     throw new ApiError("Your current password is incorrect.", 400, WRONG_PASSWORD_CODE);
   }
-  // The role's default is shared by everybody an administrator gave it to.
-  if (await isRoleDefault(user.role, body.newPassword)) {
-    throw new ApiError(
-      "Choose a password of your own, not the role's default.",
-      400,
-      ROLE_DEFAULT_PASSWORD_CODE
-    );
-  }
 
   await prisma.user.update({
     where: { id: session.userId },
-    // Their own now: an administrator's choice no longer stands in the way.
-    data: { password: await bcrypt.hash(body.newPassword, 10), mustChangePassword: false },
+    data: { password: await bcrypt.hash(body.newPassword, 10) },
   });
   const endedSessions = await endUserSessions(session.userId, "PASSWORD_CHANGED", {
     exceptSessionId: session.sessionId,

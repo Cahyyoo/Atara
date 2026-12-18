@@ -2,7 +2,6 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/app_localizations.dart';
-import '../providers/session_provider.dart';
 import '../services/api_error_text.dart';
 import '../services/api_exception.dart';
 import '../services/api_service.dart';
@@ -16,20 +15,12 @@ import '../widgets/ios/ios_button.dart';
 /// only saves a round trip and says so before the keyboard is put away.
 const _minPasswordLength = 8;
 
-/// Replacing one's own password.
+/// Replacing one's own password, opened from Settings.
 ///
-/// Two ways in, one screen. [forced] is the one that matters: an account
-/// whose password an administrator chose — a new preparator, or a reset — is
-/// handed the password every Preparator shares, and the server refuses it
-/// everything until that is replaced. So there is no way past this screen but
-/// through it, or out: no back button, only Sign out.
-///
-/// Opened from Settings instead ([forced] false) it is an ordinary page that
-/// can be left alone.
+/// Optional: a password an administrator set works as it is. A preparator who
+/// forgets theirs asks the administrator for a new one.
 class ChangePasswordScreen extends ConsumerStatefulWidget {
-  const ChangePasswordScreen({super.key, this.forced = false});
-
-  final bool forced;
+  const ChangePasswordScreen({super.key});
 
   @override
   ConsumerState<ChangePasswordScreen> createState() =>
@@ -94,18 +85,13 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
         currentPassword: current,
         newPassword: next,
       );
-      // The duty is discharged: clearing it is what lets the gate through to
-      // Home, so it happens before anything else.
-      await ref.read(sessionProvider.notifier).markPasswordChanged();
       if (!mounted) return;
       AppToast.show(
         context,
         l10n.passwordChanged,
         icon: CupertinoIcons.checkmark_circle,
       );
-      // Forced: the gate rebuilds onto Home by itself, and there is nothing
-      // under this screen to pop back to.
-      if (!widget.forced) Navigator.of(context).pop();
+      Navigator.of(context).pop();
     } on ApiException catch (error) {
       if (!mounted) return;
       setState(() => _errorMessage = _refusalText(l10n, error));
@@ -124,16 +110,11 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
   String _refusalText(AppLocalizations l10n, ApiException error) {
     return switch (error.code) {
       'wrong-password' => l10n.passwordCurrentWrong,
-      'role-default-password' => l10n.passwordIsRoleDefault,
       _ =>
         error.statusCode == 429
             ? l10n.passwordTooManyAttempts
             : apiErrorText(l10n, error),
     };
-  }
-
-  Future<void> _signOut() async {
-    await ref.read(sessionProvider.notifier).logout();
   }
 
   @override
@@ -143,16 +124,11 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
 
     return AppPage.list(
       title: l10n.changePasswordTitle,
-      // Forced, there is nowhere to go back to: the account cannot work until
-      // this is done, so the only other way out is signing out.
-      automaticallyImplyLeading: !widget.forced,
       children: [
         Padding(
           padding: const EdgeInsets.only(bottom: AppSpacing.md),
           child: Text(
-            widget.forced
-                ? l10n.changePasswordForcedBody
-                : l10n.changePasswordBody,
+            l10n.changePasswordBody,
             style: AppText.subhead.copyWith(color: palette.secondaryLabel),
           ),
         ),
@@ -207,15 +183,6 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
           isBusy: _isSubmitting,
           onPressed: _submit,
         ),
-        if (widget.forced) ...[
-          const SizedBox(height: AppSpacing.sm),
-          AppButton(
-            label: l10n.signOut,
-            style: AppButtonStyle.plain,
-            isDestructive: true,
-            onPressed: _isSubmitting ? null : _signOut,
-          ),
-        ],
       ],
     );
   }

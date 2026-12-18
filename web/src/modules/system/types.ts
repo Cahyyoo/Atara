@@ -20,8 +20,6 @@ export interface UserDTO {
   totpRequestedAt: string | null;
   /** When the authenticator app was set up; null while off or still pending. */
   totpEnabledAt: string | null;
-  /** The password an administrator set; the person replaces it at their next sign-in. */
-  mustChangePassword?: boolean;
 }
 
 /** A banner above every page; see announcements.ts. */

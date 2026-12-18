@@ -59,7 +59,7 @@ const AGREED: Record<Persona, Capability[]> = {
     "finalizeSamples",
   ],
   ANALISIS: ["viewDashboard", "viewRecordHistory", "enterResults", "readLabRecords", "reportSamples"],
-  PREPARATOR: ["viewDashboard", "scanSamples", "overrideStage", "editSampleIdentity", "addMasterOption"],
+  PREPARATOR: ["viewDashboard", "scanSamples", "overrideStage", "editSampleIdentity", "addMasterOption", "editMoisture"],
   EKSPLORASI_ADMIN: ["manageExplorationData"],
 };
 

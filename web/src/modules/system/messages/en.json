@@ -26,9 +26,13 @@
       "emailPlaceholder": "name@atara.local",
       "create": "Create User",
       "save": "Save Changes",
-      "defaultPasswordNote": "The account starts on the {role} default password. The user has to replace it on their first sign-in.",
-      "noRoleDefault": "The {role} role has no default password yet.",
-      "noRoleDefaultLink": "Set it at the bottom of this page"
+      "password": "Password",
+      "confirmPassword": "Confirm password",
+      "passwordHint": "At least 8 characters. Give this password to the user.",
+      "showPassword": "Show password",
+      "hidePassword": "Hide password",
+      "tooShort": "The password must be at least 8 characters.",
+      "mismatch": "The passwords do not match."
     },
     "verification": "Verification",
     "moreActions": "More actions for {name}",
@@ -58,15 +62,13 @@
         "PASSWORD_CHANGED": "password changed"
       }
     },
-    "mustChange": "Must change password",
-    "mustChangeHint": "This account is still on a password from an administrator (the role default) and will be asked to replace it at the next sign-in.",
-    "resetDefault": {
+    "setPassword": {
       "menuLabel": "Password",
-      "menuItem": "Reset to default password",
-      "title": "Reset to default password",
-      "confirm": "{name}'s password goes back to the {role} default. Every device they are signed in on is signed out, and they must replace the password on their next sign-in.",
-      "action": "Reset password",
-      "done": "{name}'s password was reset to the default."
+      "menuItem": "Set a new password",
+      "title": "Set a new password",
+      "confirm": "Type a new password for {name} ({role}), then give it to them. Every device signed in with this account is signed out.",
+      "action": "Save password",
+      "done": "{name}’s password was changed."
     },
     "department": "Department",
     "adminsTitle": "Admin Accounts",
@@ -112,30 +114,7 @@
   },
   "admin": {
     "title": "Administration",
-    "subtitle": "Announcements above every page, and a full backup of every module’s data.",
-    "rolePasswords": {
-      "title": "Default password per role",
-      "description": "Every new account starts on its role's default, and a forgotten password is reset to it. The person then has to replace it on their next sign-in.",
-      "set": "Set",
-      "notSet": "Not set",
-      "notSetHint": "Accounts of this role cannot be created or reset yet.",
-      "setAt": "Updated {when} by {by}",
-      "setAction": "Set",
-      "change": "Change",
-      "editFor": "Set the default password for {role}",
-      "note": "Stored encrypted and never shown again. A change applies to new accounts and later resets only; accounts already on the old default keep it.",
-      "dialogTitle": "Default password for {role}",
-      "dialogDescription": "Write it down somewhere safe to pass on to new users: it cannot be shown again after saving.",
-      "password": "Default password",
-      "confirm": "Confirm default password",
-      "hint": "At least 8 characters.",
-      "show": "Show password",
-      "hide": "Hide password",
-      "tooShort": "The password must be at least 8 characters.",
-      "mismatch": "The passwords do not match.",
-      "save": "Save",
-      "saved": "Default password for {role} saved."
-    }
+    "subtitle": "Announcements above every page, and a full backup of every module’s data."
   },
   "announcements": {
     "title": "Announcements",
@@ -204,7 +183,7 @@
         "steps": {
           "1": "Add a user with a role (and a department, for the Super Admin); Edit changes the role, resets the password, unlocks or deactivates.",
           "2": "From the ⋯ menu: enrol a face, require an authenticator app, or see the devices signed in.",
-          "3": "Each role’s default password is set at the bottom of this page."
+          "3": "If someone forgets their password, open the ⋯ menu, choose Set a new password, and give that password to them."
         },
         "tip": "Resetting a password signs that person out on every device, so use it when a password may be known to someone else."
       },

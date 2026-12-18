@@ -1,3 +1,4 @@
+import bcrypt from "bcryptjs";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/core/lib/prisma";
 import { jsonSuccess, ApiError } from "@/core/lib/http/api-response";
@@ -5,7 +6,6 @@ import { route } from "@/core/lib/http/api-route";
 import { createUserSchema, listUsersQuerySchema } from "@/modules/system/validation";
 import { USER_SELECT } from "@/modules/system/lib/user";
 import { readJsonBody } from "@/core/lib/http/api-request";
-import { roleDefaultHash } from "@/modules/system/lib/role-password";
 import { assignableDepartments, canAssign, userScopeWhere } from "@/modules/system/lib/user-scope";
 
 export const GET = route({ capability: "manageUsers" }, async ({ request, session }) => {
@@ -68,12 +68,9 @@ export const POST = route({ capability: "manageUsers" }, async ({ request, sessi
     data: {
       name: body.name,
       email,
-      // The role's default, which the new user replaces on their first
-      // sign-in. Refused (409) while the role has none.
-      password: await roleDefaultHash(body.role),
+      password: await bcrypt.hash(body.password, 10),
       role: body.role,
       department,
-      mustChangePassword: true,
     },
     select: USER_SELECT,
   });

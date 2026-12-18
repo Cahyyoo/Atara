@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/core/components/ui/button";
 import { Input } from "@/core/components/ui/input";
@@ -18,12 +18,11 @@ import type { UserRole } from "@/core/types";
 import type { UserDTO } from "@/modules/system/types";
 import type { Access, Department } from "@/core/lib/auth/permissions";
 import { assignableDepartments, assignableRoles } from "@/modules/system/lib/user-scope";
-import type { RolePasswordStatus } from "@/modules/system/lib/role-password-status";
 import { IoLockOpenOutline, IoReloadOutline } from "react-icons/io5";
 import { InlineNotice } from "@/core/components/ui/inline-notice";
 import { apiFetch, jsonBody } from "@/core/lib/http/api-client";
 import { UserAccessFields } from "@/modules/system/components/users/user-access-fields";
-import { DefaultPasswordNote } from "@/modules/system/components/users/default-password-note";
+import { PasswordFields, passwordProblem } from "@/modules/system/components/users/password-fields";
 
 /** `null` closes the dialog; "new" opens it in create mode. */
 export type UserDialogTarget = UserDTO | "new" | null;
@@ -99,24 +98,9 @@ function UserForm({ target, currentUserId, manager, onClose, onSaved }: UserForm
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isLocked, setIsLocked] = useState(user !== null && isLockedOut(user));
-  // Which roles have a default password: a new account starts on it, so a
-  // role without one cannot be given an account yet.
-  const [defaults, setDefaults] = useState<RolePasswordStatus[] | null>(null);
-
-  useEffect(() => {
-    if (!isNew) return;
-    let cancelled = false;
-    // On failure the server refuses the save with the same reason anyway.
-    void apiFetch<RolePasswordStatus[]>("/api/admin/role-passwords").then((outcome) => {
-      if (!cancelled && outcome.ok) setDefaults(outcome.data);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [isNew]);
-
-  const missingDefault =
-    isNew && defaults !== null && !defaults.some((entry) => entry.role === role && entry.isSet);
+  // A new account's password: the administrator types it and hands it over.
+  const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
 
   async function handleUnlock() {
     setError(null);
@@ -136,10 +120,18 @@ function UserForm({ target, currentUserId, manager, onClose, onSaved }: UserForm
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const problem = isNew ? passwordProblem(password, confirm) : null;
+    if (problem) {
+      setError(t(problem));
+      return;
+    }
     setError(null);
     setIsSubmitting(true);
     const outcome = await apiFetch<UserDTO>(isNew ? "/api/users" : `/api/users/${user!.id}`, {
-      ...jsonBody(isNew ? "POST" : "PATCH", isNew ? { name, email, role, department } : { name, role, department, isActive }),
+      ...jsonBody(
+        isNew ? "POST" : "PATCH",
+        isNew ? { name, email, role, department, password } : { name, role, department, isActive }
+      ),
       networkError: tCommon("networkError"),
     });
     setIsSubmitting(false);
@@ -197,11 +189,12 @@ function UserForm({ target, currentUserId, manager, onClose, onSaved }: UserForm
         />
 
         {isNew ? (
-          <DefaultPasswordNote
-            role={role}
-            department={department}
-            missingDefault={missingDefault}
-            onGoToDefaults={onClose}
+          <PasswordFields
+            idSuffix="user"
+            password={password}
+            confirm={confirm}
+            onPasswordChange={setPassword}
+            onConfirmChange={setConfirm}
           />
         ) : null}
 
@@ -244,7 +237,7 @@ function UserForm({ target, currentUserId, manager, onClose, onSaved }: UserForm
           <Button type="button" variant="outline" onClick={onClose} disabled={isSubmitting}>
             {tCommon("cancel")}
           </Button>
-          <Button type="submit" className="gap-2" disabled={isSubmitting || missingDefault}>
+          <Button type="submit" className="gap-2" disabled={isSubmitting}>
             {isSubmitting ? <IoReloadOutline className="size-4 animate-spin" /> : null}
             {isNew ? t("create") : t("save")}
           </Button>

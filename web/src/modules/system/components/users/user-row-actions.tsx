@@ -105,17 +105,17 @@ export function UserRowActions({
             {t("sessions.menuItem")}
           </DropdownMenuItem>
         </DropdownMenuGroup>
-        {/* A forgotten password goes back to the role's
-            default. Not for one's own account: that is
+        {/* A forgotten password: the administrator sets a
+            new one. Not for one's own account: that is
             changed with the current password. */}
         {!isSelf ? (
           <>
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
-              <DropdownMenuLabel>{t("resetDefault.menuLabel")}</DropdownMenuLabel>
+              <DropdownMenuLabel>{t("setPassword.menuLabel")}</DropdownMenuLabel>
               <DropdownMenuItem onClick={() => handlers.onReset(user)}>
                 <IoLockClosedOutline />
-                {t("resetDefault.menuItem")}
+                {t("setPassword.menuItem")}
               </DropdownMenuItem>
             </DropdownMenuGroup>
           </>

@@ -88,7 +88,6 @@ describe("writes from another origin", () => {
 describe("one tab cannot sign out another tab's newer session", () => {
   it("names the session to end, from every place that signs out", () => {
     expect(read("core", "components", "layout", "user-menu.tsx")).toContain("signOutSession(user.sessionId)");
-    expect(read("core", "components", "auth", "force-password-form.tsx")).toContain("signOutSession(sessionId)");
     const watch = read("core", "components", "layout", "session-watch.tsx");
     expect(watch).toContain("signOutSession(sessionId)");
     expect(watch).not.toContain('fetch(withBasePath("/api/auth/logout")');
@@ -177,20 +176,13 @@ describe("the sign-in page and the browser's history", () => {
     const page = read("app", "login", "page.tsx");
     expect(page).toContain("await getActiveSession()");
     expect(page).toContain("redirect(safeRedirectPath(");
-    expect(page).toContain('redirect("/change-password")');
     // The signature alone would loop an ended session between /home and here.
     expect(page).not.toContain("getSessionFromCookies");
   });
 
   it("replaces the page rather than pushing, after signing in and after signing out", () => {
-    expect(read("core", "components", "auth", "login-form.tsx")).toContain("router.replace(mustChangePassword");
+    expect(read("core", "components", "auth", "login-form.tsx")).toContain("router.replace(next)");
     expect(read("core", "components", "layout", "user-menu.tsx")).toContain('router.replace("/login")');
-    expect(read("core", "components", "auth", "force-password-form.tsx")).toContain('router.replace("/login")');
-    expect(read("core", "components", "auth", "force-password-form.tsx")).not.toContain('router.push("/login")');
-  });
-
-  it("watches the session on the change-password page too", () => {
-    expect(read("app", "change-password", "page.tsx")).toContain("<SessionWatch sessionId={session.sessionId} />");
   });
 });
 

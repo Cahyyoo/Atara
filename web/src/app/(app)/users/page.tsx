@@ -2,14 +2,12 @@ import { getTranslations } from "next-intl/server";
 import { requireCapabilityPage } from "@/core/lib/http/page-auth";
 import { personaOf } from "@/core/lib/auth/permissions";
 import { UsersTable } from "@/modules/system/components/users/users-table";
-import { RolePasswordDefaults } from "@/modules/system/components/admin/role-password-defaults";
 
 export const dynamic = "force-dynamic";
 
 /**
  * One page for every manager, scoped to whoever opens it (user-scope.ts): the
- * super admin manages the department admins, the lab's admin its staff. The
- * default passwords below it are for the same roles only.
+ * super admin manages the department admins, the lab's admin its staff.
  */
 export default async function UsersPage() {
   const session = await requireCapabilityPage("manageUsers");
@@ -29,10 +27,6 @@ export default async function UsersPage() {
       </div>
 
       <UsersTable currentUserId={session.userId} manager={manager} />
-
-      <div id="role-passwords" className="scroll-mt-20">
-        <RolePasswordDefaults />
-      </div>
     </div>
   );
 }

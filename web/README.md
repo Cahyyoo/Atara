@@ -139,8 +139,8 @@ Setiap akun punya **peran** dan **departemen** (kolom `users.department`; null h
 
 | Persona (peran + departemen) | Website | Aplikasi mobile |
 | ---------------------------- | ------- | --------------- |
-| **SUPER_ADMIN** (tanpa departemen) | Pemilih aplikasi, Pengaturan: Pengguna (kelola admin Lab & Eksplorasi + password default role ADMIN), Administrasi (pengumuman, backup), Audit Login. Tidak masuk ke fitur modul. | — |
-| **Admin Lab** (ADMIN + LAB) | Dashboard lab (termasuk pengaturan SLA & export), Database Sampel (hanya lihat, export, data terhapus), Kesimpulan, Aktivitas, Master Data, Pengguna di tile Pengaturan (staf lab + password default-nya), koreksi tahap dari halaman sampel | — |
+| **SUPER_ADMIN** (tanpa departemen) | Pemilih aplikasi, Pengaturan: Pengguna (kelola admin Lab & Eksplorasi), Administrasi (pengumuman, backup), Audit Login. Tidak masuk ke fitur modul. | — |
+| **Admin Lab** (ADMIN + LAB) | Dashboard lab (termasuk pengaturan SLA & export), Database Sampel (hanya lihat, export, data terhapus), Kesimpulan, Aktivitas, Master Data, Pengguna di tile Pengaturan (staf lab), koreksi tahap dari halaman sampel | — |
 | DATABASE (LAB) | Dashboard, Buat Barcode, Cetak Ulang Label, Database Sampel (edit, hapus/pulihkan, export), Kesimpulan | — |
 | ANALISIS (LAB) | Dashboard, Input Hasil Uji, Kesimpulan | — |
 | PREPARATOR (LAB) | Dashboard | Scan & perbarui tahap, termasuk koreksi (mundur/lompat tahap) dengan alasan |
@@ -163,14 +163,13 @@ Akun yang punya faktor kedua tidak menerima cookie apa pun setelah langkah kata 
 - **Wajah** — admin mendaftarkan wajah pengguna dari halaman Pengguna (lima pose, dengan persetujuan eksplisit karena biometrik adalah *data pribadi spesifik* menurut UU PDP No. 27/2022). Saat masuk, frame dikirim ke `/api/auth/face`, diteruskan ke layanan wajah, lalu dicocokkan dan diperiksa kedipannya di sini (`src/core/lib/face/`). Jika layanan wajah mati, jawabannya `503` tanpa sesi — faktor kedua tidak pernah dilewati.
 - **TOTP** — kode 6 digit dari aplikasi authenticator. Admin meminta pengguna menyiapkannya dari halaman Pengguna; permintaan berlaku 24 jam dan disiapkan oleh pengguna sendiri saat masuk berikutnya.
 
-Akun baru dan akun yang kata sandinya direset memakai kata sandi default per peran dan wajib menggantinya di `/change-password` saat masuk pertama. Kata sandi default diatur di bagian bawah halaman Pengguna. Setiap pengelola hanya mengatur default untuk peran yang ia kelola.
+Kata sandi akun baru diketik oleh pengelolanya di form Tambah Pengguna. Kalau pengguna lupa kata sandi, pengelola mengatur kata sandi baru dari menu ⋯ → **Atur password baru**, lalu memberikannya ke orangnya; semua perangkat akun itu dikeluarkan. Pengguna tidak diwajibkan mengganti kata sandi itu, tetapi bisa menggantinya sendiri kapan saja dari menu akun (web) atau Pengaturan (HP).
 
 ## Struktur Halaman
 
 | Halaman                             | Isi |
 | ----------------------------------- | --- |
 | `/login`                            | Masuk dengan kata sandi, lalu wajah atau TOTP bila akun memilikinya. |
-| `/change-password`                  | Ganti kata sandi (wajib setelah kata sandi default). |
 | `/home`                             | Pemilih aplikasi: kartu modul yang boleh dibuka akun ini, dengan menu yang tersedia di dalamnya. Tujuan setelah login. |
 | **Modul Lab**                       | |
 | `/lab/dashboard`                    | KPI, progres per tahap, waktu siklus, sampel yang lewat SLA, tabel monitoring, export laporan. |
@@ -192,7 +191,7 @@ Akun baru dan akun yang kata sandinya direset memakai kata sandi default per per
 | `/eksplorasi/<daftar>/new`          | Tambah baris lewat lembar seperti Excel dengan kolom daftar itu: ketik/tempel blok dari Excel; 50 data terakhir tampil terkunci dan bisa dibuka kuncinya. Di daftar QC, tipe sampel terisi otomatis. |
 | `/eksplorasi/<daftar>/[id]/edit`    | Lembar yang sama dengan baris itu sudah terbuka kuncinya (ikon pensil). |
 | **Modul Pengaturan & bersama**      | |
-| `/users`                            | Super admin: akun admin setiap departemen. Admin Lab: staf lab. Termasuk sesi aktif, wajah, TOTP, dan password default per peran. |
+| `/users`                            | Super admin: akun admin setiap departemen. Admin Lab: staf lab. Termasuk sesi aktif, wajah, TOTP, dan mengatur password baru. |
 | `/admin`                            | Super admin: pengumuman di atas semua halaman dan backup lengkap. |
 | `/admin/sign-ins`                   | Super admin: audit percobaan masuk semua departemen. |
 | `/help`                             | Panduan pemakaian sesuai halaman yang bisa dibuka pengguna. |
@@ -336,14 +335,13 @@ Lihat `src/modules/eksplorasi/lib/__tests__/data-source-import-db.test.ts`.
 | ------------------- | ----------------------------------------- | --------- |
 | GET / POST          | `/api/users`                              | Daftar / buat pengguna, hanya dalam cakupan pemanggil (`user-scope.ts`). Body: `{ name, email, role, department? }`. |
 | PATCH               | `/api/users/[id]`                         | Ubah pengguna (nama, peran, departemen, aktif, buka kunci). |
-| POST                | `/api/users/[id]/reset-password`          | Reset ke kata sandi default peran. |
+| POST                | `/api/users/[id]/reset-password`          | Mengatur kata sandi baru (body `{ password }`, minimal 8 karakter) dan mengeluarkan semua sesi akun itu. |
 | POST / DELETE       | `/api/users/[id]/face`                    | Daftarkan / hapus wajah pengguna. |
 | POST / DELETE       | `/api/users/[id]/totp`                    | Minta penyiapan / reset authenticator. |
 | GET / DELETE        | `/api/users/[id]/sessions`, `/[sessionId]` | Lihat / akhiri sesi aktif pengguna. |
 | GET                 | `/api/sign-in-audit`                      | Audit percobaan masuk (+ `/export`). Super admin. |
 | GET / POST, PATCH / DELETE | `/api/master-options`, `/[id]`     | Kelola master data. |
 | GET / POST, PATCH / DELETE | `/api/announcements`, `/[id]`      | Kelola pengumuman. |
-| GET / PUT           | `/api/admin/role-passwords`               | Kata sandi default per peran yang dikelola pemanggil (kata sandinya sendiri tidak pernah dikembalikan). |
 | GET                 | `/api/admin/backup`                       | Backup seluruh database (termasuk departemen akun dan data source eksplorasi) sebagai satu workbook. Super admin. |
 | GET                 | `/api/health`                             | Cek kesehatan untuk load balancer/monitor, tanpa autentikasi. |
 
@@ -376,10 +374,9 @@ Tes end-to-end wajah (`src/core/lib/__tests__/face-e2e.test.ts`) dilewati kecual
    - menambah peran `SUPER_ADMIN`, kolom `users.department`, dan tabel `drill_holes`;
    - mengisi `department = 'LAB'` untuk semua akun lama, sehingga `ADMIN` lama otomatis menjadi **Admin Lab** dan tetap memegang semua fitur lab.
 2. `npm run db:seed` membuat akun super admin. Di produksi, wajib dengan `SEED_ADMIN_PASSWORD`.
-3. Masuk sebagai super admin. Buat Admin Eksplorasi dari halaman **Akun Admin**, setelah mengatur password default role ADMIN di bawah tabel.
+3. Masuk sebagai super admin. Buat Admin Eksplorasi dari halaman **Akun Admin**, dengan kata sandi yang Anda ketik di form.
 4. Hal-hal yang pindah tempat:
    - Pengumuman, backup, dan audit login sekarang milik super admin.
-   - Password default staf lab diatur Admin Lab di halaman Pengguna.
 5. Sesi yang sudah berjalan tetap berlaku. Peran dan departemen dibaca ulang dari database di setiap request.
 
 ## Roadmap

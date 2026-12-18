@@ -27,8 +27,6 @@ type Infer<S> = S extends Schema ? z.output<S> : undefined;
 export interface RouteOptions<B extends Schema | undefined, Q extends Schema | undefined> {
   /** The capability the caller's role and department must hold (permissions.ts). */
   capability?: Capability;
-  /** With no capability: any signed-in caller, even one who must change their password first. */
-  allowPasswordChange?: boolean;
   /** The JSON body, parsed with this schema (a 422 when it does not fit). */
   body?: B;
   /** The body size cap for this route (BODY_LIMIT); the default otherwise. */
@@ -66,7 +64,7 @@ export function route<
     try {
       const session = options.capability
         ? await requireCapability(request, options.capability)
-        : await requireSession(request, { allowPasswordChange: options.allowPasswordChange });
+        : await requireSession(request);
       const params = (context ? await context.params : {}) as P;
       const query = (options.query ? options.query.parse(queryOf(request)) : undefined) as Infer<Q>;
       const body = (

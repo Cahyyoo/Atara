@@ -20,13 +20,6 @@ class SessionNotifier extends StateNotifier<AsyncValue<UserModel?>> {
       if (notice != null) onSignedOut?.call(notice);
       state = const AsyncValue.data(null);
     };
-    // The session is good, but the server will not serve it until the
-    // password is replaced. Re-read the stored user so the gate sees it.
-    ApiService.instance.onPasswordChangeRequired = () async {
-      if (!mounted) return;
-      final user = await SessionService.getUser();
-      if (mounted && user != null) state = AsyncValue.data(user);
-    };
     _restore();
   }
 
@@ -55,17 +48,6 @@ class SessionNotifier extends StateNotifier<AsyncValue<UserModel?>> {
     } catch (error, stackTrace) {
       state = AsyncValue.error(error, stackTrace);
     }
-  }
-
-  /// The password is the preparator's own now, so the gate may let them past.
-  ///
-  /// Stored before the state flips: [AuthGate] reads the user it is handed,
-  /// and a flip over a user still carrying the duty would bounce straight
-  /// back to the change screen.
-  Future<void> markPasswordChanged() async {
-    await SessionService.setMustChangePassword(false);
-    final user = await SessionService.getUser();
-    if (mounted && user != null) state = AsyncValue.data(user);
   }
 
   /// Offers a password and hands back what the server decided.
