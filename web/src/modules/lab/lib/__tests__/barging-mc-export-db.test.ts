@@ -1,5 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { NextRequest } from "next/server";
+import ExcelJS from "exceljs";
 import { prisma } from "@/core/lib/prisma";
 import { BARGING_SUB_CODES } from "@/modules/lab/lib/samples/barging-subs";
 
@@ -42,8 +45,14 @@ describe.skipIf(!reachable)("a barging sample's MC and its export", () => {
   const tag = `BGX${Date.now().toString(36).toUpperCase().slice(-5)}`;
   const created = { users: [] as string[], samples: [] as string[], options: [] as string[] };
   /** Codes: a new barging sample, one weighed on its title before, and a plain one. */
-  const code = { bg: `${tag}-1`, old: `${tag}-2`, plain: `${tag}-3` };
-  const ident = { bg: `MOL BG/${tag}/779.1`, old: `MOL BG/${tag}/779.2`, plain: `MOL/${tag}/779.3` };
+  /** And one with no place, weighed on its title before and on its MC-2 since. */
+  const code = { bg: `${tag}-1`, old: `${tag}-2`, plain: `${tag}-3`, loose: `${tag}-4` };
+  const ident = {
+    bg: `MOL BG/${tag}/779.1`,
+    old: `MOL BG/${tag}/779.2`,
+    plain: `MOL/${tag}/779.3`,
+    loose: `BG/${tag}/SL6/75`,
+  };
   const titleOf = new Map<string, string>();
 
   const weigh = (sampleCode: string, body: unknown) =>
@@ -93,7 +102,7 @@ describe.skipIf(!reachable)("a barging sample's MC and its export", () => {
       created.samples.push(sample.id);
       const barging = key !== "plain";
       const identity = {
-        placeId,
+        placeId: key === "loose" ? null : placeId,
         nonProdId: barging ? bargingId : null,
         bargingNo: tag,
         sequenceNo: "779",
@@ -122,6 +131,7 @@ describe.skipIf(!reachable)("a barging sample's MC and its export", () => {
             ...identity,
             // The default and ORI ones hold the assay.
             ni: subCode.startsWith("MC") ? null : 1.5,
+            ...(key === "loose" && subCode === "MC-2" ? { wp: 500, w0: 2500, wd: 2000 } : {}),
           },
         });
       }
@@ -129,6 +139,7 @@ describe.skipIf(!reachable)("a barging sample's MC and its export", () => {
     await make("bg", 1, [...BARGING_SUB_CODES, "-20"]);
     await make("old", 2, BARGING_SUB_CODES, true);
     await make("plain", 3, ["-20"]);
+    await make("loose", 4, BARGING_SUB_CODES, true);
   });
 
   afterAll(async () => {
@@ -212,5 +223,58 @@ describe.skipIf(!reachable)("a barging sample's MC and its export", () => {
       expect(idents).toContain(ident.plain);
       expect(idents.includes(`${ident.plain} (-20)`)).toBe(subs);
     }
+  });
+  it("closes a barging sample's nine with one average, though its Sample ID has no place", async () => {
+    const response = await exportRecords(
+      new NextRequest(`http://localhost/api/lab-records/export?format=xlsx&search=${tag}&columns=rowNo,sampleIdent,ni`)
+    );
+    expect(response.status).toBe(200);
+    const workbook = new ExcelJS.Workbook();
+    await workbook.xlsx.load((await response.arrayBuffer()) as unknown as ExcelJS.Buffer);
+
+    // Every row of the sheet the loose sample is on, as its Sample cell reads.
+    const sheet = workbook.worksheets.find((each) => {
+      let found = false;
+      each.eachRow((row) => {
+        if (row.values && JSON.stringify(row.values).includes(ident.loose)) found = true;
+      });
+      return found;
+    })!;
+    const labels: (string | null)[] = [];
+    sheet.eachRow({ includeEmpty: true }, (row) => {
+      const cell = (row.values as unknown[]).find((value) => typeof value === "string" && value.startsWith(ident.loose));
+      labels.push((cell as string | undefined) ?? null);
+    });
+    const first = labels.indexOf(`${ident.loose} (1)`);
+    expect(labels.slice(first, first + 9)).toEqual(BARGING_SUB_CODES.map((sub) => `${ident.loose} (${sub})`));
+    // The row after the ninth is the average, and the only one: nothing between the nine.
+    expect(labels[first + 9]).toBeNull();
+  });
+
+  it("moves a weighing kept on a barging title onto its MC subs, keeping one a sub already has", async () => {
+    const sql = readFileSync(
+      join(process.cwd(), "prisma/migrations/20261222090000_barging_mc_to_subs/migration.sql"),
+      "utf8"
+    );
+    const statements = sql
+      .split(";")
+      .map((statement) => statement.replace(/^--.*$/gm, "").trim())
+      .filter(Boolean);
+    expect(statements).toHaveLength(2);
+    for (const statement of statements) await prisma.$executeRawUnsafe(statement);
+
+    const title = await prisma.labRecord.findUniqueOrThrow({ where: { id: titleOf.get(code.loose) } });
+    expect([title.wp, title.w0, title.wd]).toEqual([null, null, null]);
+    const weighings = Object.fromEntries(
+      (await subsOf(code.loose)).map((sub) => [
+        sub.subCode,
+        [sub.wp, sub.w0, sub.wd].map((value) => (value === null ? null : Number(value))),
+      ])
+    );
+    expect(weighings["MC-1"]).toEqual([579, 2810, 1922]);
+    expect(weighings["MC-2"]).toEqual([500, 2500, 2000]);
+    expect(weighings["MC-3"]).toEqual([579, 2810, 1922]);
+    expect(weighings["ORI-1"]).toEqual([null, null, null]);
+    expect(weighings["1"]).toEqual([null, null, null]);
   });
 });

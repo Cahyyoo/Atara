@@ -226,7 +226,9 @@ async function exportLabRecords(request: NextRequest) {
             site: record.placeId ? (codeOf.get(record.placeId) ?? null) : null,
             // Decides which sheet it lands on: production, or its own code.
             nonProd: record.nonProdId ? (codeOf.get(record.nonProdId) ?? null) : null,
-            group: batchKey(record),
+            // A barging sample's nine are one group, its own batch: as a sample
+            // they are averaged together, never one sub at a time.
+            group: batchKey(barging ? row : record),
             shiftDate: record.shiftDate,
             sampleNo: record.sampleNo,
             label: record.sampleIdent ?? record.labCode ?? sample.sampleCode,
