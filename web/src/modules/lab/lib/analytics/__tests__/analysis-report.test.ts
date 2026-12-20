@@ -71,6 +71,23 @@ describe("arrangeReport", () => {
     ]);
   });
 
+  it("lists a barging sample's subs as the lab does, (1)-(3) then ORI then MC, one sample after another", () => {
+    const sub = (sampleNo: number, subCode: string): ReportRecord => ({
+      ...record(`${sampleNo}${subCode}`, { nonProd: "BG", group: "gbg", sampleNo }),
+      subCode,
+      label: `MOL BG/1/779.${sampleNo} (${subCode})`,
+    });
+    const codes = ["1", "2", "3", "ORI-1", "ORI-2", "ORI-3", "MC-1", "MC-2", "MC-3"];
+    // Given in the alphabet's order, which puts MC before ORI.
+    const given = [2, 1].flatMap((sampleNo) => [...codes].sort().map((code) => sub(sampleNo, code)));
+
+    const [sheet] = arrangeReport(given);
+    expect(sheet.batches.flat().map((row) => row.id)).toEqual([
+      ...codes.map((code) => `1${code}`),
+      ...codes.map((code) => `2${code}`),
+    ]);
+  });
+
   it("puts samples without an identity in batches of their own", () => {
     const base = { placeId: "p", rockTypeId: "r", nonProdId: null, sirId: "s", pitId: "t", bargingNo: "B78", sequenceNo: "779" };
     expect(batchKey({ id: "x", ...base })).toBe(batchKey({ id: "y", ...base, bargingNo: " b78 " }));

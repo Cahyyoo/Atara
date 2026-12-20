@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 import { prisma } from "@/core/lib/prisma";
 import { listLabRecordsQuerySchema } from "@/modules/lab/validation/records";
 import { plainNumber } from "@/modules/lab/lib/samples/sample-ident";
-import { bargingMeasuredAt } from "@/modules/lab/lib/samples/barging-subs";
+import { countExportRows, exportedRows } from "@/modules/lab/lib/records/export-rows";
 import { handleApiError, ApiError, jsonSuccess } from "@/core/lib/http/api-response";
 import { route } from "@/core/lib/http/api-route";
 import { labRecordExportGate } from "@/modules/lab/lib/gates";
@@ -98,10 +98,9 @@ async function exportLabRecords(request: NextRequest) {
     // The form reports the mine's samples; a control reading is not one.
     const where = buildLabRecordWhere({ ...query, controls: false });
 
-    // The limit is on rows, and with subs a parent can bring several.
-    const total =
-      (await prisma.labRecord.count({ where })) +
-      (query.subs ? await prisma.labRecord.count({ where: { parent: { is: where } } }) : 0);
+    // The limit is on rows, and a parent can bring several: its subs, when
+    // asked for, and a barging sample's nine either way.
+    const total = await countExportRows(where, query.subs);
     if (total > EXPORT_ROW_LIMIT) {
       throw new ApiError(
         `This export would contain ${total} rows. Narrow the filters to at most ${EXPORT_ROW_LIMIT}.`,
@@ -166,7 +165,10 @@ async function exportLabRecords(request: NextRequest) {
           { now, completed: sample.status === "COMPLETED" }
         );
         const moments = stageMoments(sample.logs, momentIds);
-        for (const record of [toLabRecordDTO(row), ...(query.subs ? row.subs.map(toLabRecordDTO) : [])]) {
+        // A barging sample is its nine subs alone, as rows of their own.
+        const { rows, barging } = exportedRows(row, query.subs);
+        for (const record of rows.map(toLabRecordDTO)) {
+          const isSub = Boolean(record.parentId) && !barging;
           // The MC table's date is the first wet-preparation scan: the day the
           // sample was weighed, even if it was scanned there again later.
           const { receivedAt, wetPrepAt: wetAt, reportAt } = moments;
@@ -182,10 +184,7 @@ async function exportLabRecords(request: NextRequest) {
             measurementMethod: record.measurementMethod,
             xrayInstrument: record.xrayInstrument,
             solutionId: record.solutionId,
-            // A barging title has no time of its own: it shows its subs', as the table does.
-            measurementFinished: formatWitaDateTime(
-              record.measurementFinished ?? (record.id === row.id ? bargingMeasuredAt(row) : null)
-            ),
+            measurementFinished: formatWitaDateTime(record.measurementFinished),
             mcDate: wetAt ? (xlsx ? witaCell(wetAt) : formatWitaDateTime(wetAt)) : null,
             wp: record.wp,
             w0: record.w0,
@@ -201,8 +200,8 @@ async function exportLabRecords(request: NextRequest) {
             sampleNo: record.sampleNo,
             sackCount: record.sackCount,
             // A sub-sample has no stage or status of its own.
-            currentStage: record.parentId ? null : (sample.currentStage?.name ?? "Not Started"),
-            status: record.parentId ? null : sample.status,
+            currentStage: isSub ? null : (sample.currentStage?.name ?? "Not Started"),
+            status: isSub ? null : sample.status,
             remarks: record.remarks,
             updatedAt: formatWitaDateTime(record.updatedAt),
           };
@@ -222,7 +221,8 @@ async function exportLabRecords(request: NextRequest) {
           }
           records.push({
             id: record.id,
-            parentId: record.parentId,
+            parentId: isSub ? record.parentId : null,
+            subCode: record.subCode,
             site: record.placeId ? (codeOf.get(record.placeId) ?? null) : null,
             // Decides which sheet it lands on: production, or its own code.
             nonProd: record.nonProdId ? (codeOf.get(record.nonProdId) ?? null) : null,

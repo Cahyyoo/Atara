@@ -1,3 +1,5 @@
+import { compareSubCodes } from "@/modules/lab/lib/samples/barging-subs";
+
 /**
  * The FORMULIR ANALYSIS RESULT: how the Sample Database export is arranged.
  *
@@ -58,6 +60,8 @@ export interface ReportRecord {
   belowLimit?: readonly string[];
   /** The sub-sample's parent, so it can follow it. */
   parentId: string | null;
+  /** The sub-sample's code, which orders a sample's subs: (1)-(3), ORI, MC, then the rest. */
+  subCode?: string | null;
   /** The place code: MOL, LAM. */
   site: string | null;
   /**
@@ -119,7 +123,21 @@ export function batchKey(record: {
 
 function compareRecords(a: ReportRecord, b: ReportRecord): number {
   const byNo = (a.sampleNo ?? Number.MAX_SAFE_INTEGER) - (b.sampleNo ?? Number.MAX_SAFE_INTEGER);
-  return byNo !== 0 ? byNo : a.label.localeCompare(b.label, undefined, { numeric: true });
+  if (byNo !== 0) return byNo;
+  // Two subs of one sample: in the lab's order, not the alphabet's, which
+  // puts MC before ORI. Their labels end in their codes, so the rest of the
+  // label tells whose they are.
+  if (a.subCode && b.subCode) {
+    const byBase = baseLabel(a.label).localeCompare(baseLabel(b.label), undefined, { numeric: true });
+    if (byBase !== 0) return byBase;
+    return compareSubCodes(a.subCode, b.subCode);
+  }
+  return a.label.localeCompare(b.label, undefined, { numeric: true });
+}
+
+/** A label without the sub code it ends in: "MOL BG/1/29 (ORI-1)" -> "MOL BG/1/29". */
+function baseLabel(label: string): string {
+  return label.replace(/\s*\([^()]*\)\s*$/, "");
 }
 
 export function arrangeReport(records: readonly ReportRecord[]): ReportSheet[] {

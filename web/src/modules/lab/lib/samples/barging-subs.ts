@@ -75,6 +75,34 @@ export function bargingMeasuredAt<T>(record: {
   return null;
 }
 
+/** The three subs that carry the moisture content: (MC-1) to (MC-3). */
+export const BARGING_MC_CODES: readonly string[] = BARGING_SUB_CODES.filter((code) => GROUP_OF_CODE.get(code) === "MC");
+
+/**
+ * Where a barging sample's moisture weighing is kept: its MC subs, the same
+ * on all three, never its title or the other subs. Empty for any other
+ * sample, which keeps the weighing on its own record.
+ */
+export function bargingMcSubs<T extends { subCode: string | null }>(record: { subs?: readonly T[] }): T[] {
+  if (!isBargingTitle(record)) return [];
+  return record.subs!.filter((sub) => BARGING_MC_CODES.includes(sub.subCode ?? ""));
+}
+
+type Weighing<W> = { wp: W | null; w0: W | null; wd: W | null };
+
+/**
+ * The weighing a sample shows the preparator: a barging sample's from its
+ * first MC sub that has one, else -- weighed before the MC subs held it --
+ * from its title; any other sample's from its own record.
+ */
+export function weighingOf<W>(
+  record: Weighing<W> & { subs?: readonly (Weighing<W> & { subCode: string | null })[] }
+): Weighing<W> {
+  const weighed = bargingMcSubs(record).find((sub) => sub.wp != null || sub.w0 != null || sub.wd != null);
+  const from = weighed ?? record;
+  return { wp: from.wp, w0: from.w0, wd: from.wd };
+}
+
 /** Sub-samples in the order they are listed: the nine as above, then the rest by code. */
 export function compareSubCodes(a: string | null, b: string | null): number {
   const place = (code: string | null) => {

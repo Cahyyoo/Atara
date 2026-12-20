@@ -6,6 +6,7 @@ import { ACTIVE_SAMPLE } from "@/modules/lab/lib/samples/soft-delete";
 import { plainNumber } from "@/modules/lab/lib/samples/sample-ident";
 import { FINAL_REPORT_STAGE_KEY } from "@/modules/lab/lib/stages/stages";
 import { formatShiftDate, getShiftDate } from "@/modules/lab/lib/stages/shift-date";
+import { weighingOf } from "@/modules/lab/lib/samples/barging-subs";
 
 /**
  * What the preparator's phone keeps so it can work with no signal, or with the
@@ -49,7 +50,8 @@ const PACK_SELECT = {
       w0: true,
       wd: true,
       updatedAt: true,
-      subs: { select: { subCode: true }, orderBy: { subCode: "asc" } },
+      // The weights too: a barging sample's weighing is kept on its MC subs.
+      subs: { select: { subCode: true, wp: true, w0: true, wd: true }, orderBy: { subCode: "asc" } },
     },
   },
 } satisfies Prisma.SampleSelect;
@@ -97,6 +99,7 @@ const grams = (value: Prisma.Decimal | null) => (value === null ? null : Number(
 
 function toOfflineSample(row: PackRow, hide: boolean): OfflineSample {
   const record = row.labRecord;
+  const weighing = record ? weighingOf(record) : null;
   return {
     sampleCode: row.sampleCode,
     labRecordId: record?.id ?? null,
@@ -116,9 +119,9 @@ function toOfflineSample(row: PackRow, hide: boolean): OfflineSample {
     subs: record?.subs.map((sub) => sub.subCode).filter((code): code is string => code !== null) ?? [],
     stageId: row.currentStage?.id ?? null,
     stageKey: row.currentStage?.key ?? null,
-    wp: grams(record?.wp ?? null),
-    w0: grams(record?.w0 ?? null),
-    wd: grams(record?.wd ?? null),
+    wp: grams(weighing?.wp ?? null),
+    w0: grams(weighing?.w0 ?? null),
+    wd: grams(weighing?.wd ?? null),
   };
 }
 
@@ -143,7 +146,14 @@ export async function loadOfflinePack(options: { since?: Date; hide: boolean; no
   const { since, hide } = options;
 
   const where: Prisma.SampleWhereInput = since
-    ? { OR: [{ updatedAt: { gt: since } }, { labRecord: { is: { updatedAt: { gt: since } } } }] }
+    ? {
+        OR: [
+          { updatedAt: { gt: since } },
+          { labRecord: { is: { updatedAt: { gt: since } } } },
+          // A barging sample weighed: the weighing lands on its MC subs.
+          { labRecord: { is: { subs: { some: { updatedAt: { gt: since } } } } } },
+        ],
+      }
     : {
         ...ACTIVE_SAMPLE,
         OR: [{ currentStageId: null }, { currentStage: { key: { not: FINAL_REPORT_STAGE_KEY } } }],
