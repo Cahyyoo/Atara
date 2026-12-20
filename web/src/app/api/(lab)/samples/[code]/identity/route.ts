@@ -17,6 +17,7 @@ import { labDataChanged } from "@/modules/lab/lib/live/lab-data";
 import { enqueueOdooSync } from "@/modules/lab/lib/odoo/odoo-queue";
 import { refuseFinalized } from "@/modules/lab/lib/records/report-lock";
 import { advanceToReceived } from "@/modules/lab/lib/stages/stage-auto";
+import { settleOccurredAt } from "@/modules/lab/lib/stages/occurred-at";
 import { plainNumber } from "@/modules/lab/lib/samples/sample-ident";
 import type { LabRecordDTO } from "@/modules/lab/types";
 
@@ -66,20 +67,31 @@ export const GET = route<{ code: string }>({ capability: "editSampleIdentity" },
  *
  * Saved with a Sample ID, a sample on no stage yet is received with it
  * (advanceToReceived): the preparator no longer scans it to DITERIMA apart.
+ *
+ * A save the phone queued with no signal or no server brings `receivedAt`,
+ * when it was saved there, and `labCode`, the code the phone gave it: the
+ * sample is received at that time and keeps that code if it is still free
+ * (lab-code-assign.ts). The record in the reply carries the code it got.
  */
 export const PATCH = route<{ code: string }>(
   { capability: "editSampleIdentity" },
   async ({ request, session, params }) => {
-    const { dryRun, subs, ...identity } = updateSampleIdentitySchema.parse(await readJsonBody(request));
+    const { dryRun, subs, labCode: proposed, receivedAt, ...identity } = updateSampleIdentitySchema.parse(
+      await readJsonBody(request)
+    );
 
     const sample = await prisma.sample.findFirst({
       where: { sampleCode: decodeURIComponent(params.code), ...ACTIVE_SAMPLE },
-      select: { labRecord: { include: { subs: { select: { subCode: true } } } } },
+      select: {
+        labRecord: { include: { subs: { select: { subCode: true } } } },
+        logs: { orderBy: { scannedAt: "desc" }, take: 1, select: { scannedAt: true } },
+      },
     });
     const existing = sample?.labRecord;
     if (!existing) {
       throw new ApiError("Sample not found.", 404);
     }
+    const at = receivedAt ? settleOccurredAt(new Date(receivedAt), sample.logs[0]?.scannedAt) : undefined;
 
     const result = await prisma.$transaction(async (tx) => {
       // A sample in FINAL REPORT is done with: its identity and subs stay as they are.
@@ -115,7 +127,7 @@ export const PATCH = route<{ code: string }>(
         // Its sub-samples carry its identity: they move with it.
         if (sampleIdent !== undefined) await syncSubs(tx, [existing.id]);
         // The first Sample ID brings the sample its lab code.
-        await assignLabCodes(tx, [existing.id], session.userId);
+        await assignLabCodes(tx, [existing.id], session.userId, { at, proposed });
         // A barging sample gets its nine sub-samples.
         await syncBargingSubs(tx, [existing.id], session.userId);
       }
@@ -124,7 +136,7 @@ export const PATCH = route<{ code: string }>(
       const saved = await tx.labRecord.findUniqueOrThrow({ where: { id: existing.id } });
       // Saved again unchanged, a sample still waiting is received all the same.
       const received =
-        saved.sampleIdent && saved.sampleId ? await advanceToReceived(tx, [saved.sampleId], session.userId) : [];
+        saved.sampleIdent && saved.sampleId ? await advanceToReceived(tx, [saved.sampleId], session.userId, at) : [];
 
       return { record: saved, sampleIdent: saved.sampleIdent, changed: changed || received.length > 0, clash: null };
     });

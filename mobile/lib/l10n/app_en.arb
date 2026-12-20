@@ -97,9 +97,9 @@
       "count": {}
     }
   },
-  "pendingDescription": "Saved on this device; they will be sent when the network is back.",
+  "pendingDescription": "Saved on this phone; sent automatically when the signal or the server is back.",
   "syncNow": "Send now",
-  "savedOffline": "No network. The scan was saved and will be sent automatically.",
+  "savedOffline": "No signal or no server. The scan was saved on the phone and will be sent automatically.",
   "syncedCount": "{count} scan(s) sent.",
   "@syncedCount": {
     "placeholders": {
@@ -154,9 +154,9 @@
   "manualEntryRequired": "A sample code is required.",
   "manualEntryContinue": "Continue",
   "manualEntryLabCodeNotFound": "Lab code {code} was not found.",
-  "manualEntryLabCodeOffline": "Looking up a lab code needs an internet connection.",
+  "manualEntryLabCodeOffline": "This Lab Code is not on the phone yet. Try again with a signal.",
   "offlineUnknownTitle": "This sample is not stored on the phone",
-  "offlineUnknownBody": "There is no signal, so the current stage is unknown. You can still record a stage — the server will check the order when it is sent.",
+  "offlineUnknownBody": "No signal or no server, and this barcode is not on the phone: it is taken to be a new sample. Fill in its Sample ID, or record a stage — the server checks it all when it is sent.",
   "cachedNotice": "Stored on this phone; the stage may have moved on since.",
   "scanHistoryTitle": "Scan History",
   "scanHistoryOpen": "See scan history",
@@ -384,7 +384,6 @@
   "subSamplesThere": "Already there",
   "sampleIdSave": "Save Sample ID",
   "sampleIdSaved": "Sample ID saved",
-  "sampleIdOnlineOnly": "The Sample ID is saved straight to the server, so it needs a connection.",
   "pickerNone": "— none —",
   "pickerChoose": "Choose…",
   "pickerSearch": "Search or type a new code",
@@ -405,12 +404,11 @@
   "todoWaitingHours": "{hours} h",
   "todoNoSampleId": "No Sample ID yet",
   "sampleIdRequired": "Fill in the Sample ID before updating the stage.",
-  "sampleIdRequiredOffline": "This sample has no Sample ID yet, and filling it in needs a connection.",
   "scanModeUpdate": "Update Stage",
   "scanModeCheck": "Check Barcode",
   "checkHasIdent": "Has a Sample ID",
   "checkNotRegistered": "Barcode not registered",
-  "checkOffline": "Can't check without a connection",
+  "checkOffline": "Not on the phone · taken as a new sample",
   "checkOpen": "Tap to open",
   "checkDismiss": "Close",
   "checkLabCode": "Lab Code",
@@ -479,5 +477,9 @@
   "mcSaved": "MC saved",
   "mcLocked": "This sample is in FINAL REPORT; its weighing is locked.",
   "mcNotReady": "The MC weighing opens once the sample reaches WET PREP.",
-  "mcOnlineOnly": "The MC weighing is saved straight to the server, so it needs a connection."
+  "savedOnPhone": "Saved on the phone. Sent automatically when the signal or the server is back.",
+  "queueSampleId": "Sample ID",
+  "labCodeChangedTitle": "Lab Code changed",
+  "labCodeChangedBody": "Sample {sampleCode}: Lab Code {given} was already taken, so the server gave {kept}. Update its label or notes.",
+  "labCodeChangedDismiss": "Got it"
 }

@@ -1,6 +1,9 @@
 import '../models/pending_scan.dart';
+import '../models/sample_identity.dart';
 import 'api_exception.dart';
 import 'api_service.dart';
+import 'lab_code_notice_service.dart';
+import 'offline_pack_service.dart';
 import 'pending_scan_service.dart';
 import 'session_service.dart';
 
@@ -18,7 +21,9 @@ class SyncOutcome {
   });
 }
 
-/// Sends queued scans to the server, one at a time, in the order they happened.
+/// Sends queued work to the server, one at a time: every Sample ID first (a
+/// stage move needs one), then the stage moves in the order they happened,
+/// then the MC weighings (weighed from PREP BASAH on).
 class ScanSyncService {
   static bool _isRunning = false;
 
@@ -42,23 +47,22 @@ class ScanSyncService {
       // scans are left in the queue for whoever actually made them.
       final preparatorId = (await SessionService.getUser())?.id;
       final queue = await PendingScanService.getFor(preparatorId);
+      final ordered = [
+        ...queue.where((scan) => scan.kind == PendingScan.kindIdentity),
+        ...queue.where((scan) => scan.isStageMove),
+        ...queue.where((scan) => scan.kind == PendingScan.kindWeights),
+      ];
 
-      for (final PendingScan scan in queue) {
+      for (final PendingScan scan in ordered) {
         // Rejected scans wait for the preparator, not for another attempt.
         if (scan.hasFailed) continue;
 
         try {
-          await ApiService.instance.scanUpdate(
-            sampleCode: scan.sampleCode,
-            stageId: scan.stageId,
-            notes: scan.notes,
-            force: scan.force,
-            reason: scan.reason,
-          );
+          await _send(scan);
           await PendingScanService.remove(scan.id);
           synced++;
         } on ApiException catch (error) {
-          if (error.statusCode == null || error.isUnauthorized) {
+          if (error.isServerUnavailable || error.isUnauthorized) {
             // Still no server, or the session has expired. Neither says anything
             // about the scan itself, so the queue is kept intact for a later
             // attempt. Order matters, so stop rather than skipping ahead.
@@ -69,7 +73,7 @@ class ScanSyncService {
             stoppedOffline = true;
             break;
           }
-          if (error.isAlreadyRecorded) {
+          if (scan.isStageMove && error.isAlreadyRecorded) {
             // A timeout counts as offline, so a scan the server had already
             // saved was queued and sent again -- and then shown to the preparator
             // as refused. The sample is where the scan meant to put it.
@@ -101,5 +105,72 @@ class ScanSyncService {
       rejected: rejected,
       stoppedOffline: stoppedOffline,
     );
+  }
+
+  static Future<void> _send(PendingScan scan) async {
+    switch (scan.kind) {
+      case PendingScan.kindIdentity:
+        await _sendIdentity(scan);
+      case PendingScan.kindWeights:
+        final payload = scan.payload ?? const {};
+        double? grams(String key) {
+          final value = payload[key];
+          return value is num ? value.toDouble() : null;
+        }
+
+        await ApiService.instance.updateSampleWeights(
+          sampleCode: scan.sampleCode,
+          wp: grams('wp'),
+          w0: grams('w0'),
+          wd: grams('wd'),
+        );
+      default:
+        await ApiService.instance.scanUpdate(
+          sampleCode: scan.sampleCode,
+          stageId: scan.stageId,
+          notes: scan.notes,
+          force: scan.force,
+          reason: scan.reason,
+          // Dated when it was made, not when the signal came back.
+          scannedAt: scan.queuedAt,
+        );
+    }
+  }
+
+  /// A Sample ID saved with no server, sent with the Lab Code the phone gave
+  /// and the time the sample was received there. When the server had to give
+  /// another code, the preparator is told.
+  static Future<void> _sendIdentity(PendingScan scan) async {
+    final payload = scan.payload ?? const <String, dynamic>{};
+    final identity = SampleIdentity.tryFromJson({
+      ...payload,
+      'id': 'queued:${scan.sampleCode}',
+    });
+    if (identity == null) return;
+    final subs = payload['subs'];
+    final given = payload['labCode'] as String?;
+    final check = await ApiService.instance.updateSampleIdentity(
+      sampleCode: scan.sampleCode,
+      identity: identity,
+      subs: subs is List ? subs.whereType<String>().toList() : const [],
+      labCode: given,
+      receivedAt: scan.queuedAt,
+    );
+    final kept = check.identity?.labCode;
+    if (given != null && kept != null && kept != given) {
+      await LabCodeNoticeService.add(
+        LabCodeNotice(sampleCode: scan.sampleCode, given: given, kept: kept),
+      );
+    }
+    final packed = await OfflinePackService.find(scan.sampleCode);
+    if (packed != null && check.identity != null) {
+      await OfflinePackService.put(
+        packed.withIdentity(
+          check.identity!,
+          sampleIdent: check.sampleIdent,
+          labCode: kept,
+        ),
+      );
+    }
   }
 }

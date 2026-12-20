@@ -111,10 +111,21 @@ class _ScanSyncScopeState extends ConsumerState<ScanSyncScope>
   StreamSubscription<List<ConnectivityResult>>? _connectivity;
   final ServerConfigSync _serverConfig = ServerConfigSync();
 
+  /// A server that went down and came back raises no connectivity event, so
+  /// work still waiting is tried again every minute while the app is open.
+  Timer? _retry;
+  bool _foreground = true;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _retry = Timer.periodic(const Duration(minutes: 1), (_) {
+      final waiting = ref
+          .read(pendingScansProvider)
+          .any((scan) => !scan.hasFailed);
+      if (_foreground && waiting) _sync();
+    });
 
     try {
       _connectivity = Connectivity().onConnectivityChanged.listen((results) {
@@ -131,6 +142,7 @@ class _ScanSyncScopeState extends ConsumerState<ScanSyncScope>
 
   @override
   void dispose() {
+    _retry?.cancel();
     _connectivity?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
@@ -138,7 +150,8 @@ class _ScanSyncScopeState extends ConsumerState<ScanSyncScope>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _sync();
+    _foreground = state == AppLifecycleState.resumed;
+    if (_foreground) _sync();
   }
 
   void _sync() => unawaited(_syncAll());

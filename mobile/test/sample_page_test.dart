@@ -213,14 +213,14 @@ void main() {
   });
 
   testWidgets('builds its error state without throwing', (tester) async {
-    // A refusal from the server, not a missing one: with no signal the page
-    // carries on so a stage can still be queued, and only a real answer from
-    // the server is an error.
+    // A refusal from the server, not a missing one: with no signal, or the
+    // server down (5xx), the page carries on so a stage can still be queued,
+    // and only a real answer from the server is an error.
     await pumpDetail(
       tester,
       failWith: const ApiException(
         'boom',
-        statusCode: 500,
+        statusCode: 400,
         kind: ApiErrorKind.server,
       ),
     );
@@ -312,24 +312,20 @@ void main() {
       expect(save.onPressed, isNull);
     });
 
-    testWidgets('says it needs a connection when only the cache knows it', (
+    testWidgets('opens the identity form from the cache too, with no signal', (
       tester,
     ) async {
+      // With no signal the look-up answers with the phone's copy
+      // (ApiService.offlineSample), and the form saves to the queue, so that
+      // copy is reason enough to raise it.
       await tall(tester);
       await pumpDetail(
         tester,
-        cached: sampleFixture(sampleIdent: null),
-        failWith: const ApiException('offline', kind: ApiErrorKind.unreachable),
+        served: sampleFixture(sampleIdent: null).asCached(),
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('identity form'), findsNothing);
-      expect(
-        find.text(
-          'Sampel ini belum punya Sample ID, dan mengisinya perlu koneksi.',
-        ),
-        findsOneWidget,
-      );
+      expect(find.text('identity form'), findsOneWidget);
     });
 
     testWidgets('leaves a hidden one alone: having it is what counts', (
@@ -438,7 +434,10 @@ void main() {
       expect(find.text('Kadar air (MC)'), findsNothing);
     });
 
-    testWidgets('is not offered from a cached copy alone', (tester) async {
+    testWidgets('is offered from a cached copy too, with no signal', (
+      tester,
+    ) async {
+      // With no signal the weights are saved to the queue.
       await tall(tester);
       await pumpDetail(
         tester,
@@ -448,7 +447,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Kadar air (MC)'), findsNothing);
+      expect(find.text('Kadar air (MC)'), findsOneWidget);
     });
   });
 

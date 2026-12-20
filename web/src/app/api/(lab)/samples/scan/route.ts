@@ -10,6 +10,7 @@ import { applyStageMove } from "@/modules/lab/lib/stages/stage-move";
 import { PREPARATOR_LAST_STAGE } from "@/modules/lab/lib/stages/stages";
 import { labDataChanged } from "@/modules/lab/lib/live/lab-data";
 import { hidesSampleIdent, visibleIdent } from "@/modules/lab/lib/settings/ident-visibility";
+import { settleOccurredAt } from "@/modules/lab/lib/stages/occurred-at";
 
 export async function POST(request: NextRequest) {
   try {
@@ -60,11 +61,24 @@ export async function POST(request: NextRequest) {
       throw new ApiError(decision.message, decision.httpStatus, decision.code);
     }
 
+    // A scan the phone queued is dated when it was made, after the sample's
+    // latest log at the earliest.
+    let at: Date | undefined;
+    if (body.scanned_at) {
+      const latest = await prisma.sampleLog.findFirst({
+        where: { sampleId: sample.id },
+        orderBy: { scannedAt: "desc" },
+        select: { scannedAt: true },
+      });
+      at = settleOccurredAt(new Date(body.scanned_at), latest?.scannedAt);
+    }
+
     const updatedSample = await applyStageMove({
       sample,
       decision,
       userId: session.userId,
       notes: decision.isCorrection ? body.reason! : (body.notes ?? null),
+      at,
     });
     labDataChanged();
 

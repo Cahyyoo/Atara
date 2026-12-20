@@ -38,6 +38,11 @@ SampleModel _sampleAt(StageModel stage) => SampleModel(
 );
 
 Future<void> _open(WidgetTester tester, SampleModel sample) async {
+  // Tall: the MC section sits above the stage list from PREP BASAH on, and a
+  // scrolling viewport does not build what is off screen.
+  tester.view.physicalSize = const Size(400 * 3, 2400 * 3);
+  tester.view.devicePixelRatio = 3;
+  addTearDown(tester.view.reset);
   SharedPreferences.setMockInitialValues({
     'atara_token': 'stored.jwt',
     'atara_user': jsonEncode({

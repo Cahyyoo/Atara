@@ -25,6 +25,7 @@ Map<String, dynamic> scanUpdateBody({
   String? notes,
   bool force = false,
   String? reason,
+  DateTime? scannedAt,
 }) {
   final trimmedReason = reason?.trim();
   final isCorrection =
@@ -38,5 +39,7 @@ Map<String, dynamic> scanUpdateBody({
       'notes': trimmedNotes,
     if (force) 'force': true,
     if (isCorrection) 'reason': trimmedReason,
+    // A scan queued with no signal or no server is dated when it was made.
+    if (scannedAt != null) 'scanned_at': scannedAt.toUtc().toIso8601String(),
   };
 }

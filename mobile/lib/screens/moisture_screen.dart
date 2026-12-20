@@ -1,12 +1,18 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/app_localizations.dart';
 import '../models/moisture_weights.dart';
+import '../models/pending_scan.dart';
+import '../providers/pending_scans_provider.dart';
+import '../providers/session_provider.dart';
 import '../services/api_error_text.dart';
 import '../services/api_exception.dart';
 import '../services/api_service.dart';
 import '../services/moisture.dart';
+import '../services/offline_pack_service.dart';
+import '../services/pending_scan_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_primitives.dart';
 import '../widgets/ios/app_page.dart';
@@ -24,7 +30,7 @@ import '../widgets/status_view.dart';
 /// weighing is asked for. The first one within 5 g of the one before it is Wd.
 /// Only Wd goes to the server: the weighings it was settled from stay on this
 /// screen. Pops `true` once saved.
-class MoistureScreen extends StatefulWidget {
+class MoistureScreen extends ConsumerStatefulWidget {
   const MoistureScreen({
     super.key,
     required this.sampleCode,
@@ -41,12 +47,12 @@ class MoistureScreen extends StatefulWidget {
   saveWeights;
 
   @override
-  State<MoistureScreen> createState() => _MoistureScreenState();
+  ConsumerState<MoistureScreen> createState() => _MoistureScreenState();
 }
 
 enum _LoadState { loading, error, loaded }
 
-class _MoistureScreenState extends State<MoistureScreen> {
+class _MoistureScreenState extends ConsumerState<MoistureScreen> {
   _LoadState _loadState = _LoadState.loading;
   String? _loadError;
 
@@ -93,7 +99,13 @@ class _MoistureScreenState extends State<MoistureScreen> {
     }
     try {
       final fetch = widget.fetchWeights ?? ApiService.instance.getSampleWeights;
-      final weights = await fetch(widget.sampleCode);
+      MoistureWeights weights;
+      try {
+        weights = await fetch(widget.sampleCode);
+      } on ApiException catch (error) {
+        if (!error.isServerUnavailable) rethrow;
+        weights = await _weightsOnPhone();
+      }
       if (!mounted) return;
       _stored = weights;
       _wp.text = _gramsText(weights.wp);
@@ -106,8 +118,6 @@ class _MoistureScreenState extends State<MoistureScreen> {
         _loadState = _LoadState.error;
         _loadError = error.isNotFound
             ? l10n.sampleNotRegistered
-            : error.isOffline
-            ? l10n.mcOnlineOnly
             : apiErrorText(l10n, error);
       });
     } catch (_) {
@@ -137,6 +147,47 @@ class _MoistureScreenState extends State<MoistureScreen> {
 
   bool get _locked => _stored?.locked == true || _stored?.ready == false;
 
+  /// The stages a sample is weighed in: PREP BASAH on. FINAL REPORT is not on
+  /// the phone at all.
+  static const _weighedIn = {'WET_PREP', 'DRY_PREP', 'ANALYSIS', 'REPORT'};
+
+  /// The weighing as the phone's copy has it, with no server: the server's
+  /// last answer and whatever this phone has saved since.
+  Future<MoistureWeights> _weightsOnPhone() async {
+    final packed = await OfflinePackService.find(widget.sampleCode);
+    return MoistureWeights(
+      wp: packed?.wp,
+      w0: packed?.w0,
+      wd: packed?.wd,
+      ready: _weighedIn.contains(packed?.stageKey),
+    );
+  }
+
+  /// Keeps the weighing on the phone, to be sent when the server can be
+  /// reached, and on the phone's copy of the sample at once.
+  Future<void> _queue(double? wp, double? w0, double? wd) async {
+    final code = widget.sampleCode;
+    final now = DateTime.now();
+    await PendingScanService.putEdit(
+      PendingScan(
+        id: '${now.microsecondsSinceEpoch}-$code-weights',
+        sampleCode: code,
+        stageId: '',
+        stageKey: PendingScan.weightsKey,
+        stageName: AppLocalizations.of(context)!.mcTitle,
+        queuedAt: now,
+        preparatorId: ref.read(sessionProvider).valueOrNull?.id,
+        kind: PendingScan.kindWeights,
+        payload: {'wp': wp, 'w0': w0, 'wd': wd},
+      ),
+    );
+    final packed = await OfflinePackService.find(code);
+    if (packed != null) {
+      await OfflinePackService.put(packed.withWeights(wp: wp, w0: w0, wd: wd));
+    }
+    await ref.read(pendingScansProvider.notifier).refresh();
+  }
+
   Future<void> _save(double? wp, double? w0, double? wd) async {
     final l10n = AppLocalizations.of(context)!;
     setState(() {
@@ -144,31 +195,37 @@ class _MoistureScreenState extends State<MoistureScreen> {
       _saveError = null;
     });
     try {
-      final save = widget.saveWeights;
-      if (save != null) {
-        await save(wp: wp, w0: w0, wd: wd);
-      } else {
-        await ApiService.instance.updateSampleWeights(
-          sampleCode: widget.sampleCode,
-          wp: wp,
-          w0: w0,
-          wd: wd,
-        );
+      var queued = false;
+      try {
+        final save = widget.saveWeights;
+        if (save != null) {
+          await save(wp: wp, w0: w0, wd: wd);
+        } else {
+          await ApiService.instance.updateSampleWeights(
+            sampleCode: widget.sampleCode,
+            wp: wp,
+            w0: w0,
+            wd: wd,
+          );
+        }
+      } on ApiException catch (error) {
+        if (!error.isServerUnavailable) rethrow;
+        // No signal, or the server is down: kept here and sent later.
+        await _queue(wp, w0, wd);
+        queued = true;
       }
       if (!mounted) return;
       AppToast.show(
         context,
-        l10n.mcSaved,
-        icon: CupertinoIcons.checkmark_circle,
+        queued ? l10n.savedOnPhone : l10n.mcSaved,
+        icon: queued
+            ? CupertinoIcons.cloud_upload
+            : CupertinoIcons.checkmark_circle,
       );
       Navigator.of(context).pop(true);
     } on ApiException catch (error) {
       if (!mounted) return;
-      setState(
-        () => _saveError = error.isOffline
-            ? l10n.mcOnlineOnly
-            : apiErrorText(l10n, error),
-      );
+      setState(() => _saveError = apiErrorText(l10n, error));
     } catch (_) {
       if (!mounted) return;
       setState(() => _saveError = l10n.unexpectedError);

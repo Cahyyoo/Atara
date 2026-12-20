@@ -6,12 +6,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/app_localizations.dart';
 import '../models/master_option.dart';
+import '../models/offline_sample.dart';
+import '../models/pending_scan.dart';
 import '../models/sample_identity.dart';
 import '../providers/master_options_provider.dart';
+import '../providers/pending_scans_provider.dart';
+import '../providers/session_provider.dart';
 import '../services/api_error_text.dart';
 import '../services/api_exception.dart';
 import '../services/api_service.dart';
+import '../services/offline_pack_service.dart';
+import '../services/pending_scan_service.dart';
 import '../services/sample_ident.dart';
+import '../services/stage_cache_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_primitives.dart';
 import '../widgets/ios/app_page.dart';
@@ -113,6 +120,10 @@ class _SampleIdentityScreenState extends ConsumerState<SampleIdentityScreen> {
   bool _isSaving = false;
   String? _saveError;
 
+  /// Opened from the phone's copy, with no signal or no server: a save is
+  /// queued and sent when the server can be reached (OfflinePackService).
+  bool _offline = false;
+
   @override
   void initState() {
     super.initState();
@@ -150,7 +161,24 @@ class _SampleIdentityScreenState extends ConsumerState<SampleIdentityScreen> {
       // never the cache — see the class.
       final fetch =
           widget.fetchIdentity ?? ApiService.instance.getSampleIdentity;
-      final snapshot = await fetch(widget.sampleCode);
+      IdentitySnapshot snapshot;
+      try {
+        snapshot = await fetch(widget.sampleCode);
+        _offline = false;
+      } on ApiException catch (error) {
+        if (!error.isServerUnavailable) rethrow;
+        // No server: the phone's copy, or -- for a barcode it has never
+        // seen -- a new sample with nothing filled in yet.
+        final packed =
+            await OfflinePackService.find(widget.sampleCode) ??
+            OfflineSample.blank(widget.sampleCode);
+        snapshot = IdentitySnapshot(
+          sampleIdent: packed.sampleIdent,
+          identity: packed.toIdentity(),
+          subs: packed.subs,
+        );
+        _offline = true;
+      }
       if (!mounted) return;
       final identity = snapshot.identity;
       _initial = identity;
@@ -179,8 +207,6 @@ class _SampleIdentityScreenState extends ConsumerState<SampleIdentityScreen> {
         _loadState = _LoadState.error;
         _loadError = error.isNotFound
             ? l10n.sampleNotRegistered
-            : error.isOffline
-            ? l10n.sampleIdOnlineOnly
             : apiErrorText(l10n, error);
       });
     } catch (_) {
@@ -284,7 +310,16 @@ class _SampleIdentityScreenState extends ConsumerState<SampleIdentityScreen> {
   Future<void> _runCheck(SampleIdentity identity) async {
     final mine = ++_checkSeq;
     try {
-      final check = await _submit(identity, dryRun: true);
+      IdentityCheck check;
+      try {
+        if (_offline) {
+          throw const ApiException('offline', kind: ApiErrorKind.unreachable);
+        }
+        check = await _submit(identity, dryRun: true);
+      } on ApiException catch (error) {
+        if (!error.isServerUnavailable) rethrow;
+        check = await _checkOnPhone(identity);
+      }
       if (!mounted || mine != _checkSeq) return;
       setState(() {
         _check = check;
@@ -295,6 +330,100 @@ class _SampleIdentityScreenState extends ConsumerState<SampleIdentityScreen> {
       // a clash with a 409, which is shown when it happens.
       if (mounted && mine == _checkSeq) setState(() => _isChecking = false);
     }
+  }
+
+  /// The Sample ID [identity] composes, from the codes its pickers stand for.
+  String? _composeFor(SampleIdentity identity) {
+    final options = _options;
+    return composeSampleIdent(
+      place: codeOf(options, identity.placeId),
+      rockType: codeOf(options, identity.rockTypeId),
+      nonProd: codeOf(options, identity.nonProdId),
+      sir: codeOf(options, identity.sirId),
+      pit: codeOf(options, identity.pitId),
+      bargingNo: identity.bargingNo,
+      sequenceNo: identity.sequenceNo,
+      sampleNo: identity.sampleNo,
+      sackCount: identity.sackCount,
+    );
+  }
+
+  /// The check the server would make, made against the phone's copy: the id
+  /// these parts compose, and a sample the phone knows to hold it already.
+  /// The server checks again when the save is sent.
+  Future<IdentityCheck> _checkOnPhone(SampleIdentity identity) async {
+    final ident = _composeFor(identity);
+    final holders = ident == null || ident == _initialIdent
+        ? const <OfflineSample>[]
+        : await OfflinePackService.holdersOf(ident, except: widget.sampleCode);
+    return IdentityCheck(
+      sampleIdent: ident,
+      changed: true,
+      clashSampleCode: holders.isEmpty ? null : holders.first.sampleCode,
+      identity: null,
+    );
+  }
+
+  /// Keeps the save on the phone, to be sent when the server can be reached.
+  ///
+  /// A sample getting its first Sample ID is given its Lab Code here, from the
+  /// shift day it was received and the next number after the day's highest
+  /// (OfflinePackService.takeLabCode); the server keeps it if still free. The
+  /// phone's copy is brought up to date at once -- Sample ID, Lab Code, and
+  /// DITERIMA for a sample on no stage yet, as the server would -- so the
+  /// next steps can go on with no signal.
+  Future<void> _queue(SampleIdentity identity, AppLocalizations l10n) async {
+    final code = widget.sampleCode;
+    final now = DateTime.now();
+    final packed =
+        await OfflinePackService.find(code) ?? OfflineSample.blank(code);
+    final ident = _composeFor(identity);
+    final waiting = await PendingScanService.editFor(
+      code,
+      PendingScan.kindIdentity,
+    );
+    var labCode = packed.labCode;
+    String? proposed;
+    if (labCode == null && ident != null) {
+      proposed =
+          waiting?.payload?['labCode'] as String? ??
+          await OfflinePackService.takeLabCode(waiting?.queuedAt ?? now);
+      labCode = proposed;
+    }
+    final subs = _newSubs.toList();
+
+    await PendingScanService.putEdit(
+      PendingScan(
+        id: '${now.microsecondsSinceEpoch}-$code-identity',
+        sampleCode: code,
+        stageId: '',
+        stageKey: PendingScan.identityKey,
+        stageName: l10n.queueSampleId,
+        queuedAt: now,
+        preparatorId: ref.read(sessionProvider).valueOrNull?.id,
+        kind: PendingScan.kindIdentity,
+        payload: {
+          ...identity.toPayload(),
+          'needsMc': identity.needsMc,
+          if (subs.isNotEmpty) 'subs': subs,
+          'labCode': ?proposed,
+        },
+      ),
+    );
+
+    var updated = packed.withIdentity(
+      identity,
+      sampleIdent: ident ?? packed.sampleIdent,
+      labCode: labCode,
+      addedSubs: subs,
+    );
+    if (updated.stageId == null && ident != null) {
+      for (final stage in await StageCacheService.load()) {
+        if (stage.key == 'RECEIVED') updated = updated.onStage(stage);
+      }
+    }
+    await OfflinePackService.put(updated);
+    await ref.read(pendingScansProvider.notifier).refresh();
   }
 
   Future<IdentityCheck> _submit(
@@ -360,14 +489,25 @@ class _SampleIdentityScreenState extends ConsumerState<SampleIdentityScreen> {
       _saveError = null;
     });
     try {
-      await _submit(identity, dryRun: false);
+      var queued = _offline;
+      if (!queued) {
+        try {
+          await _submit(identity, dryRun: false);
+        } on ApiException catch (error) {
+          if (!error.isServerUnavailable) rethrow;
+          queued = true;
+        }
+      }
+      if (queued) await _queue(identity, l10n);
       // The page underneath fetches the sample again on the way back, which
       // is also what puts the new identity in the device cache.
       if (!mounted) return;
       AppToast.show(
         context,
-        l10n.sampleIdSaved,
-        icon: CupertinoIcons.checkmark_circle,
+        queued ? l10n.savedOnPhone : l10n.sampleIdSaved,
+        icon: queued
+            ? CupertinoIcons.cloud_upload
+            : CupertinoIcons.checkmark_circle,
       );
       Navigator.of(context).pop(true);
     } on ApiException catch (error) {

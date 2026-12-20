@@ -97,9 +97,9 @@
       "count": {}
     }
   },
-  "pendingDescription": "Tersimpan di perangkat, akan dikirim saat jaringan kembali.",
+  "pendingDescription": "Tersimpan di HP, akan dikirim otomatis saat sinyal atau server kembali.",
   "syncNow": "Kirim sekarang",
-  "savedOffline": "Jaringan tidak tersedia. Pindai disimpan dan akan dikirim otomatis.",
+  "savedOffline": "Sinyal atau server tidak tersedia. Pindai disimpan di HP dan dikirim otomatis.",
   "syncedCount": "{count} pindai berhasil dikirim.",
   "@syncedCount": {
     "placeholders": {
@@ -164,9 +164,9 @@
       "code": {}
     }
   },
-  "manualEntryLabCodeOffline": "Mencari kode lab butuh koneksi internet.",
+  "manualEntryLabCodeOffline": "Kode Lab ini belum ada di HP. Coba lagi saat ada sinyal.",
   "offlineUnknownTitle": "Sampel belum tersimpan di HP",
-  "offlineUnknownBody": "Tidak ada sinyal, jadi tahap saat ini tidak diketahui. Anda tetap bisa mencatat tahapnya — server akan memeriksa urutannya saat terkirim.",
+  "offlineUnknownBody": "Sinyal atau server tidak tersedia, dan barcode ini belum ada di HP: dianggap sampel baru. Isi Sample ID-nya, atau catat tahapnya — server memeriksa semuanya saat terkirim.",
   "cachedNotice": "Data tersimpan di HP; tahapnya mungkin sudah berubah di server.",
   "scanHistoryTitle": "Riwayat Scan",
   "scanHistoryOpen": "Lihat riwayat scan",
@@ -434,7 +434,6 @@
   "subSamplesThere": "Sudah ada",
   "sampleIdSave": "Simpan Sample ID",
   "sampleIdSaved": "Sample ID tersimpan",
-  "sampleIdOnlineOnly": "Sample ID disimpan langsung ke server, jadi perlu koneksi.",
   "pickerNone": "— tidak ada —",
   "pickerChoose": "Pilih…",
   "pickerSearch": "Cari atau ketik kode baru",
@@ -507,12 +506,11 @@
   },
   "todoNoSampleId": "Belum ada Sample ID",
   "sampleIdRequired": "Isi Sample ID dulu sebelum memperbarui tahap.",
-  "sampleIdRequiredOffline": "Sampel ini belum punya Sample ID, dan mengisinya perlu koneksi.",
   "scanModeUpdate": "Update Tahap",
   "scanModeCheck": "Cek Barcode",
   "checkHasIdent": "Sudah ada Sample ID",
   "checkNotRegistered": "Barcode tidak terdaftar",
-  "checkOffline": "Tidak bisa dicek tanpa koneksi",
+  "checkOffline": "Belum ada di HP · dianggap sampel baru",
   "checkOpen": "Ketuk untuk membuka",
   "checkDismiss": "Tutup",
   "checkLabCode": "Kode Lab",
@@ -610,5 +608,16 @@
   "mcSaved": "MC tersimpan",
   "mcLocked": "Sampel ini di FINAL REPORT; penimbangannya terkunci.",
   "mcNotReady": "Penimbangan MC dibuka setelah sampel sampai di PREP BASAH.",
-  "mcOnlineOnly": "Penimbangan MC disimpan langsung ke server, jadi perlu koneksi."
+  "savedOnPhone": "Disimpan di HP. Dikirim otomatis saat sinyal atau server kembali.",
+  "queueSampleId": "Sample ID",
+  "labCodeChangedTitle": "Kode Lab berubah",
+  "labCodeChangedBody": "Sampel {sampleCode}: Kode Lab {given} sudah dipakai, jadi server memberi {kept}. Sesuaikan label atau catatannya.",
+  "labCodeChangedDismiss": "Mengerti",
+  "@labCodeChangedBody": {
+    "placeholders": {
+      "sampleCode": {"type": "String"},
+      "given": {"type": "String"},
+      "kept": {"type": "String"}
+    }
+  }
 }

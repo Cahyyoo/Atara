@@ -5,6 +5,7 @@ import '../l10n/app_localizations.dart';
 import '../providers/pending_scans_provider.dart';
 import '../theme/app_theme.dart';
 import '../widgets/brand/illustration.dart';
+import '../widgets/lab_code_notices.dart';
 import '../widgets/ios/app_page.dart';
 import '../widgets/ios/inset_section.dart';
 import '../widgets/pending_scan_section.dart';
@@ -38,6 +39,16 @@ class QueueScreen extends ConsumerWidget {
       automaticallyImplyLeading: !isTab,
       onRefresh: () => ref.read(pendingScansProvider.notifier).sync(),
       slivers: [
+        const SliverToBoxAdapter(
+          child: LabCodeNotices(
+            padding: EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              AppSpacing.lg,
+              AppSpacing.lg,
+              0,
+            ),
+          ),
+        ),
         // Reachable, and reached by discarding: the preparator clears the last
         // refused scan from this very screen and would otherwise be left facing
         // a blank page, unsure whether the queue emptied or the list broke.

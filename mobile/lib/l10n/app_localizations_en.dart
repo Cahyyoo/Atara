@@ -205,14 +205,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pendingDescription =>
-      'Saved on this device; they will be sent when the network is back.';
+      'Saved on this phone; sent automatically when the signal or the server is back.';
 
   @override
   String get syncNow => 'Send now';
 
   @override
   String get savedOffline =>
-      'No network. The scan was saved and will be sent automatically.';
+      'No signal or no server. The scan was saved on the phone and will be sent automatically.';
 
   @override
   String syncedCount(Object count) {
@@ -338,14 +338,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get manualEntryLabCodeOffline =>
-      'Looking up a lab code needs an internet connection.';
+      'This Lab Code is not on the phone yet. Try again with a signal.';
 
   @override
   String get offlineUnknownTitle => 'This sample is not stored on the phone';
 
   @override
   String get offlineUnknownBody =>
-      'There is no signal, so the current stage is unknown. You can still record a stage — the server will check the order when it is sent.';
+      'No signal or no server, and this barcode is not on the phone: it is taken to be a new sample. Fill in its Sample ID, or record a stage — the server checks it all when it is sent.';
 
   @override
   String get cachedNotice =>
@@ -909,10 +909,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sampleIdSaved => 'Sample ID saved';
 
   @override
-  String get sampleIdOnlineOnly =>
-      'The Sample ID is saved straight to the server, so it needs a connection.';
-
-  @override
   String get pickerNone => '— none —';
 
   @override
@@ -990,10 +986,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Fill in the Sample ID before updating the stage.';
 
   @override
-  String get sampleIdRequiredOffline =>
-      'This sample has no Sample ID yet, and filling it in needs a connection.';
-
-  @override
   String get scanModeUpdate => 'Update Stage';
 
   @override
@@ -1006,7 +998,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get checkNotRegistered => 'Barcode not registered';
 
   @override
-  String get checkOffline => 'Can\'t check without a connection';
+  String get checkOffline => 'Not on the phone · taken as a new sample';
 
   @override
   String get checkOpen => 'Tap to open';
@@ -1232,6 +1224,20 @@ class AppLocalizationsEn extends AppLocalizations {
       'The MC weighing opens once the sample reaches WET PREP.';
 
   @override
-  String get mcOnlineOnly =>
-      'The MC weighing is saved straight to the server, so it needs a connection.';
+  String get savedOnPhone =>
+      'Saved on the phone. Sent automatically when the signal or the server is back.';
+
+  @override
+  String get queueSampleId => 'Sample ID';
+
+  @override
+  String get labCodeChangedTitle => 'Lab Code changed';
+
+  @override
+  String labCodeChangedBody(String sampleCode, String given, String kept) {
+    return 'Sample $sampleCode: Lab Code $given was already taken, so the server gave $kept. Update its label or notes.';
+  }
+
+  @override
+  String get labCodeChangedDismiss => 'Got it';
 }

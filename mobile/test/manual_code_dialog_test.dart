@@ -153,7 +153,9 @@ void main() {
       expect(host.closed, isFalse);
     });
 
-    testWidgets('needs a connection to be looked up', (tester) async {
+    testWidgets('not on the phone, with no signal, says to try with one', (tester) async {
+      // With no signal the look-up already tried the phone's copy
+      // (ApiService.offlineSample); unreachable here means it was not there.
       await openDialog(
         tester,
         findByLabCode: (code) async =>
@@ -164,7 +166,10 @@ void main() {
       await tester.tap(find.text('Lanjut'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Mencari kode lab butuh koneksi internet.'), findsOneWidget);
+      expect(
+        find.text('Kode Lab ini belum ada di HP. Coba lagi saat ada sinyal.'),
+        findsOneWidget,
+      );
       expect(dialogOpen, findsOneWidget);
     });
 

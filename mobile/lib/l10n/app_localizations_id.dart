@@ -203,14 +203,14 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get pendingDescription =>
-      'Tersimpan di perangkat, akan dikirim saat jaringan kembali.';
+      'Tersimpan di HP, akan dikirim otomatis saat sinyal atau server kembali.';
 
   @override
   String get syncNow => 'Kirim sekarang';
 
   @override
   String get savedOffline =>
-      'Jaringan tidak tersedia. Pindai disimpan dan akan dikirim otomatis.';
+      'Sinyal atau server tidak tersedia. Pindai disimpan di HP dan dikirim otomatis.';
 
   @override
   String syncedCount(Object count) {
@@ -337,14 +337,14 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get manualEntryLabCodeOffline =>
-      'Mencari kode lab butuh koneksi internet.';
+      'Kode Lab ini belum ada di HP. Coba lagi saat ada sinyal.';
 
   @override
   String get offlineUnknownTitle => 'Sampel belum tersimpan di HP';
 
   @override
   String get offlineUnknownBody =>
-      'Tidak ada sinyal, jadi tahap saat ini tidak diketahui. Anda tetap bisa mencatat tahapnya — server akan memeriksa urutannya saat terkirim.';
+      'Sinyal atau server tidak tersedia, dan barcode ini belum ada di HP: dianggap sampel baru. Isi Sample ID-nya, atau catat tahapnya — server memeriksa semuanya saat terkirim.';
 
   @override
   String get cachedNotice =>
@@ -912,10 +912,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get sampleIdSaved => 'Sample ID tersimpan';
 
   @override
-  String get sampleIdOnlineOnly =>
-      'Sample ID disimpan langsung ke server, jadi perlu koneksi.';
-
-  @override
   String get pickerNone => '— tidak ada —';
 
   @override
@@ -993,10 +989,6 @@ class AppLocalizationsId extends AppLocalizations {
       'Isi Sample ID dulu sebelum memperbarui tahap.';
 
   @override
-  String get sampleIdRequiredOffline =>
-      'Sampel ini belum punya Sample ID, dan mengisinya perlu koneksi.';
-
-  @override
   String get scanModeUpdate => 'Update Tahap';
 
   @override
@@ -1009,7 +1001,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get checkNotRegistered => 'Barcode tidak terdaftar';
 
   @override
-  String get checkOffline => 'Tidak bisa dicek tanpa koneksi';
+  String get checkOffline => 'Belum ada di HP · dianggap sampel baru';
 
   @override
   String get checkOpen => 'Ketuk untuk membuka';
@@ -1233,6 +1225,20 @@ class AppLocalizationsId extends AppLocalizations {
       'Penimbangan MC dibuka setelah sampel sampai di PREP BASAH.';
 
   @override
-  String get mcOnlineOnly =>
-      'Penimbangan MC disimpan langsung ke server, jadi perlu koneksi.';
+  String get savedOnPhone =>
+      'Disimpan di HP. Dikirim otomatis saat sinyal atau server kembali.';
+
+  @override
+  String get queueSampleId => 'Sample ID';
+
+  @override
+  String get labCodeChangedTitle => 'Kode Lab berubah';
+
+  @override
+  String labCodeChangedBody(String sampleCode, String given, String kept) {
+    return 'Sampel $sampleCode: Kode Lab $given sudah dipakai, jadi server memberi $kept. Sesuaikan label atau catatannya.';
+  }
+
+  @override
+  String get labCodeChangedDismiss => 'Mengerti';
 }

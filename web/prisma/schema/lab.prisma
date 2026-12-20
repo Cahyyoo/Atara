@@ -254,6 +254,8 @@ model LabRecord {
   @@index([measurementFinished, shiftDate, sequence])
   @@index([parentId])
   @@index([sampleIdent])
+  /// The phone's offline pack asks for what changed since its last copy.
+  @@index([updatedAt])
   /// The paste's look-alike check (assay-duplicates.ts) reads by these first.
   @@index([ni, fe, sio2, mgo])
   @@map("lab_records")

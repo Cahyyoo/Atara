@@ -74,7 +74,9 @@ export async function advanceToAnalysis(
 export async function advanceToReceived(
   tx: Prisma.TransactionClient,
   sampleIds: readonly string[],
-  userId: string
+  userId: string,
+  /** When it was received, for a save a phone queued (occurred-at.ts). Now otherwise. */
+  at?: Date
 ): Promise<string[]> {
   const target = (await loadStages()).find((stage) => stage.key === RECEIVED_STAGE_KEY);
   if (!target || sampleIds.length === 0) return [];
@@ -82,7 +84,7 @@ export async function advanceToReceived(
     where: { id: { in: [...sampleIds] }, currentStageId: null, deletedAt: null },
     select: { id: true, currentStageId: true },
   });
-  return moveSamples(tx, samples, target, userId, RECEIVED_STAGE_NOTE);
+  return moveSamples(tx, samples, target, userId, RECEIVED_STAGE_NOTE, at);
 }
 
 /**
@@ -140,10 +142,11 @@ async function moveSamples(
   samples: readonly { id: string; currentStageId: string | null }[],
   target: { id: string },
   userId: string,
-  notes: string | null
+  notes: string | null,
+  at?: Date
 ): Promise<string[]> {
   const isLast = (await loadStages()).at(-1)?.id === target.id;
-  const now = new Date();
+  const now = at ?? new Date();
   const moved: string[] = [];
   for (const sample of samples) {
     const claimed = await tx.sample.updateMany({

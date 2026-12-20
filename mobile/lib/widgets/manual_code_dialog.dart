@@ -78,7 +78,7 @@ class _ManualCodeDialogState extends State<_ManualCodeDialog> {
         _finding = false;
         _error = error.isNotFound
             ? l10n.manualEntryLabCodeNotFound(code)
-            : error.isOffline
+            : error.isServerUnavailable
                 ? l10n.manualEntryLabCodeOffline
                 : error.message;
       });

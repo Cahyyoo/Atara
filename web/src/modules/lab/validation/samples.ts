@@ -49,6 +49,13 @@ export const updateSampleIdentitySchema = z
     /** Whether the preparator weighs its moisture content: the form's MC box. */
     needsMc: z.boolean().optional(),
     dryRun: z.boolean().default(false),
+    /**
+     * Saved on a phone with no signal or no server: the lab code the phone
+     * gave it, kept if that number is still free, and when the sample was
+     * received there. Both absent on a live save.
+     */
+    labCode: z.string().trim().regex(/^SPR\.QLAB\.\d{8}\.\d{3,}$/).optional(),
+    receivedAt: z.iso.datetime({ offset: true }).optional(),
   })
   .strict();
 
@@ -82,6 +89,9 @@ export const scanSampleSchema = z.object({
   // Preparators only (overrideStage): overrides the stage order, and requires a reason.
   force: z.boolean().optional(),
   reason: z.string().trim().min(5, "Please explain the correction.").max(1000).optional(),
+  // When a phone queued the scan with no signal or no server: the log is
+  // dated then, within reason (occurred-at.ts). Absent on a live scan.
+  scanned_at: z.iso.datetime({ offset: true }).optional(),
 });
 
 /** The identity columns a bulk edit can set or clear. */

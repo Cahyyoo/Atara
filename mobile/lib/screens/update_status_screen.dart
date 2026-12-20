@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/app_localizations.dart';
 
+import '../models/offline_sample.dart';
 import '../models/sample_model.dart';
 import '../models/user_model.dart';
 import '../models/stage_model.dart';
@@ -17,6 +18,7 @@ import '../models/pending_scan.dart';
 import '../services/api_error_text.dart';
 import '../services/api_exception.dart';
 import '../services/api_service.dart';
+import '../services/offline_pack_service.dart';
 import '../services/pending_scan_service.dart';
 import '../services/sample_cache_service.dart';
 import '../services/settings_service.dart';
@@ -218,7 +220,7 @@ class _UpdateStatusScreenState extends ConsumerState<UpdateStatusScreen> {
         _errorMessage = apiErrorText(l10n, error);
         if (error.isNotFound) {
           _loadState = _LoadState.notFound;
-        } else if (error.isOffline) {
+        } else if (error.isServerUnavailable) {
           // The server was never reached, so nothing was decided. Carry on
           // without the sample's details rather than stopping the preparator.
           _loadState = _LoadState.offlineUnknown;
@@ -236,12 +238,11 @@ class _UpdateStatusScreenState extends ConsumerState<UpdateStatusScreen> {
     }
   }
 
-  /// Raises the identity form once, over this page, when the server says the
-  /// sample has no Sample ID: that is the first thing to do with it. Only on
-  /// the server's answer — never a cached copy, which may be out of date, and
-  /// never offline, where the form could not save.
+  /// Raises the identity form once, over this page, when the sample has no
+  /// Sample ID: that is the first thing to do with it. The phone's copy is
+  /// believed too: with no signal the form saves to the queue.
   void _promptForIdentity(SampleModel sample) {
-    if (_identityPrompted || sample.isFromCache || sample.hasSampleIdent) {
+    if (_identityPrompted || sample.hasSampleIdent) {
       return;
     }
     _identityPrompted = true;
@@ -350,7 +351,7 @@ class _UpdateStatusScreenState extends ConsumerState<UpdateStatusScreen> {
       // No status code means the server was never reached. Rather than losing
       // the scan, queue it and let the sync service send it when the network
       // returns. A refusal from the server is a real answer and is shown.
-      if (error.isOffline) {
+      if (error.isServerUnavailable) {
         await _queueOffline(sampleCode, stage, force: override, reason: reason);
         return;
       }
@@ -418,6 +419,13 @@ class _UpdateStatusScreenState extends ConsumerState<UpdateStatusScreen> {
       ),
     );
 
+    // The phone's copy moves with it, so what is done next with no signal
+    // starts from this stage.
+    final packed =
+        await OfflinePackService.find(sampleCode) ??
+        OfflineSample.blank(sampleCode);
+    await OfflinePackService.put(packed.onStage(stage));
+
     // The service writes to disk; the provider is what Home reads. Without this
     // the preparator is told "saved offline", returns to Home and finds no queue
     // at all — the scan looks lost until something else happens to refresh it,
@@ -448,7 +456,9 @@ class _UpdateStatusScreenState extends ConsumerState<UpdateStatusScreen> {
   /// saved (DITERIMA, stage-auto.ts on the website). That is what this visit
   /// was for, so it ends as a recorded stage does.
   Future<void> _openIdentity() async {
-    final waiting = _sample != null && _sample!.currentStage == null;
+    // A barcode the phone has never seen, with no signal, is on no stage yet
+    // as far as anyone here knows.
+    final waiting = _sample == null || _sample!.currentStage == null;
     final saved = await Navigator.of(context).push<bool>(
       CupertinoPageRoute(
         builder: (context) =>
@@ -477,9 +487,8 @@ class _UpdateStatusScreenState extends ConsumerState<UpdateStatusScreen> {
   }
 
   /// The MC section: from PREP BASAH on, where the sample is weighed, and only
-  /// on the server's answer, since the weighing is read and saved there.
+  /// from the phone's copy too: with no signal it is saved to the queue.
   bool _showsMoisture(SampleModel sample, List<StageModel>? stages) =>
-      !sample.isFromCache &&
       // Unticked on the identity form: this sample is not weighed.
       sample.identity?.needsMc != false &&
       stages != null &&
@@ -692,23 +701,20 @@ class _UpdateStatusScreenState extends ConsumerState<UpdateStatusScreen> {
     ];
   }
 
-  /// Why the save button is off. Online, with the way to fix it; from a cached
-  /// copy with no signal, saying that it cannot be fixed from here just now.
+  /// Why the save button is off, with the way to fix it -- with no signal as
+  /// well, where the form saves to the queue.
   Widget _buildIdentRequired(AppLocalizations l10n) {
     final palette = context.palette;
-    final offline = _sample!.isFromCache;
     return ToneBanner(
       icon: CupertinoIcons.exclamationmark_triangle_fill,
       tone: palette.warning,
-      title: offline ? l10n.sampleIdRequiredOffline : l10n.sampleIdRequired,
-      detail: offline
-          ? null
-          : AppButton(
-              label: l10n.fillSampleId,
-              icon: CupertinoIcons.plus_circle,
-              style: AppButtonStyle.tinted,
-              onPressed: _openIdentity,
-            ),
+      title: l10n.sampleIdRequired,
+      detail: AppButton(
+        label: l10n.fillSampleId,
+        icon: CupertinoIcons.plus_circle,
+        style: AppButtonStyle.tinted,
+        onPressed: _openIdentity,
+      ),
     );
   }
 
@@ -780,6 +786,15 @@ class _UpdateStatusScreenState extends ConsumerState<UpdateStatusScreen> {
             style: AppText.headline.copyWith(
               color: palette.warning.onBackground,
             ),
+          ),
+          // A new sample is filled in first; with no signal the form saves
+          // to the queue, and the sample is received with it.
+          const SizedBox(height: AppSpacing.sm),
+          AppButton(
+            label: l10n.fillSampleId,
+            icon: CupertinoIcons.plus_circle,
+            style: AppButtonStyle.tinted,
+            onPressed: _openIdentity,
           ),
           if (_serverUrl != null) ...[
             const SizedBox(height: AppSpacing.sm),

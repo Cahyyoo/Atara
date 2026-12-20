@@ -24,6 +24,12 @@ String stageLabel(AppLocalizations l10n, String? key, String fallbackName) {
       return l10n.stageAnalysis;
     case 'REPORT':
       return l10n.stageReport;
+    // Not stages: the two kinds of save the queue holds besides stage moves
+    // (PendingScan.identityKey and weightsKey).
+    case 'SAMPLE_ID':
+      return l10n.queueSampleId;
+    case 'MC':
+      return l10n.mcTitle;
     default:
       return fallbackName;
   }

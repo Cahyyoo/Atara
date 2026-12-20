@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/login_result.dart';
 import '../models/user_model.dart';
 import '../services/api_service.dart';
+import '../services/offline_pack_service.dart';
 import '../services/session_service.dart';
 import '../services/work_summary_cache_service.dart';
 
@@ -139,6 +140,8 @@ class SessionNotifier extends StateNotifier<AsyncValue<UserModel?>> {
       // Offline, refused, too slow: all the same here. See above.
     }
     await SessionService.clearSession();
+    // The phone's copy of the lab's samples goes with the account.
+    await OfflinePackService.clear();
     if (mounted) state = const AsyncValue.data(null);
   }
 }

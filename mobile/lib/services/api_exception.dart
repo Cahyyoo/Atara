@@ -79,6 +79,14 @@ class ApiException implements Exception {
   /// request and it is safe to queue and retry.
   bool get isOffline => statusCode == null;
 
+  /// The server could not do anything with the request right now: never
+  /// reached ([isOffline]), or reached but down -- a crash (500), or the proxy
+  /// in front of it finding nothing behind it (502, 503, 504). Nothing about
+  /// the request itself was decided, so the work is kept on the phone and
+  /// sent again later, exactly as with no signal.
+  bool get isServerUnavailable =>
+      isOffline || const {500, 502, 503, 504}.contains(statusCode);
+
   @override
   String toString() => message;
 }

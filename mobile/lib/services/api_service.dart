@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/foundation.dart'
     show
         TargetPlatform,
@@ -18,6 +21,7 @@ import '../models/stage_model.dart';
 import '../models/work_summary.dart';
 import 'api_exception.dart';
 import 'client_device.dart';
+import 'offline_pack_service.dart';
 import 'sample_cache_service.dart';
 import 'scan_request.dart';
 import 'session_service.dart';
@@ -433,7 +437,7 @@ class ApiService {
       final mapped = _mapError(error);
       // Offline: the stage picker is useless without this list, so fall back
       // to the last one we saw rather than blocking the preparator.
-      if (mapped.isOffline) {
+      if (mapped.isServerUnavailable) {
         final cached = await StageCacheService.load();
         if (cached.isNotEmpty) return cached;
       }
@@ -494,11 +498,47 @@ class ApiService {
       // Offline: fall back to what the device already knows, exactly as the
       // stage list does. A refusal from the server is a real answer and must
       // never be papered over with stale data — only a missing server is.
-      if (mapped.isOffline) {
-        final cached = await SampleCacheService.load(code);
-        if (cached != null) return cached;
+      if (mapped.isServerUnavailable) {
+        final known = await offlineSample(code);
+        if (known != null) return known;
       }
       throw mapped;
+    }
+  }
+
+  /// What the phone knows of a sample with no server: the offline pack, which
+  /// also holds what this phone did to it since, with the history of the
+  /// copy last opened; or that copy alone. Found by barcode or by Lab Code.
+  /// Null when the phone has never heard of it.
+  Future<SampleModel?> offlineSample(String code) async {
+    final sampleCode =
+        await OfflinePackService.sampleCodeForLabCode(code) ?? code;
+    final cached = await SampleCacheService.load(sampleCode);
+    final packed = await OfflinePackService.find(sampleCode);
+    if (packed == null) return cached;
+    final stages = await StageCacheService.load();
+    StageModel? stage;
+    for (final each in stages) {
+      if (each.id == packed.stageId) stage = each;
+    }
+    return packed.toSample(
+      stage: stage ?? cached?.currentStage,
+      logs: cached?.logs ?? const [],
+      createdByName: cached?.createdByName ?? '',
+    );
+  }
+
+  /// The phone's copy of every live sample (OfflinePackService): whole with
+  /// no [since], else only what changed after it.
+  Future<Map<String, dynamic>> getOfflinePack(String? since) async {
+    try {
+      final response = await _dio.get(
+        '/samples/offline',
+        queryParameters: {'since': ?since},
+      );
+      return response.data['data'] as Map<String, dynamic>;
+    } on DioException catch (error) {
+      throw _mapError(error);
     }
   }
 
@@ -513,7 +553,7 @@ class ApiService {
       return summary;
     } on DioException catch (error) {
       final mapped = _mapError(error);
-      if (mapped.isOffline) {
+      if (mapped.isServerUnavailable) {
         final cached = await WorkSummaryCacheService.load();
         if (cached != null) return cached;
       }
@@ -545,7 +585,7 @@ class ApiService {
       );
     } on DioException catch (error) {
       final mapped = _mapError(error);
-      if (mapped.isOffline && page == 1) {
+      if (mapped.isServerUnavailable && page == 1) {
         final cached = await WorkSummaryCacheService.load();
         if (cached != null) return ScanHistoryPage.fromCache(cached);
       }
@@ -566,6 +606,7 @@ class ApiService {
     String? notes,
     bool force = false,
     String? reason,
+    DateTime? scannedAt,
   }) async {
     try {
       final response = await _dio.post(
@@ -578,6 +619,7 @@ class ApiService {
           notes: notes,
           force: force,
           reason: reason,
+          scannedAt: scannedAt,
         ),
       );
       return SampleModel.fromJson(
@@ -591,19 +633,42 @@ class ApiService {
   /// Every code in the five lists a Sample ID is picked from, retired ones
   /// included: a sample may still carry a code that has since been retired,
   /// and it has to be shown by name. The pickers offer only the active ones.
+  ///
+  /// Kept on the phone too, for filling a Sample ID in with no server.
   Future<List<MasterOption>> getMasterOptions() async {
     try {
       final response = await _dio.get('/master-options');
       final data = response.data['data'];
       final list = data is Map ? data['options'] : null;
       if (list is! List) return const [];
-      return list
-          .map(MasterOption.tryFromJson)
-          .whereType<MasterOption>()
-          .toList(growable: false);
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_masterOptionsKey, jsonEncode(list));
+      return _readOptions(list);
     } on DioException catch (error) {
-      throw _mapError(error);
+      final mapped = _mapError(error);
+      if (mapped.isServerUnavailable) {
+        final prefs = await SharedPreferences.getInstance();
+        final raw = prefs.getString(_masterOptionsKey);
+        if (raw != null) {
+          try {
+            final list = jsonDecode(raw);
+            if (list is List) return _readOptions(list);
+          } catch (_) {
+            // Unreadable: no better than asking, which has just failed.
+          }
+        }
+      }
+      throw mapped;
     }
+  }
+
+  static const _masterOptionsKey = 'atara_master_options_cache';
+
+  static List<MasterOption> _readOptions(List<dynamic> list) {
+    return list
+        .map(MasterOption.tryFromJson)
+        .whereType<MasterOption>()
+        .toList(growable: false);
   }
 
   /// Adds a code to a master list straight from a picker, as the identity form
@@ -663,6 +728,8 @@ class ApiService {
     required SampleIdentity identity,
     List<String> subs = const [],
     bool dryRun = false,
+    String? labCode,
+    DateTime? receivedAt,
   }) async {
     try {
       final response = await _dio.patch(
@@ -672,6 +739,11 @@ class ApiService {
           'needsMc': identity.needsMc,
           if (subs.isNotEmpty) 'subs': subs,
           'dryRun': dryRun,
+          // Saved on the phone with no signal or no server: the Lab Code it
+          // gave and when the sample was received there (OfflinePackService).
+          'labCode': ?labCode,
+          if (receivedAt != null)
+            'receivedAt': receivedAt.toUtc().toIso8601String(),
         },
       );
       return IdentityCheck.fromJson(

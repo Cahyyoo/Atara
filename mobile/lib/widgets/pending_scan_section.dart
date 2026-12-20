@@ -10,6 +10,7 @@ import '../screens/queue_screen.dart';
 import 'ios/app_toast.dart';
 import 'brand/illustration.dart';
 import 'ios/inset_section.dart';
+import 'lab_code_notices.dart';
 import 'motion/pressable.dart';
 import 'motion/reveal.dart';
 import 'stage_mark.dart';
@@ -38,7 +39,17 @@ class PendingScanSection extends ConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
     final palette = context.palette;
     final scans = ref.watch(pendingScansProvider);
-    if (scans.isEmpty) return const SizedBox.shrink();
+    // A changed Lab Code is told even once the queue has emptied.
+    if (scans.isEmpty) {
+      return const LabCodeNotices(
+        padding: EdgeInsets.fromLTRB(
+          AppSpacing.lg,
+          0,
+          AppSpacing.lg,
+          AppSpacing.md,
+        ),
+      );
+    }
 
     final waiting = scans.where((scan) => !scan.hasFailed).toList();
     final failed = scans.where((scan) => scan.hasFailed).toList();
@@ -70,6 +81,9 @@ class PendingScanSection extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            const LabCodeNotices(
+              padding: EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+            ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
               child: InsetSectionHeading(

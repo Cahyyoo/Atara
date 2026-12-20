@@ -443,7 +443,7 @@ abstract class AppLocalizations {
   /// No description provided for @pendingDescription.
   ///
   /// In id, this message translates to:
-  /// **'Tersimpan di perangkat, akan dikirim saat jaringan kembali.'**
+  /// **'Tersimpan di HP, akan dikirim otomatis saat sinyal atau server kembali.'**
   String get pendingDescription;
 
   /// No description provided for @syncNow.
@@ -455,7 +455,7 @@ abstract class AppLocalizations {
   /// No description provided for @savedOffline.
   ///
   /// In id, this message translates to:
-  /// **'Jaringan tidak tersedia. Pindai disimpan dan akan dikirim otomatis.'**
+  /// **'Sinyal atau server tidak tersedia. Pindai disimpan di HP dan dikirim otomatis.'**
   String get savedOffline;
 
   /// No description provided for @syncedCount.
@@ -665,7 +665,7 @@ abstract class AppLocalizations {
   /// No description provided for @manualEntryLabCodeOffline.
   ///
   /// In id, this message translates to:
-  /// **'Mencari kode lab butuh koneksi internet.'**
+  /// **'Kode Lab ini belum ada di HP. Coba lagi saat ada sinyal.'**
   String get manualEntryLabCodeOffline;
 
   /// No description provided for @offlineUnknownTitle.
@@ -677,7 +677,7 @@ abstract class AppLocalizations {
   /// No description provided for @offlineUnknownBody.
   ///
   /// In id, this message translates to:
-  /// **'Tidak ada sinyal, jadi tahap saat ini tidak diketahui. Anda tetap bisa mencatat tahapnya — server akan memeriksa urutannya saat terkirim.'**
+  /// **'Sinyal atau server tidak tersedia, dan barcode ini belum ada di HP: dianggap sampel baru. Isi Sample ID-nya, atau catat tahapnya — server memeriksa semuanya saat terkirim.'**
   String get offlineUnknownBody;
 
   /// No description provided for @cachedNotice.
@@ -1670,12 +1670,6 @@ abstract class AppLocalizations {
   /// **'Sample ID tersimpan'**
   String get sampleIdSaved;
 
-  /// No description provided for @sampleIdOnlineOnly.
-  ///
-  /// In id, this message translates to:
-  /// **'Sample ID disimpan langsung ke server, jadi perlu koneksi.'**
-  String get sampleIdOnlineOnly;
-
   /// No description provided for @pickerNone.
   ///
   /// In id, this message translates to:
@@ -1796,12 +1790,6 @@ abstract class AppLocalizations {
   /// **'Isi Sample ID dulu sebelum memperbarui tahap.'**
   String get sampleIdRequired;
 
-  /// No description provided for @sampleIdRequiredOffline.
-  ///
-  /// In id, this message translates to:
-  /// **'Sampel ini belum punya Sample ID, dan mengisinya perlu koneksi.'**
-  String get sampleIdRequiredOffline;
-
   /// No description provided for @scanModeUpdate.
   ///
   /// In id, this message translates to:
@@ -1829,7 +1817,7 @@ abstract class AppLocalizations {
   /// No description provided for @checkOffline.
   ///
   /// In id, this message translates to:
-  /// **'Tidak bisa dicek tanpa koneksi'**
+  /// **'Belum ada di HP · dianggap sampel baru'**
   String get checkOffline;
 
   /// No description provided for @checkOpen.
@@ -2240,11 +2228,35 @@ abstract class AppLocalizations {
   /// **'Penimbangan MC dibuka setelah sampel sampai di PREP BASAH.'**
   String get mcNotReady;
 
-  /// No description provided for @mcOnlineOnly.
+  /// No description provided for @savedOnPhone.
   ///
   /// In id, this message translates to:
-  /// **'Penimbangan MC disimpan langsung ke server, jadi perlu koneksi.'**
-  String get mcOnlineOnly;
+  /// **'Disimpan di HP. Dikirim otomatis saat sinyal atau server kembali.'**
+  String get savedOnPhone;
+
+  /// No description provided for @queueSampleId.
+  ///
+  /// In id, this message translates to:
+  /// **'Sample ID'**
+  String get queueSampleId;
+
+  /// No description provided for @labCodeChangedTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Kode Lab berubah'**
+  String get labCodeChangedTitle;
+
+  /// No description provided for @labCodeChangedBody.
+  ///
+  /// In id, this message translates to:
+  /// **'Sampel {sampleCode}: Kode Lab {given} sudah dipakai, jadi server memberi {kept}. Sesuaikan label atau catatannya.'**
+  String labCodeChangedBody(String sampleCode, String given, String kept);
+
+  /// No description provided for @labCodeChangedDismiss.
+  ///
+  /// In id, this message translates to:
+  /// **'Mengerti'**
+  String get labCodeChangedDismiss;
 }
 
 class _AppLocalizationsDelegate

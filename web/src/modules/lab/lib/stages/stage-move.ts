@@ -17,14 +17,17 @@ export async function applyStageMove({
   decision,
   userId,
   notes,
+  at,
 }: {
   sample: { id: string; currentStageId: string | null };
   decision: Extract<StageTransition, { ok: true }>;
   userId: string;
   notes: string | null;
+  /** When it happened, for a move a phone queued (occurred-at.ts). Now otherwise. */
+  at?: Date;
 }) {
   const { stage, isCorrection, status } = decision;
-  const scannedAt = new Date();
+  const scannedAt = at ?? new Date();
 
   return prisma.$transaction(
     async (tx) => {

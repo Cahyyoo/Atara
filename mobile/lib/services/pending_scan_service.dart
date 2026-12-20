@@ -95,6 +95,57 @@ class PendingScanService {
         await _save(scans);
       });
 
+  /// Queues a Sample ID or MC save, folded into one already waiting for the
+  /// same sample: only the latest is worth sending. The first one's id, time
+  /// and Lab Code are kept -- the sample was received when it was first
+  /// filled in -- and sub-samples asked for by either are all asked for. One
+  /// the server refused is replaced too: saving again is how it is fixed.
+  static Future<void> putEdit(PendingScan edit) => _serial(() async {
+        final scans = await getAll();
+        final index = scans.indexWhere(
+          (scan) =>
+              scan.kind == edit.kind &&
+              scan.sampleCode == edit.sampleCode &&
+              scan.preparatorId == edit.preparatorId,
+        );
+        if (index == -1) {
+          scans.add(edit);
+        } else {
+          final before = scans[index];
+          final payload = {...?edit.payload};
+          final oldSubs = before.payload?['subs'];
+          final newSubs = payload['subs'];
+          if (oldSubs is List || newSubs is List) {
+            payload['subs'] = {
+              if (oldSubs is List) ...oldSubs.whereType<String>(),
+              if (newSubs is List) ...newSubs.whereType<String>(),
+            }.toList();
+          }
+          final labCode = before.payload?['labCode'];
+          if (labCode is String) payload['labCode'] = labCode;
+          scans[index] = PendingScan(
+            id: before.id,
+            sampleCode: edit.sampleCode,
+            stageId: edit.stageId,
+            stageKey: edit.stageKey,
+            stageName: edit.stageName,
+            queuedAt: before.queuedAt,
+            preparatorId: edit.preparatorId,
+            kind: edit.kind,
+            payload: payload,
+          );
+        }
+        await _save(scans);
+      });
+
+  /// The Sample ID or MC save still waiting for this sample, if any.
+  static Future<PendingScan?> editFor(String sampleCode, String kind) async {
+    for (final scan in await getAll()) {
+      if (scan.kind == kind && scan.sampleCode == sampleCode) return scan;
+    }
+    return null;
+  }
+
   static Future<void> remove(String id) => _serial(() async {
         final scans = await getAll();
         scans.removeWhere((scan) => scan.id == id);

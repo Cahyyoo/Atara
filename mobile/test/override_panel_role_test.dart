@@ -32,6 +32,9 @@ final _sample = SampleModel(
   currentStage: _stages[1],
   createdByName: 'Main Admin',
   updatedAt: DateTime.utc(2026, 9, 20, 3),
+  // Filled in already: with none, the identity form is raised first, from the
+  // phone's copy too, and that is not what these tests are about.
+  sampleIdent: 'MOL LIM 10/A11/100.1/25',
 );
 
 String _storedUser(String role) => jsonEncode({

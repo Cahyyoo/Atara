@@ -6,10 +6,16 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:atara/l10n/app_localizations.dart';
 import 'package:atara/models/master_option.dart';
+import 'package:atara/models/offline_sample.dart';
+import 'package:atara/models/pending_scan.dart';
 import 'package:atara/models/sample_identity.dart';
 import 'package:atara/models/sample_model.dart';
 import 'package:atara/providers/master_options_provider.dart';
 import 'package:atara/screens/sample_identity_screen.dart';
+import 'package:atara/services/api_exception.dart';
+import 'package:atara/services/lab_code.dart';
+import 'package:atara/services/offline_pack_service.dart';
+import 'package:atara/services/pending_scan_service.dart';
 import 'package:atara/theme/app_theme.dart';
 import 'package:atara/widgets/ios/inset_section.dart';
 
@@ -62,6 +68,7 @@ Future<List<_Call>> _pump(
   required SampleModel sample,
   String? clashWith,
   List<String> subs = const [],
+  bool offline = false,
 }) async {
   final calls = <_Call>[];
   tester.view.physicalSize = const Size(400 * 3, 2000 * 3);
@@ -84,11 +91,16 @@ Future<List<_Call>> _pump(
               MaterialPageRoute<bool>(
                 builder: (context) => SampleIdentityScreen(
                   sampleCode: sample.sampleCode,
-                  fetchIdentity: (_) async => IdentitySnapshot(
-                    sampleIdent: sample.sampleIdent,
-                    identity: sample.identity!,
-                    subs: subs,
-                  ),
+                  fetchIdentity: (_) async => offline
+                      ? throw const ApiException(
+                          'offline',
+                          kind: ApiErrorKind.unreachable,
+                        )
+                      : IdentitySnapshot(
+                          sampleIdent: sample.sampleIdent,
+                          identity: sample.identity!,
+                          subs: subs,
+                        ),
                   submitIdentity:
                       (identity, {required dryRun, required subs}) async {
                     calls.add((identity: identity, dryRun: dryRun, subs: subs));
@@ -119,7 +131,68 @@ Finder _field(String label) => find.descendant(
 );
 
 void main() {
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    OfflinePackService.resetForTest();
+  });
+
+  group('with no signal', () {
+    testWidgets('a barcode the phone has never seen is saved to the queue, '
+        'with a Lab Code from the phone', (tester) async {
+      final calls = await _pump(tester, sample: _sample(), offline: true);
+
+      await tester.tap(find.text('Kode Non-Produksi'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('BG'));
+      await tester.pumpAndSettle();
+      await tester.enterText(_field('No Sample'), '12');
+      await tester.pump(const Duration(milliseconds: 450));
+      expect(find.text('BG/12'), findsOneWidget);
+
+      await tester.tap(find.text('Simpan Sample ID'));
+      await tester.pumpAndSettle(const Duration(seconds: 3));
+
+      expect(calls, isEmpty, reason: 'the server is never asked');
+      expect(find.text('open'), findsOneWidget, reason: 'saved and closed');
+      final queued = (await PendingScanService.getAll()).single;
+      expect(queued.kind, PendingScan.kindIdentity);
+      expect(queued.sampleCode, 'SMPL-2026-00091');
+      expect(queued.payload?['nonProdId'], 'n1');
+      final day = shiftDayOf(queued.queuedAt);
+      expect(queued.payload?['labCode'], formatLabCode(day, 1));
+
+      // The phone's copy has it at once: found by its Lab Code, with its id.
+      final packed = await OfflinePackService.find('SMPL-2026-00091');
+      expect(packed?.sampleIdent, 'BG/12');
+      expect(
+        await OfflinePackService.sampleCodeForLabCode(formatLabCode(day, 1)),
+        'SMPL-2026-00091',
+      );
+    });
+
+    testWidgets('a Sample ID another sample on the phone holds is a clash', (
+      tester,
+    ) async {
+      await OfflinePackService.put(
+        OfflineSample.blank('SMPL-2026-00050').withIdentity(
+          const SampleIdentity(labRecordId: 'r', nonProdId: 'n1'),
+          sampleIdent: 'BG/12',
+          labCode: 'SPR.QLAB.20261218.003',
+        ),
+      );
+      await _pump(tester, sample: _sample(), offline: true);
+
+      await tester.tap(find.text('Kode Non-Produksi'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('BG'));
+      await tester.pumpAndSettle();
+      await tester.enterText(_field('No Sample'), '12');
+      await tester.pump(const Duration(milliseconds: 450));
+
+      expect(find.textContaining('SMPL-2026-00050'), findsWidgets);
+      expect(await PendingScanService.getAll(), isEmpty);
+    });
+  });
 
   testWidgets('previews the Sample ID from the parts already on the record', (
     tester,
