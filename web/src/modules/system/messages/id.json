@@ -70,6 +70,16 @@
       "action": "Simpan password",
       "done": "Password {name} sudah diganti."
     },
+    "delete": {
+      "menuLabel": "Akun",
+      "menuItem": "Hapus akun",
+      "title": "Hapus akun",
+      "confirm": "Hapus akun {name} ({role}) secara permanen? Ia tidak bisa masuk lagi, dan emailnya bisa dipakai untuk akun baru.",
+      "note": "Hanya akun yang belum pernah bekerja (belum memindai, mengisi hasil, atau membuat data) yang bisa dihapus. Akun lainnya cukup dinonaktifkan lewat Ubah.",
+      "hasHistory": "Akun ini sudah punya riwayat kerja, jadi tidak bisa dihapus. Nonaktifkan saja lewat Ubah → Aktif.",
+      "action": "Hapus akun",
+      "done": "Akun {name} dihapus."
+    },
     "department": "Departemen",
     "adminsTitle": "Akun Admin",
     "adminsSubtitle": "Kelola akun admin setiap departemen. Setiap admin mengelola fitur dan stafnya sendiri."

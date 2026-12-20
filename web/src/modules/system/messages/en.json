@@ -70,6 +70,16 @@
       "action": "Save password",
       "done": "{name}’s password was changed."
     },
+    "delete": {
+      "menuLabel": "Account",
+      "menuItem": "Delete account",
+      "title": "Delete account",
+      "confirm": "Delete {name}’s account ({role}) for good? They can no longer sign in, and the email can be used for a new account.",
+      "note": "Only an account that has done no work yet (no scans, results or records) can be deleted. Deactivate any other account from Edit.",
+      "hasHistory": "This account has work history, so it cannot be deleted. Deactivate it instead from Edit → Active.",
+      "action": "Delete account",
+      "done": "{name}’s account was deleted."
+    },
     "department": "Department",
     "adminsTitle": "Admin Accounts",
     "adminsSubtitle": "Manage the admin account of each department. Each admin manages their own features and staff."

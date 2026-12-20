@@ -59,6 +59,15 @@ beforeEach(() => {
           json: async () => ({ success: true, data: USERS[1] }),
         };
       }
+      if (url === "/api/users/pending" && init?.method === "DELETE") {
+        return {
+          ok: false,
+          json: async () => ({ success: false, error: "This account has work history; deactivate it instead.", code: "HAS_HISTORY" }),
+        };
+      }
+      if (url.startsWith("/api/users/") && init?.method === "DELETE") {
+        return { ok: true, json: async () => ({ success: true, data: { id: url.split("/").pop() } }) };
+      }
       if (url === "/api/users" && init?.method === "POST") {
         return {
           ok: true,
@@ -190,6 +199,34 @@ describe("UsersTable", () => {
     await user.click(await screen.findByRole("button", { name: "Aksi lain untuk Main Admin" }));
     await screen.findByRole("menuitem", { name: "Kelola Authenticator…" });
     expect(screen.queryByRole("menuitem", { name: "Atur password baru" })).toBeNull();
+    expect(screen.queryByRole("menuitem", { name: "Hapus akun" })).toBeNull();
+  });
+
+  it("deletes another account after confirming, and drops its row", async () => {
+    const user = userEvent.setup();
+    renderTable();
+    await user.click(await screen.findByRole("button", { name: "Aksi lain untuk Field Preparator" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Hapus akun" }));
+
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText(/Hapus akun Field Preparator/)).toBeTruthy();
+    await user.click(within(dialog).getByRole("button", { name: "Hapus akun" }));
+
+    expect(fetch).toHaveBeenCalledWith("/api/users/op", { method: "DELETE" });
+    await vi.waitFor(() => expect(screen.queryByText("Field Preparator")).toBeNull());
+  });
+
+  it("explains, in its own words, why an account with work history stays", async () => {
+    const user = userEvent.setup();
+    renderTable();
+    await user.click(await screen.findByRole("button", { name: "Aksi lain untuk QA Pending" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Hapus akun" }));
+
+    const dialog = await screen.findByRole("dialog");
+    await user.click(within(dialog).getByRole("button", { name: "Hapus akun" }));
+
+    expect(await within(dialog).findByText(/sudah punya riwayat kerja/)).toBeTruthy();
+    expect(screen.getByText("QA Pending")).toBeTruthy();
   });
 });
 

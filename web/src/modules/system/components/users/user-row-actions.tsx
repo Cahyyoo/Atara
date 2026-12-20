@@ -29,11 +29,13 @@ export interface UserRowHandlers {
   onTotp: (user: UserDTO) => void;
   onSessions: (user: { id: string; name: string }) => void;
   onReset: (user: UserDTO) => void;
+  onDelete: (user: UserDTO) => void;
 }
 
 /**
  * The occasional, consequential actions on an account -- an enrolment, an
- * erasure, an authenticator reset, the sessions, a password reset -- under
+ * erasure, an authenticator reset, the sessions, a password reset, deleting
+ * it -- under
  * one menu that names each of them.
  */
 export function UserRowActions({
@@ -116,6 +118,14 @@ export function UserRowActions({
               <DropdownMenuItem onClick={() => handlers.onReset(user)}>
                 <IoLockClosedOutline />
                 {t("setPassword.menuItem")}
+              </DropdownMenuItem>
+            </DropdownMenuGroup>
+            <DropdownMenuSeparator />
+            <DropdownMenuGroup>
+              <DropdownMenuLabel>{t("delete.menuLabel")}</DropdownMenuLabel>
+              <DropdownMenuItem variant="destructive" onClick={() => handlers.onDelete(user)}>
+                <IoTrashOutline />
+                {t("delete.menuItem")}
               </DropdownMenuItem>
             </DropdownMenuGroup>
           </>

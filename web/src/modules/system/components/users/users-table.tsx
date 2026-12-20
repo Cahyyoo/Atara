@@ -18,6 +18,7 @@ import { FaceRemoveDialog } from "@/modules/system/components/face/face-remove-d
 import { TotpManageDialog } from "@/modules/system/components/users/totp-manage-dialog";
 import { SessionsDialog } from "@/modules/system/components/users/sessions-dialog";
 import { ResetPasswordDialog } from "@/modules/system/components/users/reset-password-dialog";
+import { DeleteUserDialog } from "@/modules/system/components/users/delete-user-dialog";
 import { IoPersonAddOutline, IoReloadOutline } from "react-icons/io5";
 
 type Named = { id: string; name: string };
@@ -37,6 +38,7 @@ export function UsersTable({ currentUserId, manager }: { currentUserId: string; 
   const [totpTarget, setTotpTarget] = useState<UserDTO | null>(null);
   const [sessionsTarget, setSessionsTarget] = useState<Named | null>(null);
   const [resetTarget, setResetTarget] = useState<UserDTO | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<UserDTO | null>(null);
 
   const list = useApiList<UserDTO, { users: UserDTO[]; pagination: PaginationDTO }>(
     "/api/users",
@@ -56,6 +58,7 @@ export function UsersTable({ currentUserId, manager }: { currentUserId: string; 
     onTotp: setTotpTarget,
     onSessions: setSessionsTarget,
     onReset: setResetTarget,
+    onDelete: setDeleteTarget,
   };
 
   return (
@@ -128,6 +131,11 @@ export function UsersTable({ currentUserId, manager }: { currentUserId: string; 
         target={resetTarget}
         onClose={() => setResetTarget(null)}
         onReset={(saved) => handleSaved(saved, false)}
+      />
+      <DeleteUserDialog
+        target={deleteTarget}
+        onClose={() => setDeleteTarget(null)}
+        onDeleted={(id) => list.setItems((users) => users.filter((user) => user.id !== id))}
       />
     </div>
   );

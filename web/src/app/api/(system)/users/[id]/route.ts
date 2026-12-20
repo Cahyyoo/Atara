@@ -1,3 +1,4 @@
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/core/lib/prisma";
 import { jsonSuccess, ApiError } from "@/core/lib/http/api-response";
 import { route } from "@/core/lib/http/api-route";
@@ -41,4 +42,68 @@ export const PATCH = route<{ id: string }>({ capability: "manageUsers" }, async 
   });
 
   return jsonSuccess(user);
+});
+
+const HAS_HISTORY_MESSAGE = "This account has work history; deactivate it instead.";
+
+/**
+ * Deleting an account for good -- one made by mistake, or never used.
+ *
+ * Only while it has done no work: samples, stage logs, result edits and
+ * audits, announcements and the exploration lists all point at who did them,
+ * and that history must keep its names. Such an account is deactivated
+ * instead. What belongs to the account alone -- its sessions, sign-in log
+ * and face data -- goes with it (ON DELETE CASCADE).
+ */
+export const DELETE = route<{ id: string }>({ capability: "manageUsers" }, async ({ session, params }) => {
+  const { id } = params;
+
+  if (id === session.userId) {
+    throw new ApiError("You cannot delete your own account.", 400);
+  }
+
+  await requireManagedUser(session, id);
+
+  const { _count: work } = await prisma.user.findUniqueOrThrow({
+    where: { id },
+    select: {
+      _count: {
+        select: {
+          createdSamples: true,
+          deletedSamples: true,
+          sampleLogs: true,
+          labRecordEdits: true,
+          labRecordAudits: true,
+          faceEnrolled: true,
+          faceConsentFor: true,
+          totpRequestedFor: true,
+          announcements: true,
+          dataSourcesCreated: true,
+          dataSourcesUpdated: true,
+          crmStandardsCreated: true,
+          crmStandardsUpdated: true,
+          crmBlanksCreated: true,
+          crmBlanksUpdated: true,
+          crmDuplicatesCreated: true,
+          crmDuplicatesUpdated: true,
+          qcStandardRemarks: true,
+        },
+      },
+    },
+  });
+  if (Object.values(work).some((count) => count > 0)) {
+    throw new ApiError(HAS_HISTORY_MESSAGE, 409, "HAS_HISTORY");
+  }
+
+  try {
+    await prisma.user.delete({ where: { id } });
+  } catch (error) {
+    // A reference the count above does not know about yet.
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2003") {
+      throw new ApiError(HAS_HISTORY_MESSAGE, 409, "HAS_HISTORY");
+    }
+    throw error;
+  }
+
+  return jsonSuccess({ id });
 });
