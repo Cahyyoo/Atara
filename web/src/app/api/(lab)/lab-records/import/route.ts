@@ -5,7 +5,7 @@ import { jsonSuccess, ApiError } from "@/core/lib/http/api-response";
 import { route } from "@/core/lib/http/api-route";
 import { importLabRecordsSchema, updateLabRecordSchema } from "@/modules/lab/validation/records";
 import { diffLabRecord, labRecordValueSelect, type LabRecordChange } from "@/modules/lab/lib/records/lab-record";
-import { MAX_IMPORT_ROWS, readImportCell, readImportSheet } from "@/modules/lab/lib/records/lab-record-import";
+import { importSheetMessage, readImportCell, readImportSheet } from "@/modules/lab/lib/records/lab-record-import";
 import type { ImportPreviewRow } from "@/modules/lab/types";
 import { readJsonBody, BODY_LIMIT } from "@/core/lib/http/api-request";
 import { ensureSub, resolvePastedKeys } from "@/modules/lab/lib/records/sub-records";
@@ -28,6 +28,7 @@ import { isFinalized, isResultsLocked } from "@/modules/lab/lib/stages/stages";
 import { advanceToAnalysis, touchesAssay } from "@/modules/lab/lib/stages/stage-auto";
 import { ensureControlReading, loadControlReadings, type ControlReading } from "@/modules/lab/lib/records/control-readings-server";
 import { BLANK_NI_REFUSAL, blankNiTooHigh, splitMarks } from "@/modules/lab/lib/records/below-limit";
+import { hidesSampleIdentFor } from "@/modules/lab/lib/settings/ident-visibility";
 
 type Values = Record<string, number | string | Date | null>;
 type DiffInput = Parameters<typeof diffLabRecord>[0];
@@ -53,17 +54,12 @@ export const POST = route({ capability: "enterResults" }, async ({ request, sess
   // default refused any import past a few hundred rows with a 413.
   const body = importLabRecordsSchema.parse(await readJsonBody(request, BODY_LIMIT.csvImport));
 
-  const read = readImportSheet(body.csv);
-  if (!read.ok) {
-    // Coded, so the paste screen can explain each in the reader's language.
-    const messages: Record<typeof read.error, string> = {
-      empty: "Paste or choose a sheet with a header row and at least one row of results.",
-      noKey: 'The sheet needs a "Sample ID" column so each row can be matched to a sample.',
-      noFields: "None of the columns are results this app stores (Ni, Fe, Co, SiO2, MgO, ...).",
-      tooMany: `This sheet has ${read.count} rows. Split it into parts of at most ${MAX_IMPORT_ROWS}.`,
-    };
-    throw new ApiError(messages[read.error], 422, `import-${read.error}`);
-  }
+  // An analyst never has the Sample ID to match by: their rows are keyed by Lab Code.
+  const hideIdent = hidesSampleIdentFor(session);
+  const byLabCode = hideIdent || body.key === "labCode";
+  const read = readImportSheet(body.csv, { byLabCode });
+  // Coded, so the paste screen can explain each in the reader's language.
+  if (!read.ok) throw new ApiError(importSheetMessage(read.error, read.count), 422, `import-${read.error}`);
   const { keyIndex, fields, rows: dataRows } = read.sheet;
 
   // Every Sample ID looked up the way the paste screen reads it: spaces and
@@ -73,7 +69,6 @@ export const POST = route({ capability: "enterResults" }, async ({ request, sess
   // rather than quietly written to.
   // A barging sample's three of a kind, written alike, are numbered in order.
   // The paste sheet keys its rows by Lab Code instead (`key`).
-  const byLabCode = body.key === "labCode";
   const noun = byLabCode ? "Lab Code" : "Sample ID";
   const numbered = numberBargingKeys(
     dataRows.map((row) => (row.cells[keyIndex] ?? "").trim()),
@@ -266,7 +261,7 @@ export const POST = route({ capability: "enterResults" }, async ({ request, sess
     toApply.push({ recordId: match.record.id, sub: null, values, changes, overwrites: overwrites.length > 0 });
   });
 
-  const duplicate = writes.length ? await markDuplicates(preview, writes) : 0;
+  const duplicate = writes.length ? await markDuplicates(preview, writes, { hideIdent }) : 0;
   const summary = {
     total: preview.length,
     update: preview.filter((row) => row.status === "update").length,

@@ -259,3 +259,18 @@ describe("dashboard summary download", () => {
     expect(screen.getByRole("button", { name: /Download summary/ })).toBeTruthy();
   });
 });
+
+describe("the TV mode link", () => {
+  it("is offered to the lab admin alone", () => {
+    const { container, unmount } = show();
+    expect(container.querySelector('[data-tour="dashboard-tv"]')).toBeNull();
+    unmount();
+
+    const tv = render(
+      <NextIntlClientProvider locale="en" messages={en}>
+        <DashboardOverview layout={dashboardLayoutFor("LAB_ADMIN")} initialAnalytics={ANALYTICS} canOpenTv />
+      </NextIntlClientProvider>
+    );
+    expect(tv.container.querySelector('[data-tour="dashboard-tv"]')?.getAttribute("href")).toContain("/lab/tv");
+  });
+});

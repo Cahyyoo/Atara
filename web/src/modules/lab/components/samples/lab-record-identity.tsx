@@ -39,10 +39,13 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 export function LabRecordIdentity({
   record,
   codeById,
+  hideIdent = false,
 }: {
   record: LabRecordDTO;
   /** Master option id to code, resolved once by the panel above. */
   codeById: Map<string, string>;
+  /** For a reader the Sample ID is hidden from: what the instrument reported, and no part of the id. */
+  hideIdent?: boolean;
 }) {
   const t = useTranslations("database");
   const tIdentity = useTranslations("database.identity");
@@ -51,10 +54,10 @@ export function LabRecordIdentity({
   return (
     <div className="flex flex-col gap-2 rounded-lg border p-3">
       <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-        {tIdentity("title")}
+        {hideIdent ? tIdentity("instrumentTitle") : tIdentity("title")}
       </p>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-        {OPTION_FIELDS.map(({ field, kind }) => {
+        {(hideIdent ? [] : OPTION_FIELDS).map(({ field, kind }) => {
           const id = record[field];
           return (
             <Field key={field} label={tMaster(`kind.${kind}`)}>
@@ -64,7 +67,7 @@ export function LabRecordIdentity({
             </Field>
           );
         })}
-        {NUMBER_FIELDS.map((field) => (
+        {(hideIdent ? [] : NUMBER_FIELDS).map((field) => (
           <Field key={field} label={tIdentity(field)}>
             {record[field] ?? DASH}
           </Field>

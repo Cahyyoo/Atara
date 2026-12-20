@@ -10,14 +10,15 @@ import { usePasteImport } from "@/modules/lab/components/assay/use-paste-import"
 
 /** The empty sheet, in the shape this screen reads back. */
 function downloadTemplate() {
-  window.location.href = withBasePath("/api/lab-records/template?shape=keyed");
+  window.location.href = withBasePath("/api/lab-records/template?shape=labCode");
 }
 
 /**
  * Entering results from a file -- the instrument's sheet, saved as Excel or
  * CSV. (Pasting from Excel has its own sheet: Tempel per Kode Lab.)
  *
- * Matched on the server against every sample, by Lab Code or Sample ID. The
+ * Matched on the server against every sample, by Lab Code: the analysts who
+ * enter results are not shown the Sample ID (ident-visibility.ts). The
  * old dialog matched only the twenty-five rows on screen, so a sheet covering
  * two shifts came back half "unknown".
  *

@@ -33,6 +33,7 @@ interface DashboardToolbarProps {
   isRefreshing: boolean;
   onRefresh: () => void;
   canDownloadReport: boolean;
+  canOpenTv: boolean;
   isDownloading: boolean;
   onDownload: () => void;
 }
@@ -53,6 +54,7 @@ export function DashboardToolbar({
   isRefreshing,
   onRefresh,
   canDownloadReport,
+  canOpenTv,
   isDownloading,
   onDownload,
 }: DashboardToolbarProps) {
@@ -124,14 +126,16 @@ export function DashboardToolbar({
         >
           <IoReloadOutline className={cn("size-4", isPolling && "animate-spin")} />
         </Button>
-        <Link
-          href="/lab/tv" data-tour="dashboard-tv"
-          target="_blank"
-          className={cn(buttonVariants({ variant: "outline" }), "gap-2")}
-        >
-          <IoTvOutline className="size-4" />
-          {t("tvMode")}
-        </Link>
+        {canOpenTv ? (
+          <Link
+            href="/lab/tv" data-tour="dashboard-tv"
+            target="_blank"
+            className={cn(buttonVariants({ variant: "outline" }), "gap-2")}
+          >
+            <IoTvOutline className="size-4" />
+            {t("tvMode")}
+          </Link>
+        ) : null}
         {canDownloadReport ? (
           <Button
             variant="outline"

@@ -29,7 +29,19 @@ export interface ImportSheet {
   rows: { line: number; cells: string[] }[];
 }
 
-export type ImportSheetError = "empty" | "noKey" | "noFields" | "tooMany";
+export type ImportSheetError = "empty" | "noKey" | "noLabCode" | "noFields" | "tooMany";
+
+/** Why a sheet could not be read, in words; the screens translate the error's code instead. */
+export function importSheetMessage(error: ImportSheetError, count?: number): string {
+  const messages: Record<ImportSheetError, string> = {
+    empty: "Paste or choose a sheet with a header row and at least one row of results.",
+    noKey: 'The sheet needs a "Sample ID" column so each row can be matched to a sample.',
+    noLabCode: 'The sheet needs a "Kode Lab" column so each row can be matched to a sample.',
+    noFields: "None of the columns are results this app stores (Ni, Fe, Co, SiO2, MgO, ...).",
+    tooMany: `This sheet has ${count} rows. Split it into parts of at most ${MAX_IMPORT_ROWS}.`,
+  };
+  return messages[error];
+}
 
 /**
  * Maps each column onto a lab-record field, ignoring columns we don't own.
@@ -64,7 +76,8 @@ function mapColumns(header: string[]) {
 }
 
 export function readImportSheet(
-  text: string
+  text: string,
+  { byLabCode = false }: { byLabCode?: boolean } = {}
 ): { ok: true; sheet: ImportSheet } | { ok: false; error: ImportSheetError; count?: number } {
   // Excel ends a copied block with a newline, and a selection dragged a row
   // too far brings blank lines with it; neither is a row anybody meant.
@@ -80,6 +93,8 @@ export function readImportSheet(
   const [header, ...data] = numbered;
   const { labCodeIndex, identIndex, fields } = mapColumns(header.cells);
   if (labCodeIndex === -1 && identIndex === -1) return { ok: false, error: "noKey" };
+  // Keyed by Lab Code, that column it is: a Sample ID beside it is not read.
+  if (byLabCode && labCodeIndex === -1) return { ok: false, error: "noLabCode" };
   if (fields.length === 0) return { ok: false, error: "noFields" };
   if (data.length > MAX_IMPORT_ROWS) return { ok: false, error: "tooMany", count: data.length };
 
@@ -89,7 +104,7 @@ export function readImportSheet(
   return {
     ok: true,
     sheet: {
-      keyIndex: identIndex === -1 ? labCodeIndex : identIndex,
+      keyIndex: byLabCode || identIndex === -1 ? labCodeIndex : identIndex,
       keyColumn: "sampleIdent",
       fields,
       rows: data,

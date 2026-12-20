@@ -25,6 +25,7 @@ import { ASSAY_FIELDS } from "@/modules/lab/lib/records/assay";
 import { belowLimitKeys, formatMarkedAssay } from "@/modules/lab/lib/records/below-limit";
 import { IoCalendarOutline, IoHourglassOutline, IoLayersOutline, IoPersonOutline } from "react-icons/io5";
 import { leadTimeHours, stageMoments } from "@/modules/lab/lib/records/mc";
+import { hidesSampleIdentFor, stripIdentChanges, visibleLabRecord } from "@/modules/lab/lib/settings/ident-visibility";
 
 export const dynamic = "force-dynamic";
 
@@ -51,6 +52,8 @@ export default async function SampleDetailPage({
 
   const canReport = session ? can(session, "reportSamples") : false;
   const canFinalize = session ? can(session, "finalizeSamples") : false;
+  // An analyst sees the Lab Code where the Sample ID would be (ident-visibility.ts).
+  const hideIdent = session ? hidesSampleIdentFor(session) : false;
 
   const sample = await prisma.sample.findUnique({
     where: { sampleCode: decodeURIComponent(code) },
@@ -115,7 +118,7 @@ export default async function SampleDetailPage({
     id: sample.id,
     sampleCode: sample.sampleCode,
     labCode: sample.labRecord?.labCode ?? null,
-    sampleIdent: sample.labRecord?.sampleIdent ?? null,
+    sampleIdent: hideIdent ? null : (sample.labRecord?.sampleIdent ?? null),
     status: sample.status,
     currentStageId: sample.currentStageId,
     currentStage: sample.currentStage,
@@ -138,14 +141,22 @@ export default async function SampleDetailPage({
           },
         })
       : [];
-  const audits: LabRecordAuditDTO[] = auditRows.map((audit) => ({
-    id: audit.id,
-    changedAt: audit.changedAt.toISOString(),
-    changedBy: audit.changedBy,
-    changes: audit.changes as LabRecordAuditDTO["changes"],
-    reason: audit.reason,
-    subCode: audit.labRecord.subCode,
-  }));
+  const audits: LabRecordAuditDTO[] = auditRows.flatMap((audit) => {
+    const all = audit.changes as LabRecordAuditDTO["changes"];
+    const changes = hideIdent ? stripIdentChanges(all) : all;
+    // An entry that changed only the identity says nothing an analyst may read.
+    if (hideIdent && Object.keys(changes).length === 0) return [];
+    return [
+      {
+        id: audit.id,
+        changedAt: audit.changedAt.toISOString(),
+        changedBy: audit.changedBy,
+        changes,
+        reason: audit.reason,
+        subCode: audit.labRecord.subCode,
+      },
+    ];
+  });
 
   return (
     <div className="flex flex-col gap-6">
@@ -158,7 +169,7 @@ export default async function SampleDetailPage({
               {sample.sampleCode}
             </h1>
             <p className="font-mono text-sm text-muted-foreground">
-              {sample.labRecord?.sampleIdent ?? sample.labRecord?.labCode ?? ""}
+              {(hideIdent ? null : sample.labRecord?.sampleIdent) ?? sample.labRecord?.labCode ?? ""}
             </p>
           </div>
           <div className="flex items-center gap-3">
@@ -237,7 +248,8 @@ export default async function SampleDetailPage({
 
       {sample.labRecord ? (
         <LabRecordPanel
-          record={toLabRecordDTO(sample.labRecord)}
+          record={visibleLabRecord(toLabRecordDTO(sample.labRecord), hideIdent)}
+          hideIdent={hideIdent}
           audits={audits}
           showHistory={canSeeHistory}
           lastEditedBy={sample.labRecord.updatedBy?.name ?? null}

@@ -107,7 +107,8 @@ describe("the blank template", () => {
   });
 
   it("is offered keyed the way each screen matches its rows", () => {
-    expect(DIALOG).toContain('/api/lab-records/template?shape=keyed');
+    // The file import matches by Lab Code too: the analyst works without the Sample ID.
+    expect(DIALOG).toContain('/api/lab-records/template?shape=labCode');
 
     // The paste sheet matches rows by Lab Code, so it offers that shape.
     const sheet = readFileSync(

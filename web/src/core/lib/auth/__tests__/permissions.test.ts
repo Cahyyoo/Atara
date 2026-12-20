@@ -43,6 +43,7 @@ const AGREED: Record<Persona, Capability[]> = {
     "manageOdooSync",
     "addMasterOption",
     "correctStage",
+    "viewTvMode",
   ],
   DATABASE: [
     "viewDashboard",
@@ -58,7 +59,14 @@ const AGREED: Record<Persona, Capability[]> = {
     "addMasterOption",
     "finalizeSamples",
   ],
-  ANALISIS: ["viewDashboard", "viewRecordHistory", "enterResults", "readLabRecords", "reportSamples"],
+  ANALISIS: [
+    "viewDashboard",
+    "viewRecordHistory",
+    "enterResults",
+    "readLabRecords",
+    "reportSamples",
+    "workWithoutSampleIdent",
+  ],
   PREPARATOR: ["viewDashboard", "scanSamples", "overrideStage", "editSampleIdentity", "addMasterOption", "editMoisture"],
   EKSPLORASI_ADMIN: ["manageExplorationData"],
 };
@@ -208,6 +216,14 @@ describe("where the table is enforced", () => {
       expect(can(ACCOUNTS[persona], "correctStage"), persona).toBe(persona === "LAB_ADMIN");
     }
     expect(read("app", "api", "(lab)", "samples", "[code]", "stage", "route.ts")).toMatch(guard("correctStage"));
+  });
+
+  it("puts the TV mode, page and figures, in the lab admin's hands alone", () => {
+    for (const persona of PERSONAS) {
+      expect(can(ACCOUNTS[persona], "viewTvMode"), persona).toBe(persona === "LAB_ADMIN");
+    }
+    expect(read("app", "(tv)", "lab", "tv", "page.tsx")).toContain('requireCapabilityPage("viewTvMode")');
+    expect(read("app", "api", "(lab)", "samples", "ytd", "route.ts")).toMatch(guard("viewTvMode"));
   });
 
   it("lets only the analyst move samples on to REPORT", () => {

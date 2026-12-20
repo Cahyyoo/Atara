@@ -88,6 +88,12 @@ export interface LabRecordDTO {
   remarks: string | null;
   createdAt: string;
   updatedAt: string;
+  /** Set when the Sample ID and its parts were withheld from this reader (ident-visibility.ts). */
+  identHidden?: boolean;
+  /** Whether a Sample ID exists, sent even when it is withheld. */
+  hasSampleIdent?: boolean;
+  /** Whether it is a BLANK, told apart before the Sample ID that says so was withheld. */
+  isBlank?: boolean;
 }
 
 export interface LabRecordAuditDTO {

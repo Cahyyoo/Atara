@@ -8,7 +8,9 @@ import { prisma } from "@/core/lib/prisma";
  * against the real database (skipped when there is none).
  */
 
-const session = { userId: "", name: "Below test", email: "", role: "ANALISIS" as const, department: "LAB" as const, sessionId: "test" };
+// Keyed by Sample ID, as for a role that is shown it: the analyst's own
+// import is keyed by Lab Code (analyst-ident-hidden-db.test.ts).
+const session = { userId: "", name: "Below test", email: "", role: "DATABASE" as const, department: "LAB" as const, sessionId: "test" };
 vi.mock("@/core/lib/http/api-auth", () => ({
   requireCapability: vi.fn(async () => session),
   requireSession: vi.fn(async () => session),

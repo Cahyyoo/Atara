@@ -305,7 +305,8 @@ describe.skipIf(!reachable)("lab code, stage and duplicate results", () => {
       expect(refused.status).toBe(409);
       expect(refused.body.code).toBe("duplicate-blocked");
       expect(refused.body.details.duplicates).toEqual([
-        { id: fresh.labRecord!.id, samples: [stored.labRecord!.sampleIdent] },
+        // Named by Lab Code: the analyst is not shown the Sample ID.
+        { id: fresh.labRecord!.id, samples: [stored.labRecord!.labCode] },
       ]);
       const untouched = await prisma.labRecord.findUniqueOrThrow({ where: { id: fresh.labRecord!.id } });
       expect(untouched.ni).toBeNull();

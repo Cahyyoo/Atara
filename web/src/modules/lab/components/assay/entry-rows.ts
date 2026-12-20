@@ -16,20 +16,26 @@ export function entryRows(ticked: readonly LabRecordListItemDTO[]): LabRecordLis
 }
 
 /**
- * The row each Sample ID of a pasted block belongs to, null where it is none
- * of them, read as the paste sheet reads one: spaces and slashes alike, the
- * sack count optional. Null altogether when no row has a Sample ID.
+ * The row each Sample ID or Lab Code of a pasted block belongs to, null where
+ * it is none of them, read as the paste sheet reads one: spaces and slashes
+ * alike, the sack count optional. Null altogether when no row has either.
  *
- * A Sample ID with no bracket and no row of its own is a barging sample's,
- * whose rows are its subs: it lands on its default ones, (1) to (3) in order.
+ * Where the Sample ID is withheld (an analyst's rows), only the Lab Code
+ * matches: a block keyed by Sample ID lands nowhere rather than in order.
+ *
+ * A key with no bracket and no row of its own is a barging sample's, whose
+ * rows are its subs: it lands on its default ones, (1) to (3) in order.
  */
 export function rowsByIdent(records: readonly LabRecordListItemDTO[], idents: readonly string[]): (number | null)[] | null {
   const rowAt = new Map<string, number | null>();
+  const add = (key: string, row: number) => rowAt.set(key, rowAt.has(key) && rowAt.get(key) !== row ? null : row);
   records.forEach((record, row) => {
     // Two rows under one key are neither's: nothing is guessed.
-    for (const key of sampleIdentKeys(record.sampleIdent, record.sackCount)) rowAt.set(key, rowAt.has(key) ? null : row);
+    for (const key of sampleIdentKeys(record.sampleIdent, record.sackCount)) add(key, row);
+    if (record.labCode) add(normalizeSampleKey(record.labCode).full, row);
   });
-  if (rowAt.size === 0) return null;
+  const byLabCodeOnly = records.some((record) => record.identHidden);
+  if (rowAt.size === 0) return byLabCodeOnly ? idents.map(() => null) : null;
   const keyOf = (ident: string) => {
     const { base, code } = normalizeSampleKey(ident);
     return [base, ...legacyKeyReadings(base)].map((reading) => subKey(reading, code)).find((each) => rowAt.has(each));

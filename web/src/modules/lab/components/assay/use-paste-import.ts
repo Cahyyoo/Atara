@@ -20,6 +20,7 @@ function useImportRequest() {
         case "import-empty":
           return t("errors.empty");
         case "import-noKey":
+        case "import-noLabCode":
           return t("errors.noKey");
         case "import-noFields":
           return t("errors.noFields");
@@ -40,7 +41,7 @@ function useImportRequest() {
       const response = await fetch(withBasePath("/api/lab-records/import"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ csv, apply, overwrite: confirmed, reason: t("auditReason") }),
+        body: JSON.stringify({ csv, apply, overwrite: confirmed, reason: t("auditReason"), key: "labCode" }),
       });
       const body: ApiResult<ImportPreviewDTO> & { code?: string } = await response.json();
       return { id, body };

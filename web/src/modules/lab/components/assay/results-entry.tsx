@@ -102,6 +102,8 @@ export function ResultsEntry({
       {clipboard.ignored > 0 ? (
         <p role="status" className="rounded-lg bg-amber-500/10 px-3 py-2 text-sm text-amber-800 dark:text-amber-300">
           {t("sheet.rowsIgnored", { count: clipboard.ignored })}
+          {/* Matched by Lab Code alone, a block keyed by Sample ID lands nowhere. */}
+          {records.some((record) => record.identHidden) ? ` ${t("sheet.useLabCode")}` : null}
         </p>
       ) : null}
 

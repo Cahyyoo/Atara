@@ -78,6 +78,7 @@ export function LabRecordFilters({
   resultsDefault = "all",
   counts,
   showIdent = false,
+  hideIdent = false,
   trailing,
 }: {
   values: LabRecordFilterValues;
@@ -94,6 +95,11 @@ export function LabRecordFilters({
   counts?: { missing: number; present: number } | null;
   /** The Sample ID filter: has one yet, or still to be filled in. */
   showIdent?: boolean;
+  /**
+   * For a reader the Sample ID is hidden from (an analyst): the search names
+   * only the codes it matches on, and the place -- part of the id -- is no filter.
+   */
+  hideIdent?: boolean;
   /** Buttons that belong on the same row, such as the column picker. */
   trailing?: ReactNode;
 }) {
@@ -172,21 +178,23 @@ export function LabRecordFilters({
         <div className="relative lg:min-w-48 lg:flex-1">
           <IoSearchOutline className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
-            aria-label={tDatabase("searchPlaceholder")}
+            aria-label={tDatabase(hideIdent ? "searchPlaceholderLabCode" : "searchPlaceholder")}
             data-tour="records-search"
-            placeholder={tDatabase("searchPlaceholder")}
+            placeholder={tDatabase(hideIdent ? "searchPlaceholderLabCode" : "searchPlaceholder")}
             value={searchInput}
             onChange={(event) => changeSearch(event.target.value)}
             className="pl-8"
           />
         </div>
 
-        <MasterFilter
-          kind="PLACE"
-          value={values.placeId}
-          onChange={(next) => onChange({ placeId: next })}
-          className="w-full lg:w-40"
-        />
+        {hideIdent ? null : (
+          <MasterFilter
+            kind="PLACE"
+            value={values.placeId}
+            onChange={(next) => onChange({ placeId: next })}
+            className="w-full lg:w-40"
+          />
+        )}
 
         <Select
           value={preset}

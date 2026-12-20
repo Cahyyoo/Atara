@@ -66,7 +66,7 @@ describe("importing a results file", () => {
 
     await screen.findByText("2 to update");
     expect(calls).toEqual([
-      { csv: SHEET, apply: false, overwrite: false, reason: en.assay.paste.auditReason },
+      { csv: SHEET, apply: false, overwrite: false, reason: en.assay.paste.auditReason, key: "labCode" },
     ]);
     expect(screen.getByText("1 not found")).toBeTruthy();
   });

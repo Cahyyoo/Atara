@@ -10,6 +10,7 @@ import { DEEP_OFFSET_ROWS, listScanGate } from "@/modules/lab/lib/gates";
 import { loadStages } from "@/modules/lab/lib/stages/stages-cache";
 import { PREPARATOR_LAST_STAGE } from "@/modules/lab/lib/stages/stages";
 import { leadTimeHours, stageMoments } from "@/modules/lab/lib/records/mc";
+import { hidesSampleIdentFor, visibleListItem } from "@/modules/lab/lib/settings/ident-visibility";
 
 interface ResultCounts {
   missing: number;
@@ -86,8 +87,10 @@ async function leadTimesOf(sampleIds: string[]): Promise<Map<string, number | nu
   return times;
 }
 
+type ListQuery = ReturnType<typeof listLabRecordsQuerySchema.parse> & { identSearch: boolean };
+
 /** What GET answers, read from the database. */
-async function listAnswer(query: ReturnType<typeof listLabRecordsQuerySchema.parse>) {
+async function listAnswer(query: ListQuery) {
   // The Enter Results page lists what the preparators have handed over:
   // dry prep and on (results saved move a sample to analysis, still listed).
   const minStageOrder = query.ready
@@ -148,31 +151,41 @@ export async function GET(request: NextRequest) {
     // The Sample Database and Enter Results pages list these; a preparator,
     // whose work is on the mobile app, has no page that does.
     const session = await requireCapability(request, "readLabRecords");
+    // The analysts work by Lab Code: the Sample ID is neither shown to them
+    // nor searched on their behalf, so it cannot be guessed from what matches.
+    const hide = hidesSampleIdentFor(session);
 
     const { searchParams } = new URL(request.url);
-    const query = listLabRecordsQuerySchema.parse({
-      // Only a role with viewDeletedRecords may look at what was deleted. Read
-      // off the session rather than trusted from the query string, or the flag
-      // would be a way around the rule rather than subject to it.
-      deleted: can(session, "viewDeletedRecords")
-        ? (searchParams.get("deleted") ?? undefined)
-        : undefined,
-      search: searchParams.get("search") ?? undefined,
-      placeId: searchParams.get("placeId") ?? undefined,
-      shiftDate: searchParams.get("shiftDate") ?? undefined,
-      from: searchParams.get("from") ?? undefined,
-      to: searchParams.get("to") ?? undefined,
-      results: searchParams.get("results") ?? undefined,
-      ident: searchParams.get("ident") ?? undefined,
-      counts: searchParams.get("counts") ?? undefined,
-      ready: searchParams.get("ready") ?? undefined,
-      sort: searchParams.get("sort") ?? undefined,
-      order: searchParams.get("order") ?? undefined,
-      page: searchParams.get("page") ?? undefined,
-      pageSize: searchParams.get("pageSize") ?? undefined,
-    });
+    const query: ListQuery = {
+      identSearch: !hide,
+      ...listLabRecordsQuerySchema.parse({
+        // Only a role with viewDeletedRecords may look at what was deleted. Read
+        // off the session rather than trusted from the query string, or the flag
+        // would be a way around the rule rather than subject to it.
+        deleted: can(session, "viewDeletedRecords")
+          ? (searchParams.get("deleted") ?? undefined)
+          : undefined,
+        search: searchParams.get("search") ?? undefined,
+        placeId: hide ? undefined : (searchParams.get("placeId") ?? undefined),
+        shiftDate: searchParams.get("shiftDate") ?? undefined,
+        from: searchParams.get("from") ?? undefined,
+        to: searchParams.get("to") ?? undefined,
+        results: searchParams.get("results") ?? undefined,
+        ident: searchParams.get("ident") ?? undefined,
+        counts: searchParams.get("counts") ?? undefined,
+        ready: searchParams.get("ready") ?? undefined,
+        sort: searchParams.get("sort") ?? undefined,
+        order: searchParams.get("order") ?? undefined,
+        page: searchParams.get("page") ?? undefined,
+        pageSize: searchParams.get("pageSize") ?? undefined,
+      }),
+    };
 
-    return jsonSuccess(await listAnswers.get(JSON.stringify(query), () => listAnswer(query)));
+    // Hidden after the shared cache, per caller: the cached page is everyone's.
+    const answer = await listAnswers.get(JSON.stringify(query), () => listAnswer(query));
+    return jsonSuccess(
+      hide ? { ...answer, records: answer.records.map((record) => visibleListItem(record, true)) } : answer
+    );
   } catch (error) {
     return handleApiError(error);
   }

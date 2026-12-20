@@ -12,6 +12,8 @@ export interface LabRecordsAccess {
   canAddOption?: boolean;
   /** Move ticked samples from REPORT to FINAL REPORT. */
   canFinalize?: boolean;
+  /** The Sample ID and its parts are withheld from this reader: no place filter, no id search. */
+  hideIdent?: boolean;
 }
 
 export type Confirming = false | "samples" | "subs";

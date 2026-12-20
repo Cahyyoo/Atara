@@ -21,6 +21,7 @@ import { assignLabCodes } from "@/modules/lab/lib/samples/lab-code-assign";
 import { advanceToAnalysis, touchesAssay } from "@/modules/lab/lib/stages/stage-auto";
 import { BLANK_NI_CODE, BLANK_NI_REFUSAL, blankNiTooHigh, splitMarks } from "@/modules/lab/lib/records/below-limit";
 import type { BulkDuplicate } from "@/modules/lab/types";
+import { hidesSampleIdentFor } from "@/modules/lab/lib/settings/ident-visibility";
 
 type UpdateValues = Record<string, unknown>;
 
@@ -44,7 +45,7 @@ interface Planned {
  * sample's already stored, are refused, as on the import: nothing allows
  * them. Only rows that write a result are compared.
  */
-async function refuseDuplicates(planned: Planned[]) {
+async function refuseDuplicates(planned: Planned[], hideIdent: boolean) {
   const writing = planned.filter((entry) => touchesAssay(entry.values));
   if (writing.length === 0) return;
   const found = await findAssayDuplicates(
@@ -52,7 +53,9 @@ async function refuseDuplicates(planned: Planned[]) {
       id: entry,
       recordId: entry.record?.id ?? null,
       merged: mergedAssay(entry.record as unknown as Record<string, unknown> | null, entry.values),
-    }))
+    })),
+    undefined,
+    { hideIdent }
   );
   if (found.size === 0) return;
   const duplicates = [...found].map(([entry, { lines, samples }]) => ({
@@ -74,6 +77,7 @@ function refuseBlankNi(planned: Planned[], parentIdents: Map<string, string | nu
 
 export const PATCH = route({ capability: "enterResults" }, async ({ request, session }) => {
   const body = bulkUpdateLabRecordsSchema.parse(await readJsonBody(request, BODY_LIMIT.bulk));
+  const hideIdent = hidesSampleIdentFor(session);
 
   /** The values a row writes: everything but what names its record. */
   const strip = (record: (typeof body.records)[number]): UpdateValues => {
@@ -172,7 +176,14 @@ export const PATCH = route({ capability: "enterResults" }, async ({ request, ses
       if (!entry.record) return [];
       const fields = findOverwrites(entry.record as unknown as Record<string, unknown>, entry.values);
       return fields.length
-        ? [{ id: entry.record.id, labCode: entry.record.labCode, sampleIdent: entry.record.sampleIdent, fields }]
+        ? [
+            {
+              id: entry.record.id,
+              labCode: entry.record.labCode,
+              sampleIdent: hideIdent ? null : entry.record.sampleIdent,
+              fields,
+            },
+          ]
         : [];
     });
     if (overwrites.length > 0 && !body.overwrite) {
@@ -208,7 +219,7 @@ export const PATCH = route({ capability: "enterResults" }, async ({ request, ses
   await refuseReported([...resulted(changesOf(planned)), ...subParents]);
 
   let replacing = refuseOverwrites(planned);
-  await refuseDuplicates(planned);
+  await refuseDuplicates(planned, hideIdent);
   const reasonFor = (id: string) =>
     body.reason ?? (replacing.has(id) ? "Overwrote earlier results" : null);
 

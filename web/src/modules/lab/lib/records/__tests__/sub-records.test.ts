@@ -8,7 +8,9 @@ import { prisma } from "@/core/lib/prisma";
  * its parent. Skipped when there is no database.
  */
 
-const session = { userId: "", name: "Sub test", email: "", role: "ANALISIS" as const, department: "LAB" as const, sessionId: "test" };
+// Keyed by Sample ID, as for a role that is shown it: the analyst's own
+// import is keyed by Lab Code (analyst-ident-hidden-db.test.ts).
+const session = { userId: "", name: "Sub test", email: "", role: "DATABASE" as "DATABASE" | "ANALISIS", department: "LAB" as const, sessionId: "test" };
 vi.mock("@/core/lib/http/api-auth", () => ({
   requireCapability: vi.fn(async () => session),
   requireSession: vi.fn(async () => session),
@@ -193,7 +195,11 @@ describe.skipIf(!reachable)("sub-samples against the database", () => {
 
   it("refuses identity columns on a parent too: results entry is not identity editing", async () => {
     const parent = await sample();
-    const refused = await call(bulk, "/api/lab-records/bulk", "PATCH", { records: [{ id: parent.id, pitId: otherPit }] });
+    // The analyst, who enters results, holds no identity editing.
+    session.role = "ANALISIS";
+    const refused = await call(bulk, "/api/lab-records/bulk", "PATCH", { records: [{ id: parent.id, pitId: otherPit }] }).finally(
+      () => (session.role = "DATABASE")
+    );
     expect(refused.status).toBe(403);
     expect((await prisma.labRecord.findUniqueOrThrow({ where: { id: parent.id } })).pitId).toBe(pit);
   });

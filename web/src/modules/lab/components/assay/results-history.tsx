@@ -25,7 +25,7 @@ const SEARCH_DEBOUNCE_MS = 300;
  * range of days; by default only the changes that touch a result. Filters in
  * the URL, so a view can be shared.
  */
-export function ResultsHistory() {
+export function ResultsHistory({ hideIdent = false }: { hideIdent?: boolean }) {
   const t = useTranslations("history");
   const tCommon = useTranslations("common");
   const { get, setParams } = useTableParams();
@@ -93,7 +93,7 @@ export function ResultsHistory() {
           <Label htmlFor="history-search">{t("search")}</Label>
           <Input
             id="history-search"
-            placeholder={t("searchPlaceholder")}
+            placeholder={t(hideIdent ? "searchPlaceholderLabCode" : "searchPlaceholder")}
             value={typed}
             onChange={(event) => setTyped(event.target.value)}
           />

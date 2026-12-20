@@ -2,11 +2,12 @@ import { Suspense } from "react";
 import { getTranslations } from "next-intl/server";
 import { requireCapabilityPage } from "@/core/lib/http/page-auth";
 import { ResultsPage } from "@/modules/lab/components/assay/results-page";
+import { hidesSampleIdentFor } from "@/modules/lab/lib/settings/ident-visibility";
 
 export const dynamic = "force-dynamic";
 
 export default async function BulkEntryPage() {
-  await requireCapabilityPage("enterResults");
+  const session = await requireCapabilityPage("enterResults");
   const t = await getTranslations("assay");
 
   return (
@@ -19,7 +20,7 @@ export default async function BulkEntryPage() {
       {/* The tabs and the grid read the URL, which needs a Suspense boundary;
           the placeholder holds the page's place meanwhile. */}
       <Suspense fallback={<div className="h-[32rem] animate-pulse rounded-lg bg-muted/40" />}>
-        <ResultsPage />
+        <ResultsPage hideIdent={hidesSampleIdentFor(session)} />
       </Suspense>
     </div>
   );

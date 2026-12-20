@@ -59,6 +59,7 @@ export function RecordsToolbar({
       resultsDefault={isAssay ? "missing" : "all"}
       counts={counts}
       showIdent={!isAssay}
+      hideIdent={access.hideIdent}
       trailing={
         <>
           {columnPicker}

@@ -33,7 +33,7 @@ export function numberProblem(raw: string, max: number): CellProblem | null {
 }
 
 /** Whose row it is: a BLANK's Ni is held to BLANK_NI_MAX. */
-type RowIdentity = { controlIdent?: string | null; sampleIdent?: string | null };
+type RowIdentity = { controlIdent?: string | null; sampleIdent?: string | null; isBlank?: boolean };
 
 /** What is wrong with one assay cell of this row, or null. */
 export function cellProblem(raw: string, field: AssayFieldSpec, record: RowIdentity): CellProblem | null {

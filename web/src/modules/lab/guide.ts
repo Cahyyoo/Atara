@@ -60,7 +60,7 @@ export const LAB_TOURS: readonly Tour[] = [
       { target: "dashboard-refresh" },
       { target: "dashboard-kpis", optional: true },
       { target: "dashboard-attention", optional: true },
-      { target: "dashboard-tv" },
+      { target: "dashboard-tv", optional: true },
       { target: "dashboard-report", optional: true },
     ],
   },

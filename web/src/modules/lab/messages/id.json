@@ -85,6 +85,7 @@
       "title": "Data Lab",
       "labCode": "Kode Lab",
       "labCodePending": "Dibuat saat Sample ID diisi",
+      "labCodeNotYet": "Belum dibuat",
       "shiftDay": "Hari Shift (07.00–06.59 WITA)",
       "sequence": "Urutan",
       "noResults": "Belum ada hasil uji yang tercatat untuk sampel ini.",
@@ -213,6 +214,7 @@
     "title": "Database Sampel",
     "subtitle": "Cari sampel lewat kode barcode, kode lab, atau Sample ID, lalu klik baris untuk melihat semua hasil ujinya.",
     "searchPlaceholder": "Cari kode lab, Sample ID, atau kode barcode…",
+    "searchPlaceholderLabCode": "Cari kode lab atau kode barcode…",
     "shiftDate": "Tanggal shift",
     "empty": "Tidak ada data sampel ditemukan.",
     "noun": "data",
@@ -226,6 +228,7 @@
     },
     "identity": {
       "title": "Identitas Sampel",
+      "instrumentTitle": "Data Pengukuran",
       "choose": "Pilih…",
       "none": "— tidak ada —",
       "bargingNo": "Urutan Barging",
@@ -460,7 +463,7 @@
       "chooseFile": "Pilih berkas CSV atau Excel",
       "dropFile": "atau seret dan jatuhkan berkas .xlsx / .csv ke sini",
       "changeFile": "Ganti berkas",
-      "headerHint": "Baris pertama harus berisi judul kolom: Sample ID (jumlah karung boleh tidak ditulis), lalu unsur mana pun, Measurement Finished, Measurement Method, atau Solution ID.",
+      "headerHint": "Baris pertama harus berisi judul kolom: Kode Lab, lalu unsur mana pun, Measurement Finished, Measurement Method, atau Solution ID.",
       "checking": "Memeriksa…",
       "rowsRead": "{count} baris dibaca",
       "toUpdate": "{count} akan diperbarui",
@@ -495,7 +498,7 @@
       "openDatabase": "Lihat di Database Sampel",
       "errors": {
         "empty": "Belum ada data untuk dibaca. Salin baris judul kolom beserta minimal satu baris hasil.",
-        "noKey": "Baris pertama belum berisi kolom Sample ID, jadi baris tidak bisa dicocokkan ke sampel. Pastikan baris judul ikut tersalin.",
+        "noKey": "Baris pertama belum berisi kolom Kode Lab, jadi baris tidak bisa dicocokkan ke sampel. Pastikan baris judul ikut tersalin.",
         "noFields": "Tidak ada kolom hasil yang dikenali (Ni, Fe, Co, SiO2, MgO, …). Periksa judul kolomnya."
       },
       "downloadTemplate": "Unduh template kosong",
@@ -538,7 +541,7 @@
       "saved": "tersimpan"
     },
     "importTitle": "Impor berkas hasil",
-    "importDescription": "Untuk sheet besar: setiap baris dicocokkan ke seluruh sampel lewat Lab Code atau Sample ID, tanpa perlu mencentang dulu.",
+    "importDescription": "Untuk sheet besar: setiap baris dicocokkan ke seluruh sampel lewat Kode Lab, tanpa perlu mencentang dulu.",
     "overwrite": {
       "title": "Timpa {count} hasil sebelumnya?",
       "body": "Kotak ini sudah berisi hasil. Timpa hanya jika ini uji ulang atau koreksi.",
@@ -548,6 +551,7 @@
     "sheet": {
       "pasteHint": "Tempel blok dari Excel langsung ke sel mana pun (Ctrl+V). Pilih beberapa sel dengan drag, Shift+klik, atau Shift+panah, lalu Ctrl+C untuk menyalinnya ke Excel; Delete untuk mengosongkan.",
       "rowsIgnored": "{count, plural, other {# baris}} dari blok yang ditempel tidak termasuk sampel yang dipilih, jadi tidak dipakai.",
+      "useLabCode": "Baris dicocokkan lewat kolom Kode Lab, bukan Sample ID.",
       "title": "Tempel hasil per Kode Lab",
       "description": "Kolom mengikuti ekspor instrumen, dengan Kode Lab (mis. SPR.QLAB.20261212.008, sub sampel: SPR.QLAB.20261212.008 (-20)) di depan. Salin blok dari Excel (dengan atau tanpa baris header), klik sel mana pun, lalu Ctrl+V. Lembar bertambah sendiri hingga {max, number} baris. Sel merah perlu diperbaiki, sel kuning akan menimpa hasil lama.",
       "pasteOnly": "Hasil hanya bisa diisi dengan menempel; yang bisa diketik hanya Kode Lab.",
@@ -603,6 +607,7 @@
     "open": "Cari sampel…",
     "shortcut": "Ctrl K",
     "placeholder": "Barcode, Lab Code, atau Sample ID…",
+    "placeholderLabCode": "Barcode atau Lab Code…",
     "minChars": "Ketik minimal 2 karakter, atau scan barcode.",
     "noResults": "Tidak ada sampel yang cocok.",
     "error": "Pencarian gagal. Periksa koneksi lalu coba lagi.",
@@ -665,9 +670,9 @@
           "2": "Pakai Filter untuk mempersempit per lokasi, ore class, kode non-prod, SIR, atau pit. Chip menunjukkan filter aktif; klik chip untuk menghapusnya.",
           "3": "Angka diperbarui sendiri tiap menit. \"Diperbarui\" menunjukkan kapan dihitung; tombol refresh meminta ulang sekarang.",
           "4": "Needs attention berisi sampel yang lebih dari 24 jam di satu tahap.",
-          "5": "Mode TV membuka tampilan layar penuh untuk monitor di lab. Admin dan Database bisa mengunduh ringkasan Excel."
+          "5": "Admin lab bisa membuka Mode TV, tampilan layar penuh untuk monitor di lab. Admin dan Database bisa mengunduh ringkasan Excel."
         },
-        "tip": "Angka diperbarui sendiri tiap menit. Buka Mode TV di monitor lab supaya semua orang melihat sampel yang terlambat."
+        "tip": "Angka diperbarui sendiri tiap menit. Admin lab bisa membuka Mode TV di monitor lab supaya semua orang melihat sampel yang terlambat."
       },
       "quickSearch": {
         "title": "Pencarian cepat",
@@ -723,10 +728,10 @@
         "steps": {
           "1": "Ketik di grid, atau tempel blok yang disalin dari Excel.",
           "2": "Atau unggah workbook; unduh template dulu bila perlu susunan kolomnya.",
-          "3": "Periksa pratinjau: baris dicocokkan dengan Sample ID (spasi atau garis miring, jumlah karung boleh tidak ditulis, tanpa perlu mencentang) sebelum disimpan.",
-          "4": "Sub sampel dan hasil yang ditimpa: Sample ID yang diakhiri kode dalam kurung, seperti \"(-20)\", mengisi sub sampel itu atau membuatnya di bawah sampelnya. Hasil yang sudah berisi nilai hanya ditimpa setelah Anda mengonfirmasinya."
+          "3": "Periksa pratinjau: baris dicocokkan lewat Kode Lab (tanpa perlu mencentang) sebelum disimpan.",
+          "4": "Sub sampel dan hasil yang ditimpa: Kode Lab yang diakhiri kode dalam kurung, seperti \"(-20)\", mengisi sub sampel itu atau membuatnya di bawah sampelnya. Hasil yang sudah berisi nilai hanya ditimpa setelah Anda mengonfirmasinya."
         },
-        "tip": "Salin seluruh blok dari Excel alat lalu tempel sekaligus; Tempel via Kode Lab mencocokkan baris lewat Kode Lab, Impor berkas lewat Sample ID."
+        "tip": "Salin seluruh blok dari Excel alat lalu tempel sekaligus; Tempel via Kode Lab dan Impor berkas sama-sama mencocokkan baris lewat Kode Lab."
       },
       "grade": {
         "title": "Kesimpulan",
@@ -1054,6 +1059,7 @@
     "back": "Kembali",
     "search": "Cari",
     "searchPlaceholder": "Sample ID, Lab Code, atau barcode",
+    "searchPlaceholderLabCode": "Lab Code atau barcode",
     "from": "Dari",
     "to": "Sampai",
     "which": "Jenis perubahan",

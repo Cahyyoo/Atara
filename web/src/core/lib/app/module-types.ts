@@ -1,6 +1,6 @@
 import type { ComponentType } from "react";
 import type { IconType } from "react-icons";
-import type { Capability, Persona } from "@/core/lib/auth/permissions";
+import type { Access, Capability, Persona } from "@/core/lib/auth/permissions";
 
 /**
  * The shape of a module's manifest (modules/<key>/module.ts): everything the
@@ -73,5 +73,5 @@ export interface AppModule {
    * search box), and out of sight for the module's people everywhere (a
    * tracker). Lab-only things stay in the lab.
    */
-  shell?: { header?: ComponentType; background?: ComponentType };
+  shell?: { header?: ComponentType<{ user: Access }>; background?: ComponentType };
 }

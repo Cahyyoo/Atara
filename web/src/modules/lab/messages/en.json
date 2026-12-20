@@ -85,6 +85,7 @@
       "title": "Lab Record",
       "labCode": "Lab Code",
       "labCodePending": "Given when the Sample ID is filled in",
+      "labCodeNotYet": "Not made yet",
       "shiftDay": "Shift Day (07:00–06:59 WITA)",
       "sequence": "Sequence",
       "noResults": "No assay results recorded yet for this sample.",
@@ -213,6 +214,7 @@
     "title": "Sample Database",
     "subtitle": "Find a sample by barcode code, lab code or Sample ID, then click its row to see every result.",
     "searchPlaceholder": "Search lab code, Sample ID or barcode code…",
+    "searchPlaceholderLabCode": "Search lab code or barcode…",
     "shiftDate": "Shift date",
     "empty": "No sample records found.",
     "noun": "records",
@@ -226,6 +228,7 @@
     },
     "identity": {
       "title": "Sample Identity",
+      "instrumentTitle": "Measurement",
       "choose": "Choose…",
       "none": "— none —",
       "bargingNo": "Barging Run",
@@ -460,7 +463,7 @@
       "chooseFile": "Choose a CSV or Excel file",
       "dropFile": "or drag and drop an .xlsx / .csv file here",
       "changeFile": "Change file",
-      "headerHint": "The first row must be headings: Sample ID (the sack count may be left out), then any of the elements, Measurement Finished, Measurement Method or Solution ID.",
+      "headerHint": "The first row must be headings: Kode Lab, then any of the elements, Measurement Finished, Measurement Method or Solution ID.",
       "checking": "Checking…",
       "rowsRead": "{count} row(s) read",
       "toUpdate": "{count} to update",
@@ -495,7 +498,7 @@
       "openDatabase": "View in Sample Database",
       "errors": {
         "empty": "Nothing to read yet. Copy the header row and at least one row of results.",
-        "noKey": "The first row has no Sample ID column, so the rows cannot be matched to samples. Make sure the heading row was copied too.",
+        "noKey": "The first row has no Kode Lab column, so the rows cannot be matched to samples. Make sure the heading row was copied too.",
         "noFields": "No result columns were recognised (Ni, Fe, Co, SiO2, MgO, …). Check the headings."
       },
       "downloadTemplate": "Download a blank template",
@@ -538,7 +541,7 @@
       "saved": "saved"
     },
     "importTitle": "Import a results file",
-    "importDescription": "For a large sheet: each row is matched against every sample by Lab Code or Sample ID, with nothing to tick first.",
+    "importDescription": "For a large sheet: each row is matched against every sample by Lab Code, with nothing to tick first.",
     "overwrite": {
       "title": "Replace {count, plural, one {# earlier result} other {# earlier results}}?",
       "body": "These boxes already held a result. Replace them only if this is a re-run or a correction.",
@@ -548,6 +551,7 @@
     "sheet": {
       "pasteHint": "Paste a block from Excel straight into any box (Ctrl+V). Select several boxes by dragging, Shift+click or Shift+arrows, then Ctrl+C copies them to Excel; Delete empties them.",
       "rowsIgnored": "{count, plural, one {# row} other {# rows}} of the pasted block {count, plural, one {is} other {are}} not among the ticked samples and {count, plural, one {was} other {were}} left out.",
+      "useLabCode": "Rows are matched by the Kode Lab column, not the Sample ID.",
       "title": "Paste results by Lab Code",
       "description": "Columns follow the instrument's export, with the Lab Code (e.g. SPR.QLAB.20261212.008, a sub-sample: SPR.QLAB.20261212.008 (-20)) in front. Copy a block from Excel (with or without its header row), click any box, then Ctrl+V. The sheet grows by itself up to {max, number} rows. Red boxes need fixing; amber ones would replace an earlier result.",
       "pasteOnly": "Results go in by pasting only: the Lab Code is the one box you can type in.",
@@ -603,6 +607,7 @@
     "open": "Search samples…",
     "shortcut": "Ctrl K",
     "placeholder": "Barcode, Lab Code or Sample ID…",
+    "placeholderLabCode": "Barcode or Lab Code…",
     "minChars": "Type at least 2 characters, or scan a barcode.",
     "noResults": "No sample matches.",
     "error": "Search failed. Check the connection and try again.",
@@ -665,9 +670,9 @@
           "2": "Use Filters to narrow by place, ore class, non-prod code, SIR or pit. The chips show what is applied; click a chip to remove it.",
           "3": "Figures refresh by themselves every minute. \"Updated\" says when they were calculated; the refresh button asks again now.",
           "4": "Needs attention lists samples that have been in one stage for more than 24 hours.",
-          "5": "TV mode opens a full-screen view for a monitor in the lab. Admin and Database can download the summary as Excel."
+          "5": "The lab admin can open TV mode, a full-screen view for a monitor in the lab. Admin and Database can download the summary as Excel."
         },
-        "tip": "Figures refresh by themselves every minute. Open TV mode on the lab's monitor so everyone can see what is late."
+        "tip": "Figures refresh by themselves every minute. The lab admin can open TV mode on the lab's monitor so everyone can see what is late."
       },
       "quickSearch": {
         "title": "Quick search",
@@ -723,10 +728,10 @@
         "steps": {
           "1": "Type into the grid, or paste a block copied from Excel.",
           "2": "Or upload the workbook; download the template first if you need the columns.",
-          "3": "Check the preview: rows are matched by Sample ID (spaces or slashes, the sack count may be left out, no ticking needed) before anything is saved.",
-          "4": "Sub-samples and replaced results: a Sample ID ending in a code in brackets, such as \"(-20)\", fills that sub-sample or creates it under its sample. A result that already has a value is only replaced after you confirm it."
+          "3": "Check the preview: rows are matched by Lab Code (no ticking needed) before anything is saved.",
+          "4": "Sub-samples and replaced results: a Lab Code ending in a code in brackets, such as \"(-20)\", fills that sub-sample or creates it under its sample. A result that already has a value is only replaced after you confirm it."
         },
-        "tip": "Copy the whole block from the instrument's Excel and paste it at once; Paste by Lab Code matches rows by Lab Code, a file import by Sample ID."
+        "tip": "Copy the whole block from the instrument's Excel and paste it at once; Paste by Lab Code and a file import both match rows by Lab Code."
       },
       "grade": {
         "title": "Conclusion",
@@ -1054,6 +1059,7 @@
     "back": "Back",
     "search": "Search",
     "searchPlaceholder": "Sample ID, Lab Code or barcode",
+    "searchPlaceholderLabCode": "Lab Code or barcode",
     "from": "From",
     "to": "To",
     "which": "Which changes",

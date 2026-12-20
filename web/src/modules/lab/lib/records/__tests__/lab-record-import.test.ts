@@ -38,6 +38,12 @@ describe("reading a sheet", () => {
     expect(read.ok && read.sheet.keyColumn).toBe("sampleIdent");
   });
 
+  it("keyed by Lab Code, reads that column and not a Sample ID beside it", () => {
+    const read = readImportSheet("Sample ID\tKode Lab\tNi\nMOL/8100\tSPR.001\t1\n", { byLabCode: true });
+    expect(read.ok && read.sheet.keyIndex).toBe(1);
+    expect(readImportSheet("Sample ID\tNi\nMOL/8100\t1\n", { byLabCode: true })).toEqual({ ok: false, error: "noLabCode" });
+  });
+
   it("says why a sheet cannot be read", () => {
     expect(readImportSheet("")).toEqual({ ok: false, error: "empty" });
     expect(readImportSheet("Lab Code\tNi\n")).toEqual({ ok: false, error: "empty" });

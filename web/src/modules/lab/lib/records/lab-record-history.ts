@@ -7,6 +7,7 @@ import { RESULT_KEYS } from "@/modules/lab/lib/records/overwrite";
 import { parseDayInput } from "@/core/lib/wita-time";
 import { LabCache } from "@/modules/lab/lib/live/lab-data";
 import type { RecordHistoryEntry } from "@/modules/lab/types";
+import { stripIdentChanges } from "@/modules/lab/lib/settings/ident-visibility";
 
 /**
  * Who changed which result, when, from what to what, and why -- read from the
@@ -84,6 +85,20 @@ async function toHistoryEntries(audits: AuditRow[]): Promise<RecordHistoryEntry[
 }
 
 /**
+ * The entries as a caller the Sample ID is hidden from sees them: no id on the
+ * record, no change to the id or its parts, and an entry that changed nothing
+ * else left out altogether.
+ */
+function withoutIdent(entries: RecordHistoryEntry[], hide: boolean): RecordHistoryEntry[] {
+  if (!hide) return entries;
+  return entries.flatMap((entry) => {
+    const changes = stripIdentChanges(entry.changes);
+    if (Object.keys(changes).length === 0) return [];
+    return [{ ...entry, changes, record: { ...entry.record, sampleIdent: null } }];
+  });
+}
+
+/**
  * One record's history, newest first. A sample's includes its sub-samples',
  * each marked as such; a sub's is its own.
  *
@@ -93,7 +108,7 @@ async function toHistoryEntries(audits: AuditRow[]): Promise<RecordHistoryEntry[
  */
 export async function loadRecordHistory(
   recordId: string,
-  { includeDeleted = true }: { includeDeleted?: boolean } = {}
+  { includeDeleted = true, hideIdent = false }: { includeDeleted?: boolean; hideIdent?: boolean } = {}
 ): Promise<RecordHistoryEntry[] | null> {
   const record = await prisma.labRecord.findFirst({
     where: { id: recordId, ...(includeDeleted ? {} : ACTIVE_LAB_RECORD) },
@@ -106,7 +121,7 @@ export async function loadRecordHistory(
     orderBy: [{ changedAt: "desc" }, { id: "desc" }],
     take: RECORD_HISTORY_LIMIT,
   });
-  return toHistoryEntries(audits);
+  return withoutIdent(await toHistoryEntries(audits), hideIdent);
 }
 
 export interface HistoryQuery {
@@ -117,6 +132,8 @@ export interface HistoryQuery {
   /** Only the changes that touch a result, not those to identity or remarks alone. */
   resultsOnly: boolean;
   page: number;
+  /** For a caller the Sample ID is hidden from: not searched on, not shown. */
+  hideIdent?: boolean;
 }
 
 /** History totals by filter, for the page count under the list. */
@@ -134,9 +151,13 @@ export async function listHistory(query: HistoryQuery): Promise<{ entries: Recor
   const conditions: Prisma.Sql[] = [];
   if (query.search) {
     const like = `%${query.search}%`;
-    conditions.push(Prisma.sql`(
+    conditions.push(
+      query.hideIdent
+        ? Prisma.sql`(r.lab_code LIKE ${like} OR s.sample_code LIKE ${like} OR ps.sample_code LIKE ${like})`
+        : Prisma.sql`(
       r.lab_code LIKE ${like} OR r.sample_ident LIKE ${like} OR s.sample_code LIKE ${like} OR ps.sample_code LIKE ${like}
-    )`);
+    )`
+    );
   }
   const from = query.from ? parseDayInput(query.from) : null;
   const to = query.to ? parseDayInput(query.to) : null;
@@ -178,7 +199,10 @@ export async function listHistory(query: HistoryQuery): Promise<{ entries: Recor
     : [];
   const byId = new Map(audits.map((audit) => [audit.id, audit]));
   return {
-    entries: await toHistoryEntries(ids.flatMap((id) => (byId.has(id) ? [byId.get(id)!] : []))),
+    entries: withoutIdent(
+      await toHistoryEntries(ids.flatMap((id) => (byId.has(id) ? [byId.get(id)!] : []))),
+      query.hideIdent ?? false
+    ),
     total: Number(counted[0]?.total ?? 0),
   };
 }

@@ -2,6 +2,7 @@ import { route } from "@/core/lib/http/api-route";
 import { exportResponse } from "@/core/lib/sheets/export-response";
 import { ASSAY_FIELDS } from "@/modules/lab/lib/records/assay";
 import type { SheetColumn, SheetRow } from "@/core/lib/sheets/xlsx";
+import { hidesSampleIdentFor } from "@/modules/lab/lib/settings/ident-visibility";
 
 /**
  * An empty sheet in the shape results are read back in.
@@ -72,9 +73,11 @@ function shapeOf(raw: string | null): Shape {
   return raw === "keyed" || raw === "labCode" ? raw : "instrument";
 }
 
-export const GET = route({ capability: "enterResults" }, async ({ request }) => {
+export const GET = route({ capability: "enterResults" }, async ({ request, session }) => {
   const { searchParams } = new URL(request.url);
-  const shape = SHAPES[shapeOf(searchParams.get("shape"))];
+  const asked = shapeOf(searchParams.get("shape"));
+  // An analyst's import is keyed by Lab Code: a Sample ID column would be refused.
+  const shape = SHAPES[asked === "keyed" && hidesSampleIdentFor(session) ? "labCode" : asked];
 
   /**
    * Headings and nothing else.

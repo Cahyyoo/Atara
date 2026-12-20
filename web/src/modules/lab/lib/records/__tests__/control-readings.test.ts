@@ -10,7 +10,9 @@ import { toShiftDateInputValue } from "@/modules/lab/lib/stages/shift-date";
  * by the time they were measured, and counted among none of them.
  */
 
-const session = { userId: "", name: "Control test", email: "", role: "ANALISIS" as const, department: "LAB" as const, sessionId: "test" };
+// Keyed by Sample ID, as for a role that is shown it: the analyst's own
+// import is keyed by Lab Code (analyst-ident-hidden-db.test.ts).
+const session = { userId: "", name: "Control test", email: "", role: "DATABASE" as const, department: "LAB" as const, sessionId: "test" };
 vi.mock("@/core/lib/http/api-auth", () => ({
   requireCapability: vi.fn(async () => session),
   requireSession: vi.fn(async () => session),

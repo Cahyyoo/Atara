@@ -14,6 +14,8 @@ import type { SampleLookupDTO } from "@/modules/lab/types";
 import { IoReloadOutline, IoSearchOutline } from "react-icons/io5";
 import { withBasePath } from "@/core/lib/http/base-path";
 import { samplePath } from "@/modules/lab/lib/samples/sample-ident";
+import type { Access } from "@/core/lib/auth/permissions";
+import { hidesSampleIdentFor } from "@/modules/lab/lib/settings/ident-hidden";
 
 /** A pause in typing long enough to be worth a request. */
 export const LOOKUP_DEBOUNCE_MS = 200;
@@ -50,8 +52,10 @@ async function lookup(query: string, signal?: AbortSignal): Promise<SampleLookup
  * debounce, so Enter never waits for it: it asks straight away, and an exact
  * hit opens without a further keystroke.
  */
-export function QuickSearch() {
+export function QuickSearch({ user }: { user?: Access }) {
   const t = useTranslations("search");
+  // An analyst's search matches no Sample ID, so it does not offer to.
+  const placeholder = t(user && hidesSampleIdentFor(user) ? "placeholderLabCode" : "placeholder");
   const tStages = useTranslations("stages");
   const tStatus = useTranslations("samples.status");
   const router = useRouter();
@@ -177,8 +181,8 @@ export function QuickSearch() {
               aria-expanded={results.length > 0}
               aria-controls={listId}
               aria-activedescendant={results.length > 0 ? optionId(active) : undefined}
-              aria-label={t("placeholder")}
-              placeholder={t("placeholder")}
+              aria-label={placeholder}
+              placeholder={placeholder}
               autoComplete="off"
               spellCheck={false}
               className="h-12 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"

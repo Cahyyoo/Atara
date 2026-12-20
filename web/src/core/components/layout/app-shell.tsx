@@ -107,7 +107,7 @@ export function AppShell({
               <IoHelpCircleOutline className="size-5" />
             </Link>
             {/* The open module's own header piece: the lab's sample search. */}
-            {HeaderExtra ? <HeaderExtra /> : null}
+            {HeaderExtra ? <HeaderExtra user={user} /> : null}
             <UserMenu user={user} />
           </div>
         </div>

@@ -53,6 +53,8 @@ interface DashboardOverviewProps {
   myScans?: ReactNode;
   /** Whether this role may download the summary workbook (exportDatabase). */
   canDownloadReport?: boolean;
+  /** Whether this role may open the wall monitor (viewTvMode): the lab admin's. */
+  canOpenTv?: boolean;
   /** The all-time sample table, slotted in below the range-scoped sections. */
   children?: ReactNode;
 }
@@ -62,6 +64,7 @@ export function DashboardOverview({
   initialAnalytics,
   myScans,
   canDownloadReport = false,
+  canOpenTv = false,
   children,
 }: DashboardOverviewProps) {
   const t = useTranslations("dashboard");
@@ -134,6 +137,7 @@ export function DashboardOverview({
         isRefreshing={isRefreshing}
         onRefresh={() => void refreshNow()}
         canDownloadReport={canDownloadReport}
+        canOpenTv={canOpenTv}
         isDownloading={isDownloading}
         onDownload={() => void downloadReport()}
       />

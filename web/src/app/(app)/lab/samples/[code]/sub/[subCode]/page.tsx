@@ -13,6 +13,7 @@ import { subSamplePath, samplePath } from "@/modules/lab/lib/samples/sample-iden
 import { loadSubSampleDetail } from "@/modules/lab/lib/records/sub-sample-detail";
 import type { LabRecordAuditDTO } from "@/modules/lab/types";
 import { IoArrowUp, IoCalendarOutline, IoGitBranchOutline } from "react-icons/io5";
+import { hidesSampleIdentFor, stripIdentChanges, visibleLabRecord } from "@/modules/lab/lib/settings/ident-visibility";
 
 export const dynamic = "force-dynamic";
 
@@ -32,20 +33,30 @@ export default async function SubSampleDetailPage({
   const t = await getTranslations("samples.sub");
   const format = await getFormatter();
   const canSeeHistory = session ? can(session, "viewRecordHistory") : false;
+  // An analyst sees the Lab Code where the Sample ID would be (ident-visibility.ts).
+  const hideIdent = session ? hidesSampleIdentFor(session) : false;
 
   const detail = await loadSubSampleDetail(decodeURIComponent(code), decodeURIComponent(subCode));
   if (!detail) notFound();
   const { sample, parent, sub, others } = detail;
 
   const audits: LabRecordAuditDTO[] = canSeeHistory
-    ? detail.audits.map((audit) => ({
-        id: audit.id,
-        changedAt: audit.changedAt.toISOString(),
-        changedBy: audit.changedBy,
-        changes: audit.changes as LabRecordAuditDTO["changes"],
-        reason: audit.reason,
-      }))
+    ? detail.audits.flatMap((audit) => {
+        const all = audit.changes as LabRecordAuditDTO["changes"];
+        const changes = hideIdent ? stripIdentChanges(all) : all;
+        if (hideIdent && Object.keys(changes).length === 0) return [];
+        return [
+          {
+            id: audit.id,
+            changedAt: audit.changedAt.toISOString(),
+            changedBy: audit.changedBy,
+            changes,
+            reason: audit.reason,
+          },
+        ];
+      })
     : [];
+  const subIdent = hideIdent ? null : sub.sampleIdent;
   const parentHref = samplePath(sample.sampleCode);
 
   return (
@@ -66,8 +77,8 @@ export default async function SubSampleDetailPage({
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">{t("title", { code: sub.subCode ?? "" })}</h1>
           <p className="font-mono text-sm text-muted-foreground [overflow-wrap:anywhere]">
-            {sub.sampleIdent ?? sub.labCode}
-            {sub.sampleIdent ? ` · ${sub.labCode}` : ""}
+            {subIdent ?? sub.labCode}
+            {subIdent ? ` · ${sub.labCode}` : ""}
           </p>
         </div>
       </div>
@@ -83,7 +94,7 @@ export default async function SubSampleDetailPage({
               {sample.sampleCode}
             </Link>
             <p className="font-mono text-xs text-muted-foreground [overflow-wrap:anywhere]">
-              {parent.sampleIdent ?? parent.labCode}
+              {(hideIdent ? null : parent.sampleIdent) ?? parent.labCode}
             </p>
           </CardContent>
         </Card>
@@ -101,7 +112,8 @@ export default async function SubSampleDetailPage({
       </div>
 
       <LabRecordPanel
-        record={toLabRecordDTO(sub)}
+        record={visibleLabRecord(toLabRecordDTO(sub), hideIdent)}
+        hideIdent={hideIdent}
         audits={audits}
         showHistory={canSeeHistory}
         lastEditedBy={sub.updatedBy?.name ?? null}

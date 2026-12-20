@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { getActiveSession, requireCapabilityPage } from "@/core/lib/http/page-auth";
 import { can } from "@/core/lib/auth/permissions";
 import { HistoryBackLink, ResultsHistory } from "@/modules/lab/components/assay/results-history";
+import { hidesSampleIdentFor } from "@/modules/lab/lib/settings/ident-hidden";
 
 export const dynamic = "force-dynamic";
 
@@ -22,7 +23,7 @@ export default async function ResultsHistoryPage() {
         <p className="text-sm text-muted-foreground">{t("subtitle")}</p>
       </div>
       <Suspense fallback={<div className="h-[28rem] animate-pulse rounded-lg bg-muted/40" />}>
-        <ResultsHistory />
+        <ResultsHistory hideIdent={session ? hidesSampleIdentFor(session) : false} />
       </Suspense>
     </div>
   );

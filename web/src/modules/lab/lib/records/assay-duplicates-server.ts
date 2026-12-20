@@ -40,7 +40,9 @@ export function mergedAssay(record: Record<string, unknown> | null, values: Reco
  */
 export async function findAssayDuplicates<Id>(
   writes: readonly AssayWrite<Id>[],
-  db: Db = prisma
+  db: Db = prisma,
+  /** Name the stored samples by Lab Code, for a caller the Sample ID is hidden from. */
+  { hideIdent = false }: { hideIdent?: boolean } = {}
 ): Promise<Map<Id, AssayLookAlikes<Id>>> {
   const keyed = writes.map((write) => ({ ...write, key: assayKey(write.merged as Record<string, number | null>) }));
   const result = new Map<Id, AssayLookAlikes<Id>>();
@@ -74,7 +76,7 @@ export async function findAssayDuplicates<Id>(
       const key = assayKey(record as unknown as Record<string, number | null>);
       if (key === null) continue;
       const names = storedByKey.get(key) ?? [];
-      const name = record.sampleIdent ?? record.labCode ?? record.sample?.sampleCode ?? "—";
+      const name = (hideIdent ? null : record.sampleIdent) ?? record.labCode ?? record.sample?.sampleCode ?? "—";
       if (names.length < DUPLICATES_NAMED) storedByKey.set(key, [...names, name]);
     }
   }

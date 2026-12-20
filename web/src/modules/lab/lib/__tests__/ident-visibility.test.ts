@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { prisma } from "@/core/lib/prisma";
 import { setLabSettings } from "@/modules/lab/lib/settings/lab-settings";
-import { visibleIdent, visibleLabRecord } from "@/modules/lab/lib/settings/ident-visibility";
+import { hidesSampleIdentFor, visibleIdent, visibleLabRecord } from "@/modules/lab/lib/settings/ident-visibility";
 import type { LabRecordDTO } from "@/modules/lab/types";
 
 /**
@@ -33,6 +33,16 @@ function get(code: string, handler: typeof getSample, suffix = "") {
   const request = new NextRequest(`http://localhost/api/samples/${code}${suffix}`);
   return handler(request, { params: Promise.resolve({ code }) });
 }
+
+describe("hidesSampleIdentFor", () => {
+  it("withholds the Sample ID from the analyst alone", () => {
+    expect(hidesSampleIdentFor({ role: "ANALISIS", department: "LAB" })).toBe(true);
+    for (const role of ["ADMIN", "DATABASE", "PREPARATOR"] as const) {
+      expect(hidesSampleIdentFor({ role, department: "LAB" }), role).toBe(false);
+    }
+    expect(hidesSampleIdentFor({ role: "SUPER_ADMIN", department: null })).toBe(false);
+  });
+});
 
 describe("visibleLabRecord and visibleIdent", () => {
   const record = { id: "r", labCode: "L", sampleIdent: "MOL/PA4", placeId: "p", pitId: "k", sequenceNo: 9 } as unknown as LabRecordDTO;

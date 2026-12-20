@@ -12,7 +12,9 @@ import { applyBulkIdentity } from "@/modules/lab/lib/records/bulk-identity";
  *    subs, which may read like nobody else's.
  */
 
-const session = { userId: "", name: "Barging test", email: "", role: "ANALISIS" as const, department: "LAB" as const, sessionId: "test" };
+// Keyed by Sample ID, as for a role that is shown it: the analyst's own
+// import is keyed by Lab Code (analyst-ident-hidden-db.test.ts).
+const session = { userId: "", name: "Barging test", email: "", role: "DATABASE" as const, department: "LAB" as const, sessionId: "test" };
 vi.mock("@/core/lib/http/api-auth", () => ({
   requireCapability: vi.fn(async () => session),
   requireSession: vi.fn(async () => session),
@@ -264,7 +266,8 @@ describe.skipIf(!reachable)("sub-samples made with the identity", () => {
         const key = by === "labCode" ? title.labCode! : title.sampleIdent!;
         const rows = [1, 2, 3].map((n) => ({ code: `${n}`, ...results() }));
         const line = (row: { ni: number; fe: number; co: number }) => [key, row.ni, row.fe, row.co].join(",");
-        const csv = ["Sample ID,Ni,Fe,Co", ...rows.map(line)].join("\n");
+        // Keyed by Lab Code, the sheet heads that column so.
+        const csv = [`${by === "labCode" ? "Kode Lab" : "Sample ID"},Ni,Fe,Co`, ...rows.map(line)].join("\n");
 
         // A fourth is not one of the three.
         const fourth = await sheet(`${csv}\n${line(results())}`, { key: by });

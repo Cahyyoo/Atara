@@ -11,6 +11,7 @@ import { can, personaOf } from "@/core/lib/auth/permissions";
 import { isLabPersona } from "@/modules/lab/capabilities";
 import { dashboardLayoutFor } from "@/modules/lab/lib/analytics/dashboard-layout";
 import { loadShiftScanSummary } from "@/modules/lab/lib/stages/my-scans";
+import { hidesSampleIdentFor, visibleIdent } from "@/modules/lab/lib/settings/ident-visibility";
 
 export const dynamic = "force-dynamic";
 
@@ -34,6 +35,11 @@ export default async function DashboardPage() {
     getTranslations("dashboard"),
     layout.myScans ? loadShiftScanSummary(session.userId) : null,
   ]);
+  // Sent to the browser whole, so the Sample ID goes before it is (ident-visibility.ts).
+  const hideIdent = hidesSampleIdentFor(session);
+  const initialAnalytics = hideIdent
+    ? { ...analytics, overdueSamples: analytics.overdueSamples.map((sample) => visibleIdent(sample, true)) }
+    : analytics;
 
   return (
     <div className="flex flex-col gap-6">
@@ -44,8 +50,9 @@ export default async function DashboardPage() {
 
       <DashboardOverview
         layout={layout}
-        initialAnalytics={analytics}
+        initialAnalytics={initialAnalytics}
         canDownloadReport={can(session, "exportDatabase")}
+        canOpenTv={can(session, "viewTvMode")}
         myScans={myScans ? <MyScansCard summary={myScans} /> : undefined}
       >
         {layout.allSamples ? (

@@ -48,6 +48,8 @@ interface LabRecordPanelProps {
   /** The change history: viewRecordHistory in permissions.ts. */
   showHistory: boolean;
   lastEditedBy: string | null;
+  /** For a reader the Sample ID is hidden from (an analyst): no id, no part of it. */
+  hideIdent?: boolean;
 }
 
 export async function LabRecordPanel({
@@ -55,6 +57,7 @@ export async function LabRecordPanel({
   audits,
   showHistory,
   lastEditedBy,
+  hideIdent = false,
 }: LabRecordPanelProps) {
   const t = await getTranslations("samples.labRecord");
   const tDetail = await getTranslations("samples.detail");
@@ -137,7 +140,7 @@ export async function LabRecordPanel({
           <CardTitle>{t("title")}</CardTitle>
           {/* The field identity in place of the old LAM/MOL chip: it names the
               place, rock type, pit and barging run all at once. */}
-          {record.sampleIdent ? (
+          {record.sampleIdent && !hideIdent ? (
             <Badge variant="secondary" className="font-mono">
               {record.sampleIdent}
             </Badge>
@@ -150,7 +153,9 @@ export async function LabRecordPanel({
               {record.labCode ? (
                 <p className="font-mono text-sm font-medium">{record.labCode}</p>
               ) : (
-                <p className="text-sm text-muted-foreground italic">{t("labCodePending")}</p>
+                <p className="text-sm text-muted-foreground italic">
+                  {hideIdent ? t("labCodeNotYet") : t("labCodePending")}
+                </p>
               )}
             </div>
             <div>
@@ -165,7 +170,7 @@ export async function LabRecordPanel({
             </div>
           </div>
 
-          <LabRecordIdentity record={record} codeById={codeById} />
+          <LabRecordIdentity record={record} codeById={codeById} hideIdent={hideIdent} />
 
           {hasResults ? (
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">

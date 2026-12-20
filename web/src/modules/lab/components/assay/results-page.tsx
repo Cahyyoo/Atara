@@ -17,6 +17,7 @@ import { isResultsLocked } from "@/modules/lab/lib/stages/stages";
 import type { LabRecordListItemDTO } from "@/modules/lab/types";
 
 const ASSAY_ACCESS: LabRecordsAccess = { canEdit: false, canExport: false, canViewDeleted: false };
+const HIDDEN_IDENT_ACCESS: LabRecordsAccess = { ...ASSAY_ACCESS, hideIdent: true };
 
 /**
  * The paste dialog, the grid and the whole-sheet import each arrive the first
@@ -47,7 +48,7 @@ const PasteImport = dynamic(
  * column beside the results, up to five thousand rows, matched against every
  * sample by the server. A whole file goes through Import file.
  */
-export function ResultsPage() {
+export function ResultsPage({ hideIdent = false }: { hideIdent?: boolean }) {
   const t = useTranslations("assay");
   const [editing, setEditing] = useState<LabRecordListItemDTO[] | null>(null);
   const [isPasting, setIsPasting] = useState(false);
@@ -79,7 +80,7 @@ export function ResultsPage() {
         // Entering results is this page's whole job, and only the roles with
         // enterResults reach it. Editing a record's identity, exporting and the
         // deleted view belong to the Sample Database.
-        access={ASSAY_ACCESS}
+        access={hideIdent ? HIDDEN_IDENT_ACCESS : ASSAY_ACCESS}
         mode="assay"
         // Only the toolbar's "Paste by Sample ID": ticked samples are pasted
         // into in the entry grid itself.
@@ -99,7 +100,7 @@ export function ResultsPage() {
         onImport={() => setIsImporting(true)}
       />
     ),
-    [listKey, t]
+    [hideIdent, listKey, t]
   );
 
   if (editing) {

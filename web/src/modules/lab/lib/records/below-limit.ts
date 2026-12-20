@@ -86,8 +86,15 @@ export const BLANK_NI_MAX = 0.5;
 /**
  * A BLANK: the XRF's own blank reading ("BLANK", a control), or a barcoded
  * sample -- or its sub-sample -- whose Sample ID carries the BLANK code.
+ * Where the Sample ID was withheld (ident-visibility.ts), the server said so
+ * in `isBlank`.
  */
-export function isBlankRecord(record: { controlIdent?: string | null; sampleIdent?: string | null }): boolean {
+export function isBlankRecord(record: {
+  controlIdent?: string | null;
+  sampleIdent?: string | null;
+  isBlank?: boolean;
+}): boolean {
+  if (record.isBlank !== undefined) return record.isBlank;
   if (record.controlIdent?.toUpperCase() === "BLANK") return true;
   return record.sampleIdent ? isRepeatableIdent(record.sampleIdent) : false;
 }
@@ -107,7 +114,7 @@ function figureOf(value: unknown): number | null {
 
 /** Whether this Ni is too high for a BLANK record. 0.5 itself is allowed. */
 export function blankNiTooHigh(
-  record: { controlIdent?: string | null; sampleIdent?: string | null },
+  record: { controlIdent?: string | null; sampleIdent?: string | null; isBlank?: boolean },
   ni: unknown
 ): boolean {
   const figure = figureOf(ni);

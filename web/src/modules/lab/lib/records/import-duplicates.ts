@@ -12,9 +12,14 @@ import type { ImportPreviewRow } from "@/modules/lab/types";
  */
 export async function markDuplicates(
   preview: ImportPreviewRow[],
-  writes: { row: ImportPreviewRow; recordId: string | null; merged: Record<string, unknown> }[]
+  writes: { row: ImportPreviewRow; recordId: string | null; merged: Record<string, unknown> }[],
+  { hideIdent = false }: { hideIdent?: boolean } = {}
 ) {
-  const found = await findAssayDuplicates(writes.map(({ row, recordId, merged }) => ({ id: row, recordId, merged })));
+  const found = await findAssayDuplicates(
+    writes.map(({ row, recordId, merged }) => ({ id: row, recordId, merged })),
+    undefined,
+    { hideIdent }
+  );
   for (const [row, { lines, samples }] of found) {
     if (lines) row.duplicateLines = lines.map((other) => other.line);
     if (samples) row.duplicateOf = samples;

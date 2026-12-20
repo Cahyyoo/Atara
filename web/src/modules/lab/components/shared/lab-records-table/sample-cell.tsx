@@ -32,7 +32,7 @@ function Codes({ record }: { record: LabRecordListItemDTO }) {
   const t = useTranslations("database");
   return (
     <>
-      {record.sampleIdent ? (
+      {record.identHidden ? null : record.sampleIdent ? (
         <span className="block max-w-full font-mono text-xs font-medium text-foreground [overflow-wrap:anywhere]">
           {record.sampleIdent}
         </span>

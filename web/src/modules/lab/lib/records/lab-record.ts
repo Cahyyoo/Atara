@@ -98,6 +98,8 @@ export function buildLabRecordWhere(query: {
   minStageOrder?: number;
   /** False leaves the control readings out: they are no sample of the mine's. */
   controls?: boolean;
+  /** False searches the Lab Code and barcode only: for a role the Sample ID is hidden from. */
+  identSearch?: boolean;
 }): Prisma.LabRecordWhereInput {
   // One or the other, never both at once: a list mixing live and deleted
   // rows would need a column to tell them apart and a rule for every
@@ -134,7 +136,9 @@ export function buildLabRecordWhere(query: {
     // only ever had one form, so it is matched as typed.
     const own = [
       { labCode: { contains: query.search } },
-      ...searchIdentForms(query.search).map((form) => ({ sampleIdent: { contains: form } })),
+      ...(query.identSearch === false
+        ? []
+        : searchIdentForms(query.search).map((form) => ({ sampleIdent: { contains: form } }))),
     ];
     and.push({
       OR: [

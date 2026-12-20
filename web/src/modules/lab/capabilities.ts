@@ -18,8 +18,10 @@ export function isLabPersona(persona: Persona | null): persona is LabPersona {
 const LAB = LAB_PERSONAS;
 
 export const LAB_CAPABILITIES = {
-  /** The lab dashboard's figures and charts, and the wall monitor. */
+  /** The lab dashboard's figures and charts. */
   viewDashboard: LAB,
+  /** The wall monitor (TV mode): the lab admin puts it up for everyone to see. */
+  viewTvMode: ["LAB_ADMIN"],
   /** The dashboard's stage SLA settings and its samples export. */
   manageDashboard: ["LAB_ADMIN"],
 
@@ -29,6 +31,13 @@ export const LAB_CAPABILITIES = {
   exportDatabase: ["LAB_ADMIN", "DATABASE"],
   viewDeletedRecords: ["LAB_ADMIN", "DATABASE"],
   viewRecordHistory: ["LAB_ADMIN", "DATABASE", "ANALISIS"],
+  /**
+   * Working blind: results are entered against the Lab Code alone, so where a
+   * sample came from cannot colour them. Not a right but a rule -- every screen
+   * of whoever holds it goes without the Sample ID and its parts, and matches
+   * by Lab Code (ident-hidden.ts).
+   */
+  workWithoutSampleIdent: ["ANALISIS"],
   /** Editing a record, and removing or restoring samples. Admin reads only. */
   editDatabase: ["DATABASE"],
   /**
